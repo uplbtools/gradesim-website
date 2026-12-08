@@ -488,14 +488,15 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 	const cw = ctx.measureText(CREDIT).width + 48;
 	ctx.fillStyle = 'rgba(28,25,23,0.82)';
 	ctx.beginPath();
-	const cy = p.frame === 'sem' ? 1646 : 1526;
+	const cy = p.frame === 'sem' ? 1646 : 1590;
 	ctx.roundRect(540 - cw / 2, cy, cw, 50, 25);
 	ctx.fill();
 	ctx.fillStyle = '#ffffff';
 	ctx.fillText(CREDIT, 540, cy + 35);
 
-	if (id.photo && (p.frame === 'tin' || p.frame === 'note')) polaroid(722, 455, 220, 0.12);
-	if (id.photo && (p.frame === 'tray' || p.frame === 'open')) polaroid(842, 420, 230, 0.1);
+	if (id.photo && (p.frame === 'tin' || p.frame === 'note')) polaroid(728, 498, 264, 0.06);
+	if (id.photo && p.frame === 'tray') polaroid(760, 445, 210, 0.08);
+	if (id.photo && p.frame === 'open') polaroid(845, 425, 215, 0.09);
 
 	// Reann's SEM STATS page. The strips and boxes are tilted, so each value turns with its line.
 	if (p.frame === 'sem') {
@@ -503,17 +504,17 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		ctx.textAlign = 'left';
 		(
 			[
-				[id.name, 540, 615, 300],
-				[ay ? `${term} ${ay}` : term, 552, 716, 290],
-				[id.course, 602, 796, 250]
+				[id.name, 548, 612, 245],
+				[ay ? `${term} ${ay}` : term, 552, 713, 265],
+				[id.course, 608, 793, 205]
 			] as const
-		).forEach(([t, x, y, max]) => at(x, y, -0.1, () => text(t, 700, 40, INK, 0, max)));
+		).forEach(([t, x, y, max]) => at(x, y, -0.13, () => text(t, 700, 38, INK, 0, max)));
 		ctx.textAlign = 'center';
-		at(414, 1274, -0.19, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
-		at(515, 1404, -0.19, () => text(p.title, 800, 40, /Scholar$/.test(p.title) ? RED : INK, 0, 250));
-		at(817, 1320, -0.1, () => {
-			if (!g) return star(0, -20, 35, 0);
-			text(g, 800, 64, RED, 0, 210);
+		at(411, 1273, -0.203, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
+		at(514, 1399, -0.203, () => text(p.title, 800, 36, /Scholar$/.test(p.title) ? RED : INK, 0, 245));
+		at(829, 1316, -0.199, () => {
+			if (!g) return star(0, -18, 28, 0);
+			text(g, 800, 52, RED, 0, 175);
 		});
 		return;
 	}
@@ -521,32 +522,32 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 	if (p.frame === 'id') {
 		ctx.textAlign = 'left';
 		const rows: [string, number, number, number][] = [
-			[id.name, 556, 638, 285],
-			[id.year, 566, 738, 295],
-			[id.course, 612, 830, 268]
+			[id.name, 545, 646, 240],
+			[id.year, 555, 747, 290],
+			[id.course, 598, 842, 265]
 		];
-		rows.forEach(([t, x, y, max]) => at(x, y, -0.19, () => text(t, 700, 40, INK, 0, max)));
+		rows.forEach(([t, x, y, max]) => at(x, y, -0.197, () => text(t, 700, 38, INK, 0, max)));
 		ctx.textAlign = 'center';
-		at(592, 1215, -0.19, () => {
+		at(595, 1206, -0.195, () => {
 			if (g) {
-				text(g, 800, 190, RED, 0);
-				text(p.title, 800, 64, INK, 95);
+				text(g, 800, 180, RED, -15, 700);
+				text(p.title, 800, 60, INK, 72, 700);
 			} else {
-				text(p.title, 800, 120, RED, 20, 700);
-				text('My Elbi GWA tier', 700, 44, INK, 95);
+				text(p.title, 800, 114, RED, 5, 700);
+				text('My Elbi GWA tier', 700, 44, INK, 82, 700);
 			}
-			text(`Make yours on ${url}`, 600, 36, SOFT, 160);
+			text(`Make yours on ${url}`, 600, 34, SOFT, 150, 700);
 		});
 		return;
 	}
 
 	if (p.frame === 'tin') {
-		at(500, 690, -0.17, () => {
-			text(`${p.value} ${p.value === '1' ? 'sem' : 'sems'} done`, 800, 68, INK, -110, id.photo ? 300 : 380, id.photo ? -170 : -120);
+		at(500, 690, -0.184, () => {
+			text(`${p.value} ${p.value === '1' ? 'sem' : 'sems'} done`, 800, 64, INK, -95, id.photo ? 310 : 620, id.photo ? -155 : 0);
 			const g = p.sems ?? [];
 			if (g.length > 1) {
-				const x = (i: number) => -280 + (560 * i) / (g.length - 1);
-				const y = (v: number) => -40 + ((Math.min(3, Math.max(1, v)) - 1) / 2) * 150;
+				const x = (i: number) => -290 + (550 * i) / (g.length - 1);
+				const y = (v: number) => 48 + ((Math.min(3, Math.max(1, v)) - 1) / 2) * 105;
 				ctx.strokeStyle = RED;
 				ctx.lineWidth = 8;
 				ctx.lineJoin = 'round';
@@ -562,13 +563,13 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 			}
 		});
 		const rows = p.highlights ?? [];
-		at(596, 1225, -0.17, () => text(url, 600, 32, SOFT, 222));
+		at(595, 1215, -0.188, () => text(url, 600, 30, SOFT, 192));
 		rows.forEach((h, i) =>
-			at(596, 1225, -0.17, () => {
-				const y = rows.length > 1 ? i * 195 - 180 : -40;
-				text(bare(h.label), 600, 38, SOFT, y);
-				text(h.name, 800, 62, INK, y + 72, 700);
-				text(h.detail, 700, 40, RED, y + 130, 700);
+			at(595, 1215, -0.188, () => {
+				const y = rows.length > 1 ? i * 178 - 150 : -55;
+				text(bare(h.label), 600, 34, SOFT, y);
+				text(h.name, 800, 56, INK, y + 58, 690);
+				text(h.detail, 700, 36, RED, y + 108, 690);
 			})
 		);
 		return;
@@ -576,71 +577,77 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 
 	if (p.frame === 'note') {
 		const badges = (p.badges ?? []).slice(0, 12);
-		at(340, 778, -0.17, () => {
+		at(330, 775, -0.184, () => {
 			badges.forEach((b, i) => {
-				const cx = ((i % 3) - 1) * 132;
-				const cy = (Math.floor(i / 3) - (Math.ceil(badges.length / 3) - 1) / 2) * 88;
+				const cx = ((i % 3) - 1) * 126;
+				const cy = (Math.floor(i / 3) - (Math.ceil(badges.length / 3) - 1) / 2) * 76;
 				ctx.fillStyle = b.special ? INK : RED;
 				ctx.beginPath();
-				ctx.roundRect(cx - 58, cy - 32, 116, 64, 32);
+				ctx.roundRect(cx - 56, cy - 29, 112, 58, 29);
 				ctx.fill();
-				text(b.text, 800, 34, '#ffffff', cy + 12, 100, cx);
+				text(b.text, 800, 32, '#ffffff', cy + 11, 96, cx);
 			});
 		});
-		at(770, id.photo ? 770 : 700, -0.17, () => {
-			text(p.value, 800, id.photo ? 130 : 160, RED, 40, 300);
-			text(p.subtitle ?? '', 700, 38, INK, 100, 300);
+		at(722, id.photo ? 765 : 700, -0.184, () => {
+			text(p.value, 800, id.photo ? 120 : 150, RED, 25, 250);
+			text(p.subtitle ?? '', 700, 34, INK, 80, 250);
 		});
-		at(590, 1215, -0.18, () => {
-			text('My grade collection', 600, 38, SOFT, -130);
-			text(p.title, 800, 84, INK, -40, 700);
-			text(p.extra ?? '', 700, 46, RED, 40, 700);
-			text(url, 600, 36, SOFT, 140);
+		at(595, 1215, -0.188, () => {
+			text('My grade collection', 600, 36, SOFT, -115);
+			text(p.title, 800, 80, INK, -25, 680);
+			text(p.extra ?? '', 700, 44, RED, 50, 680);
+			text(url, 600, 34, SOFT, 155);
 		});
 		return;
 	}
 
 	if (p.frame === 'tray') {
 		const [best, low, kept] = p.highlights ?? [];
-		tag('My highlights', 64, 430, 520, -0.1);
-		at(375, 1070, -0.1, () => {
-			text(bare(best.label), 600, 36, SOFT, -170, 330);
-			text(best.name, 800, 80, INK, -80, 330);
-			text(best.detail.replace('Grade ', ''), 800, 150, RED, 90, 330);
+		tag('My highlights', 58, 355, 525, -0.108);
+		at(374, 1072, -0.108, () => {
+			text(bare(best.label), 600, 34, SOFT, -130, 310);
+			text(best.name, 800, 74, INK, -45, 310);
+			text(best.detail.replace('Grade ', ''), 800, 140, RED, 112, 310);
 		});
 		const corner = (x: number, y: number, h: Highlight | undefined, fallback: [string, string, string]) =>
-			at(x, y, -0.1, () => {
+			at(x, y, -0.108, () => {
 				const [label, name, detail] = h ? [bare(h.label), h.name, h.detail] : fallback;
-				text(label, 600, 32, SOFT, -55, 300);
-				text(name, 800, 54, INK, 10, 300);
-				text(detail, 700, 34, RED, 60, 300);
+				if (!detail) {
+					text(label, 600, 32, SOFT, -24, 285);
+					text(name, 800, 48, INK, 34, 285);
+					return;
+				}
+				text(label, 600, 32, SOFT, -50, 285);
+				text(name, 800, 52, INK, 12, 285);
+				text(detail, 700, 32, RED, 62, 285);
 			});
-		corner(838, 805, low, ['', '', '']);
-		corner(860, 1185, kept, ['So far', p.extra ?? '', '']);
-		tag(url, 36, 540, 1478, -0.05);
+		corner(830, 848, low, ['', '', '']);
+		corner(870, 1175, kept, ['So far', p.extra ?? '', '']);
+		tag(url, 34, 540, 1515, 0);
 		return;
 	}
 
-	at(488, 700, -0.19, () => {
-		text(p.title, 800, 64, INK, -140, 700);
-		text(p.value, 800, 200, RED, 50, 700);
-		text(p.subtitle ?? '', 700, 42, INK, 130, 700);
+	at(id.photo ? 415 : 495, id.photo ? 710 : 695, -0.17, () => {
+		const max = id.photo ? 480 : 680;
+		text(p.title, 800, id.photo ? 56 : 64, INK, -125, max);
+		text(p.value, 800, id.photo ? 180 : 200, RED, 52, max);
+		text(p.subtitle ?? '', 700, id.photo ? 38 : 42, INK, 128, max);
 	});
-	at(585, 1225, -0.2, () => {
-		const w = 640;
+	at(582, 1215, -0.183, () => {
+		const w = 620;
 		ctx.fillStyle = 'rgba(255,255,255,0.85)';
 		ctx.beginPath();
-		ctx.roundRect(-w / 2, -120, w, 48, 24);
+		ctx.roundRect(-w / 2, -85, w, 46, 23);
 		ctx.fill();
 		ctx.fillStyle = RED;
 		ctx.beginPath();
-		ctx.roundRect(-w / 2, -120, Math.max(48, w * (p.progress ?? 0)), 48, 24);
+		ctx.roundRect(-w / 2, -85, Math.max(46, w * (p.progress ?? 0)), 46, 23);
 		ctx.fill();
 		ctx.save();
 		ctx.shadowColor = 'rgba(0,0,0,0.5)';
 		ctx.shadowBlur = 10;
-		text(p.extra ?? '', 800, 64, '#ffffff', 10, 700);
-		text(url, 600, 36, '#ffffff', 110);
+		text(p.extra ?? '', 800, 62, '#ffffff', 42, 680);
+		text(url, 600, 36, '#ffffff', 128);
 		ctx.restore();
 	});
 }
