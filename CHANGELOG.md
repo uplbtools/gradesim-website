@@ -1,3 +1,11 @@
+## [0.39.2](https://github.com/uplbtools/gradesim-website/compare/v0.39.1...v0.39.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **wrapped:** align highlights tray text to compartment angle ([#449](https://github.com/uplbtools/gradesim-website/issues/449)) ([3e0fe4d](https://github.com/uplbtools/gradesim-website/commit/3e0fe4da7598c810a291848d4083c70ef488894d))
+* **wrapped:** align text, polaroid, and credit pill across all six cards ([#447](https://github.com/uplbtools/gradesim-website/issues/447)) ([f1103a1](https://github.com/uplbtools/gradesim-website/commit/f1103a172fe72ea5ce20cfd27673fefc4ffec38e))
+
 ## [0.39.1](https://github.com/uplbtools/gradesim-website/compare/v0.39.0...v0.39.1) (2026-11-27)
 
 
