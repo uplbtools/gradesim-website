@@ -1,3 +1,16 @@
+# [0.45.0](https://github.com/uplbtools/gradesim-website/compare/v0.44.0...v0.45.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **catalog:** PHYS 72, BIO 130A, MATH 133 and SFI 30 need their prerequisites again ([#490](https://github.com/uplbtools/gradesim-website/issues/490)) ([9eb3ad7](https://github.com/uplbtools/gradesim-website/commit/9eb3ad73827f22323d870c99a1738c443d79c57b))
+* **grades:** Save course button, a saved mark on edited grades, an inset dropdown arrow ([#492](https://github.com/uplbtools/gradesim-website/issues/492)) ([2fd222b](https://github.com/uplbtools/gradesim-website/commit/2fd222b71b5a272b12ccba2fb93671a9c36d95d4))
+
+
+### Features
+
+* **grades:** open your grades on another device with a link or a QR code ([#494](https://github.com/uplbtools/gradesim-website/issues/494)) ([c72fc74](https://github.com/uplbtools/gradesim-website/commit/c72fc7493a4820817472c00d10b4950dfdf68ccd))
+
 # [0.44.0](https://github.com/uplbtools/gradesim-website/compare/v0.43.0...v0.44.0) (2026-12-09)
 
 
