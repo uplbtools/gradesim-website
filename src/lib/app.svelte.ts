@@ -160,10 +160,12 @@ class AppState {
 			this.s.selectedProgram = patch.selectedProgram;
 			this.s.programPicked = true;
 		}
-		if (patch.excludedCourses) this.s.excludedCourses = patch.excludedCourses;
-		if (patch.substitutions) this.s.substitutions = patch.substitutions;
-		if (patch.removals) this.s.removals = patch.removals;
-		if (patch.selectedSpecializations) this.s.selectedSpecializations = patch.selectedSpecializations;
+		// The extension sends empty ones when it has none.
+		const given = (v?: object): v is object => !!v && (source !== 'extension' || Object.keys(v).length > 0);
+		if (given(patch.excludedCourses)) this.s.excludedCourses = patch.excludedCourses;
+		if (given(patch.substitutions)) this.s.substitutions = patch.substitutions;
+		if (given(patch.removals)) this.s.removals = patch.removals;
+		if (given(patch.selectedSpecializations)) this.s.selectedSpecializations = patch.selectedSpecializations;
 		// A backup file restores the track and the plan. The extension only fills them when they're empty here.
 		const s = this.s;
 		const empty = ![s.customCourseStatus, s.plannerPins, s.plannerPetitions].some((o) => Object.keys(o).length);
