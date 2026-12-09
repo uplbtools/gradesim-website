@@ -104,8 +104,8 @@
 				{/if}
 				<p class="hint">No grades yet? <a href={resolve('curricula/')}>See your program's checklist</a>.</p>
 				<p class="hint returning">
-					Returning user with a saved file?
-					<FileButton label="Load backup" {onFile} quiet />
+					Saved your grades as a file?
+					<FileButton label="Load a file" {onFile} quiet />
 				</p>
 			</div>
 

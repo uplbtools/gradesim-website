@@ -56,7 +56,7 @@
 	}
 </script>
 
-<form class="pl-fix" onsubmit={save}>
+<form class="pl-fix" onsubmit={save} oninput={() => (error = "")}>
 	<p><strong>{course ? `Fix ${course.code}` : 'Add a missing course'}</strong></p>
 	{#if !course}
 		<label class="field">Course code<input class="input" bind:value={code} oninput={onCodeInput} list="fix-catalog-codes" autocomplete="off" autocapitalize="characters" placeholder="CMSC 123" required /></label>
