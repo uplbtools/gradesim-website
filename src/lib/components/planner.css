@@ -46,6 +46,11 @@
   font-size: 0.88rem;
 }
 
+.pl-num {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .pl-costs {
   list-style: none;
   display: flex;
