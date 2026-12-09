@@ -41,7 +41,7 @@ test('first visit leads with the extension and offers two other ways in', async 
 	await expect(page.getByRole('button', { name: 'Enter grades by hand' })).toBeVisible();
 });
 
-test('manual entry picks a program up front and the planner lets students switch programs in place', async ({ page }) => {
+test('manual entry picks a program up front and the header switches programs', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
 	await page.getByLabel('Degree program').selectOption('BSCHEM');
@@ -49,22 +49,22 @@ test('manual entry picks a program up front and the planner lets students switch
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.75');
 	await page.getByRole('button', { name: 'Add course' }).click();
 	await page.getByRole('tab', { name: 'Planner' }).click();
-	const switcher = page.getByRole('combobox', { name: 'Switch degree program' });
+	const switcher = page.getByRole('combobox', { name: 'Your degree program' });
 	await expect(switcher).toHaveValue('BSCHEM');
 	await expect(page.getByText('Showing BS Computer Science by default.')).toHaveCount(0);
 	await switcher.selectOption('BSBIO');
-	await expect(page.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSBIO');
+	await expect(switcher).toHaveValue('BSBIO');
 });
 
 test('progress in one tab syncs live to another open tab', async ({ page, context }) => {
 	await importFixture(page);
 	const second = await context.newPage();
 	await open(second, '/#planner');
-	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCS');
+	await expect(second.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSCS');
 
 	await page.getByRole('tab', { name: 'Planner' }).click();
-	await page.getByRole('combobox', { name: 'Switch degree program' }).selectOption('BSCHEM');
-	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCHEM');
+	await page.getByRole('combobox', { name: 'Your degree program' }).selectOption('BSCHEM');
+	await expect(second.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSCHEM');
 	await second.close();
 });
 
