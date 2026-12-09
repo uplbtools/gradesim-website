@@ -47,7 +47,7 @@ test('manual entry picks a program up front and the header switches programs', a
 	await page.getByLabel('Degree program').selectOption('BSCHEM');
 	await page.getByLabel('Course code').fill('CHEM 18');
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.75');
-	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
 	await page.getByRole('tab', { name: 'Planner' }).click();
 	const switcher = page.getByRole('combobox', { name: 'Your degree program' });
 	await expect(switcher).toHaveValue('BSCHEM');
@@ -105,7 +105,7 @@ test('with no program picked, the GWA shows and one prompt asks for the program'
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
 	await page.getByLabel('Course code').fill('CMSC 12');
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.00');
-	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.0000');
 	await expect(page.getByText(/laude range/)).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Planner' }).click();
@@ -121,13 +121,17 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await page.getByLabel('Course code').fill('CMSC 12');
 	await expect(page.getByLabel('Title')).toHaveValue('Foundations of Computer Science');
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');
-	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
 
 	await page.getByRole('button', { name: 'Add or edit grades' }).click();
 	await page.getByLabel('Course code').fill('MATH 27');
 	await page.getByLabel('Grade', { exact: true }).selectOption('2.50');
-	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
+	await page.getByLabel('Grade for MATH 27').selectOption('1.50');
+	await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
+	await page.getByLabel('Grade for MATH 27').selectOption('2.50');
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 
 	await open(page);
@@ -382,7 +386,7 @@ test('shows an extension sync banner when grades were entered manually first', a
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
 	await page.getByLabel('Course code').fill('CMSC 12');
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');
-	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
 	await page.evaluate(() => localStorage.setItem('mockExtReady', '1'));
 	await page.reload();

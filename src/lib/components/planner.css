@@ -111,12 +111,7 @@
 
 .pl-menu .select {
   min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--ink);
-  font: inherit;
+  padding: 6px 34px 6px 10px;
   width: auto;
 }
 
