@@ -38,7 +38,7 @@
 		{#if honor}<span class="honor {honor.key}"><Icon name="award" />In {honor.name.toLowerCase()} range</span>{/if}
 	</h2>
 	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}.
+		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial estimate; always check with the OUR.
 	</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">

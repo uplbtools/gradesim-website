@@ -269,3 +269,16 @@ test('unlisted courses are the ones an open slot may have taken', () => {
 	const rows = [row(named), row('ECON 130'), row('ECON 130'), row('MGT 111', 'nograde'), row('ECON 131', 'failed'), row('HK 11', 'passed', 2), row('ARTS 1'), row('NSTP 1')];
 	expect(unlistedCourses(stat, rows)).toEqual(['ECON 130', 'MGT 111']);
 });
+
+test('practicum and thesis courses without catalog prereqs stay out of freshie year', () => {
+	const chem = plannerCourseList(UPLB_PROGRAMS.BSCHEM, null, UPLB_CATALOG);
+	const chemPlan = scheduleEarliest({ courses: chem, passed: new Set(), useMidyear: false, totalUnits: UPLB_PROGRAMS.BSCHEM.totalUnitsRequired });
+	expect(chemPlan.plan.find((t) => t.courses.includes('CHEM 198'))!.sem).toBe('midyear');
+	expect(chemPlan.assignedTerm['CHEM 198']).toBeGreaterThanOrEqual(8);
+	expect(chemPlan.assignedTerm['CHEM 200']).toBeGreaterThanOrEqual(9);
+
+	const cs = plannerCourseList(BSCS, 'sp', UPLB_CATALOG);
+	const csPlan = scheduleEarliest({ courses: cs, passed: new Set(), useMidyear: false, totalUnits: 130 });
+	expect(csPlan.plan.find((t) => t.courses.includes('CMSC 198'))!.sem).toBe('midyear');
+	expect(csPlan.assignedTerm['CMSC 198']).toBeGreaterThanOrEqual(8);
+});
