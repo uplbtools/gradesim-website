@@ -10,7 +10,7 @@
 />
 
 <div class="wrap">
-	<PageHead title="Privacy policy">Last updated November 21, 2026</PageHead>
+	<PageHead title="Privacy policy">Last updated December 10, 2026</PageHead>
 
 	<article class="prose">
 		<h2>What Elbi GradeSim is</h2>
@@ -27,7 +27,7 @@
 		</p>
 		<ul>
 			<li>No account or sign-up.</li>
-			<li>No analytics, tracking or advertising scripts in the app.</li>
+			<li>No advertising or tracking scripts, and no cookies.</li>
 			<li>No cloud sync. Clearing your browser data, or using Clear my data on the Grades tab, removes what was saved.</li>
 			<li>Backups and plan files you export are saved as files on your device, and you decide where they go.</li>
 		</ul>
@@ -65,6 +65,13 @@
 			The extension also reads which classes AMIS lists you as enlisted in, and keeps each one's course code, section and
 			type. See my classes in Room TBA opens Room TBA's planner in a new tab with those and your program code in the link.
 			It carries no grades.
+		</p>
+
+		<h2>Anonymous page counts</h2>
+		<p>
+			The web app counts which pages and tabs get opened, through Vercel Web Analytics. A count carries the page path, the
+			site you came from, your country, and your browser and device type. It never carries your grades, your GWA, your plan
+			or anything after the path in the address, and it sets no cookie. The extension counts nothing.
 		</p>
 
 		<h2>Hosting</h2>

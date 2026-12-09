@@ -18,6 +18,7 @@
 	import { removalKey } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
 	import Summary from './Summary.svelte';
+	import ProgramPrompt from './ProgramPrompt.svelte';
 	import FileButton from './FileButton.svelte';
 	import GradeEditor from './GradeEditor.svelte';
 
@@ -78,6 +79,7 @@
 
 <div class="grades">
 	<Summary />
+	{#if app.needsProgram}<ProgramPrompt />{/if}
 	<div class="toolbar">
 		<div class="seg" role="group" aria-label="Group courses">
 			<button type="button" aria-pressed={view === 'term'} onclick={() => (view = 'term')}>By sem</button>

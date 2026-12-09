@@ -6,7 +6,7 @@
 	import { parseImport } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import {
 		absLabel,
 		amisTerm,
@@ -48,7 +48,6 @@
 	import StatusLabel from './StatusLabel.svelte';
 	import './planner.css';
 
-	const programGroups = programsByCollege();
 	let {
 		embedded = false,
 		onRoomTba
@@ -410,7 +409,7 @@
 
 </script>
 
-<svelte:window onclick={onWindowClick} onkeydown={onKey} />
+<svelte:window onclick={onWindowClick} onkeydown={onKey} onpointerdown={() => (notice = null)} />
 
 {#snippet detail(code: string)}
 	{#if view && model}
@@ -684,49 +683,11 @@
 	<div class="planner" class:embedded>
 		{#if notice}
 			<Notice tone={notice.bad ? 'bad' : 'ok'} live>{notice.text}</Notice>
-		{/if}
-		{#if !quality.confident}
+		{:else if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
+			<p class="pl-program-hint">Showing BS Computer Science by default. Pick your program at the top.</p>
+		{:else if !quality.confident}
 			<Notice tone="warn"><strong>Treat this plan as a rough guide.</strong> {quality.reasons.join(' ')}</Notice>
 		{/if}
-
-		<div class="pl-program-bar">
-			<label class="pl-program-field">
-				<span class="pl-program-label">Degree program</span>
-				<select
-					class="select pl-program-select"
-					aria-label="Switch degree program"
-					value={app.s.selectedProgram}
-					onchange={(e) => app.selectProgram(e.currentTarget.value)}
-				>
-					{#each programGroups as g (g.college)}
-						<optgroup label={g.name}>
-							{#each g.programs as p (p.code)}
-								<option value={p.code} disabled={!p.available}>{p.available ? p.name : `${p.name}, coming soon`}</option>
-							{/each}
-						</optgroup>
-					{/each}
-				</select>
-			</label>
-			{#if app.program.specializations}
-				<label class="pl-program-field">
-					<span class="pl-program-label">Specialization</span>
-					<select
-						class="select pl-program-select"
-						aria-label="Switch specialization"
-						value={app.specialization ?? ''}
-						onchange={(e) => app.setSpecialization(e.currentTarget.value)}
-					>
-						<option value="">Not chosen yet</option>
-						{#each Object.entries(app.program.specializations) as [key, s] (key)}
-							<option value={key}>{s.name}</option>
-						{/each}
-					</select>
-				</label>
-			{/if}
-			{#if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
-				<span class="pl-program-hint">Showing BS Computer Science by default. Switch to your program here.</span>
-			{/if}
-		</div>
 
 		<div class="pl-top">
 		<section class="pl-summary" aria-live="polite">

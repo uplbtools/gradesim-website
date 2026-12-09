@@ -41,7 +41,7 @@ test('first visit leads with the extension and offers two other ways in', async 
 	await expect(page.getByRole('button', { name: 'Enter grades by hand' })).toBeVisible();
 });
 
-test('manual entry picks a program up front and the planner lets students switch programs in place', async ({ page }) => {
+test('manual entry picks a program up front and the header switches programs', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
 	await page.getByLabel('Degree program').selectOption('BSCHEM');
@@ -49,22 +49,22 @@ test('manual entry picks a program up front and the planner lets students switch
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.75');
 	await page.getByRole('button', { name: 'Add course' }).click();
 	await page.getByRole('tab', { name: 'Planner' }).click();
-	const switcher = page.getByRole('combobox', { name: 'Switch degree program' });
+	const switcher = page.getByRole('combobox', { name: 'Your degree program' });
 	await expect(switcher).toHaveValue('BSCHEM');
 	await expect(page.getByText('Showing BS Computer Science by default.')).toHaveCount(0);
 	await switcher.selectOption('BSBIO');
-	await expect(page.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSBIO');
+	await expect(switcher).toHaveValue('BSBIO');
 });
 
 test('progress in one tab syncs live to another open tab', async ({ page, context }) => {
 	await importFixture(page);
 	const second = await context.newPage();
 	await open(second, '/#planner');
-	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCS');
+	await expect(second.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSCS');
 
 	await page.getByRole('tab', { name: 'Planner' }).click();
-	await page.getByRole('combobox', { name: 'Switch degree program' }).selectOption('BSCHEM');
-	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCHEM');
+	await page.getByRole('combobox', { name: 'Your degree program' }).selectOption('BSCHEM');
+	await expect(second.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSCHEM');
 	await second.close();
 });
 
@@ -100,6 +100,21 @@ test('curricula opens a checklist with a link to plan it', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Plan BS Computer Science in GradeSim' })).toHaveAttribute('href', '/?program=BSCS#planner');
 });
 
+test('with no program picked, the GWA shows and one prompt asks for the program', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByLabel('Course code').fill('CMSC 12');
+	await page.getByLabel('Grade', { exact: true }).selectOption('1.00');
+	await page.getByRole('button', { name: 'Add course' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('1.0000');
+	await expect(page.getByText(/laude range/)).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByLabel('Pick your degree program').selectOption('BSCS');
+	await expect(page.getByLabel('Pick your degree program')).toHaveCount(0);
+	await expect(page.getByLabel('Your degree program')).toHaveValue('BSCS');
+	await expect(page.getByRole('heading', { name: /^Graduate / })).toBeVisible();
+});
+
 test('manual entry: add courses by hand and the GWA shows', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
@@ -117,6 +132,14 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
+});
+
+test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
+	await importFixture(page);
+	await expect(page.getByTestId('honors-need')).toContainText(/needs an average of \d\.\d\d or better|No Latin honor/);
+	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
+	await page.getByRole('link', { name: 'See your plan' }).click();
+	await expect(page.getByTestId('grad-term')).toBeVisible();
 });
 
 test('JSON import from the extension backup', async ({ page }) => {
@@ -240,6 +263,13 @@ test('curricula deep link picks the program in the planner', async ({ page }) =>
 	await expect(page).toHaveURL(/\/#planner$/);
 });
 
+test('the planner inside AMIS has its own program picker', async ({ page }) => {
+	await page.goto('/amis-planner/');
+	await expect(page.getByTestId('planner-sheet')).toBeVisible();
+	await page.getByRole('combobox', { name: 'Degree program' }).selectOption('BSBIO');
+	await expect(page.getByTestId('planner-sheet').getByText('BIO 30').first()).toBeVisible();
+});
+
 test('an open major slot takes the course check in the planner', async ({ page }) => {
 	let sent = '';
 	await page.route('https://docs.google.com/**', (route) => {
@@ -301,6 +331,18 @@ test('@phone mobile layout stacks the planner terms', async ({ page }) => {
 	await expect(sheet.getByRole('complementary', { name: 'Details for MATH 27' })).toBeVisible();
 });
 
+test('a signed-out AMIS gets its own next step on the welcome screen', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.addEventListener('message', (e) => {
+			if (e.source !== window || e.data?.type !== 'GRADESIM_PING') return;
+			window.postMessage({ type: 'GRADESIM_REPLY', request: 'GRADESIM_PING', payload: { hasGrades: false, lastError: 'not-logged-in' } }, location.origin);
+		});
+	});
+	await page.goto('/');
+	await expect(page.getByText("You're signed out of AMIS.")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
+});
+
 test('imports from the extension through the window bridge automatically on load', async ({ page }) => {
 	// Stand-in for the Firefox content script: answers the page's requests.
 	await page.addInitScript((payload) => {
@@ -313,7 +355,17 @@ test('imports from the extension through the window bridge automatically on load
 	}, backup.toString());
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
-	await expect(page.getByRole('status').first()).toContainText('from the extension');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	// A program picked here goes back to the extension.
+	await page.evaluate(() => {
+		window.addEventListener('message', (e) => {
+			if (e.data?.type === 'GRADESIM_SAVE_PLAN') (window as unknown as { saved: unknown }).saved = e.data.payload;
+		});
+	});
+	await page.getByRole('button', { name: 'Change program' }).click();
+	await expect(page.getByLabel('Your degree program')).toBeFocused();
+	await page.getByLabel('Your degree program').selectOption('BSSTAT');
+	await expect.poll(() => page.evaluate(() => (window as unknown as { saved?: { selectedProgram: string } }).saved?.selectedProgram)).toBe('BSSTAT');
 });
 
 test('shows an extension sync banner when grades were entered manually first', async ({ page }) => {
@@ -349,7 +401,7 @@ test('a visit from the extension popup imports the grades and opens the planner'
 		});
 	}, backup.toString());
 	await open(page, '/?from=extension&whatif=MATH%2027#planner');
-	await expect(page.getByRole('status').first()).toContainText('from the extension');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
 	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByText('MATH 27 is failed on your record')).toBeVisible();
 	expect(new URL(page.url()).search).toBe('');
@@ -427,6 +479,9 @@ test('a plan link opens the same plan for someone else, with no grades and nothi
 	const grad = await page.getByTestId('grad-term').locator('span').first().textContent();
 	await page.getByText('Plan settings').click();
 	const link = await copied(page, 'Copy a link to this plan');
+	// The result notice gives its slot back on the next tap.
+	await page.getByTestId('grad-term').click();
+	await expect(page.getByText('The link is copied.')).toHaveCount(0);
 
 	const other = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 	await other.goto(link);
@@ -601,3 +656,18 @@ for (const device of ['', ' @phone']) {
 		await expect.poll(() => pixel(845, 425)).not.toEqual([255, 0, 0, 255]);
 	});
 }
+
+test('page counts carry a path and nothing after it', async ({ page }) => {
+	await importFixture(page);
+	const sent = await page.evaluate(() => {
+		const calls = (window as unknown as { vaq: [string, unknown][] }).vaq.map((c) => [...c]);
+		const clean = calls.find((c) => c[0] === 'beforeSend')![1] as (e: { url: string }) => { url: string };
+		return {
+			url: clean({ url: 'https://gradesim.uplb.tools/?program=BSCS#d=grades' }).url,
+			paths: calls.filter((c) => c[0] === 'pageview').map((c) => (c[1] as { path: string }).path)
+		};
+	});
+	expect(sent.url).toBe('https://gradesim.uplb.tools/');
+	expect(sent.paths).toContain('/');
+	expect(sent.paths).toContain('/tab/grades/');
+});

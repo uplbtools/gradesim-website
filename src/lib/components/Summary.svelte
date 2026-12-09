@@ -2,17 +2,39 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { normalizeCourseCode } from '#lib/curriculum.ts';
 	import { calculateGWA, honorFor, lightSems, standingFor } from '#lib/grades.ts';
-	import { modelFor, planTrack } from '#lib/planner.ts';
-	import { amisCourses, surplusElectives } from '#lib/requirements.ts';
+	import { compute, DEFAULT_PLANNER_OPTIONS, modelFor, planTrack, summary } from '#lib/planner.ts';
+	import { amisCourses, gwaOutlook, remainingRequirements, surplusElectives } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
 	// Extra electives stay in the GWA but not in the one for Latin honors.
-	const surplus = $derived.by(() => {
-		const model = app.program.available ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null;
-		const passed = amisCourses(app.grades).filter((r) => r.result === 'passed');
-		return model ? surplusElectives(model.courses, passed, app.s.substitutions) : [];
+	const model = $derived(app.program.available && !app.needsProgram ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null);
+	const passed = $derived(amisCourses(app.grades).filter((r) => r.result === 'passed'));
+	const surplus = $derived(model ? surplusElectives(model.courses, passed, app.s.substitutions) : []);
+	const need = $derived.by(() => {
+		if (!model || !(g.gwa > 0)) return '';
+		const left = remainingRequirements(model.courses, passed, { substitutions: app.s.substitutions, overrides: app.s.customCourseStatus }).gwaUnits;
+		if (left <= 0) return '';
+		const best = gwaOutlook(g.gwa, g.totalUnits, left, 1.75).bestHonor;
+		if (!best) return 'No Latin honor is in reach now.';
+		const o = gwaOutlook(g.gwa, g.totalUnits, left, best[1]);
+		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
 	});
+	const grad = $derived(
+		model
+			? summary(
+					compute(model, {
+						gradesData: app.grades,
+						substitutions: app.s.substitutions,
+						customCourseStatus: app.s.customCourseStatus,
+						plannerPins: app.s.plannerPins,
+						plannerPetitions: app.s.plannerPetitions,
+						plannerOptions: app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS,
+						whatif: null
+					})
+				).headline
+			: ''
+	);
 	const honors = $derived.by(() => {
 		if (!surplus.length) return g;
 		const skip = new Set(surplus.map((r) => `${r.termId}:${r.code}`));
@@ -21,7 +43,7 @@
 			app.excluded
 		);
 	});
-	const honor = $derived(honorFor(honors.gwa, honors.totalUnits));
+	const honor = $derived(app.needsProgram ? null : honorFor(honors.gwa, honors.totalUnits));
 	const light = $derived(honor ? lightSems(app.courses) : []);
 	const standing = $derived(standingFor(app.courses));
 	const STANDING = {
@@ -35,12 +57,23 @@
 <section class="summary" aria-label="Your GWA">
 	<h2 class="gwa">
 		{#if g.gwa > 0}GWA <span data-testid="gwa">{g.gwa.toFixed(4)}</span>{:else}<span data-testid="gwa">No grades yet</span>{/if}
-		{#if honor}<span class="honor {honor.key}"><Icon name="award" />In {honor.name.toLowerCase()} range</span>{/if}
+		{#if honor && !surplus.length}{@render badge()}{/if}
 	</h2>
+	{#if surplus.length}
+		<p class="honors-line">
+			Latin honors GWA <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>
+			{#if honor}{@render badge()}{/if}
+		</p>
+		<details class="sub left-out">
+			<summary>Leaves out {surplus.length} extra {surplus.length === 1 ? 'elective' : 'electives'}</summary>
+			{surplus.map((r) => r.code).join(', ')} count in your GWA but not for honors, which takes only the electives your program requires.
+		</details>
+	{/if}
+	{#if need}<p class="next" data-testid="honors-need">{need} <a href="#whatif">Set a target</a></p>{/if}
+	{#if grad}<p class="next" data-testid="grad-line">{grad}. <a href="#planner">See your plan</a></p>{/if}
 	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}.
+		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
 	</p>
-	<p class="sub">Unofficial estimate. Always check with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}
@@ -51,12 +84,11 @@
 			{light.map((s) => `${s.label} had ${s.units} units`).join(', and ')}. Latin honors need at least 15 units each sem, or the checklist's load when it's lower, unless your college accepted a reason such as health.
 		</p>
 	{/if}
-	{#if surplus.length}
-		<p class="sub">
-			Your GWA for Latin honors is <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>. It counts only the electives your program requires and leaves out {surplus.map((r) => r.code).join(', ')}.
-		</p>
-	{/if}
 </section>
+
+{#snippet badge()}
+	<span class="honor {honor?.key}"><Icon name="award" />In {honor?.name.toLowerCase()} range</span>
+{/snippet}
 
 <style>
 	.summary {
@@ -76,6 +108,21 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	.honors-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		margin: 2px 0 4px;
+		font-weight: 600;
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.left-out summary {
+		cursor: pointer;
+	}
+
 	.honor {
 		display: inline-flex;
 		align-items: center;
@@ -90,15 +137,16 @@
 		font-size: 0.88rem;
 	}
 
+	.next {
+		margin-top: 4px;
+		max-width: 60ch;
+		color: var(--ink);
+	}
+
 	.sub {
 		margin-top: 4px;
 		max-width: 60ch;
 		color: var(--muted);
 		font-size: 0.88rem;
-	}
-
-	.sub strong {
-		color: var(--ink);
-		font-variant-numeric: tabular-nums;
 	}
 </style>

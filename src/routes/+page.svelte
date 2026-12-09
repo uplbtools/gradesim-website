@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { app, STORAGE_KEY } from '#lib/app.svelte.ts';
-	import { getExtensionGrades, probeExtension } from '#lib/bridge.ts';
+	import { getExtensionGrades, probeExtension, saveExtensionPlan, type ExtensionError } from '#lib/bridge.ts';
 	import { unpackHash } from '#lib/link.ts';
 	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import { parseBackup, parseImport } from '#lib/importers.ts';
@@ -13,6 +13,7 @@
 	import WhatIfTab from '#lib/components/WhatIfTab.svelte';
 	import Planner from '#lib/components/Planner.svelte';
 	import Wrapped from '#lib/components/Wrapped.svelte';
+	import ProgramPrompt from '#lib/components/ProgramPrompt.svelte';
 
 	const TABS = [
 		{ id: 'grades', label: 'Grades' },
@@ -26,8 +27,9 @@
 	/** checking, found (the extension answered with grades), empty (answered, nothing captured yet) or missing. */
 	let extension = $state<'checking' | 'found' | 'empty' | 'missing'>('checking');
 	let extensionFetchedAt = $state<number | null>(null);
+	let extensionError = $state<ExtensionError | null>(null);
 	let syncBannerDismissed = $state(false);
-	let message = $state<{ text: string; tone: 'ok' | 'bad' } | null>(null);
+	let message = $state<{ text: string; tone: 'ok' | 'bad'; change?: boolean } | null>(null);
 	let manual = $state(false);
 	let probing = false;
 
@@ -39,6 +41,10 @@
 			(app.s.source !== 'extension' ||
 				(app.s.handEdited && extensionFetchedAt != null && extensionFetchedAt !== app.s.fetchedAt))
 	);
+
+	$effect(() => {
+		if (app.hasData) window.va?.('pageview', { path: `/tab/${tab}/` });
+	});
 
 	function readHash() {
 		const h = location.hash.slice(1);
@@ -124,6 +130,7 @@
 				const r = await probeExtension();
 				extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
 				extensionFetchedAt = r?.fetchedAt ?? null;
+				extensionError = r?.lastError ?? null;
 				const s = app.s;
 				if (!app.hasData) {
 					if (r?.hasGrades && app.shared == null && (opts.fromPopup || (opts.autoLoad !== false && !app.wasCleared))) {
@@ -174,11 +181,27 @@
 		app.persist();
 	});
 
+	let sentPlan = '';
+	// A program, track or specialization changed here goes back to the extension the grades came from.
+	$effect(() => {
+		const s = app.s;
+		if (!app.ready || extension !== 'found' || s.source !== 'extension' || !s.programPicked || app.shared != null) return;
+		const patch = {
+			selectedProgram: s.selectedProgram,
+			...(s.track ? { selectedTracks: { [s.selectedProgram]: s.track } } : {}),
+			selectedSpecializations: s.selectedSpecializations
+		};
+		const json = JSON.stringify(patch);
+		if (sentPlan && json !== sentPlan) void saveExtensionPlan(patch);
+		sentPlan = json;
+	});
+
 	async function retryExtension() {
 		extension = 'checking';
 		const r = await probeExtension();
 		extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
 		extensionFetchedAt = r?.fetchedAt ?? null;
+		extensionError = r?.lastError ?? null;
 		if (r?.hasGrades) await fromExtension();
 	}
 
@@ -196,8 +219,15 @@
 		app.blank = false;
 		app.applyGrades(r, 'extension');
 		syncBannerDismissed = true;
-		message = { text: `Imported ${app.courses.length} courses from the extension.`, tone: 'ok' };
+		message = imported('the extension');
 		manual = false;
+	}
+
+	function imported(from: string) {
+		const n = app.courses.length;
+		return app.needsProgram
+			? { text: `Imported ${n} courses from ${from}.`, tone: 'ok' as const }
+			: { text: `Imported ${n} courses as ${app.program.name}.`, tone: 'ok' as const, change: true };
 	}
 
 	const fromFile = async (file: File) => fromText(await file.text(), file.name);
@@ -210,7 +240,7 @@
 		}
 		if (result.kind === 'grades') {
 			app.applyGrades(result.patch, 'file');
-			message = { text: `Imported ${app.courses.length} courses from ${name}.`, tone: 'ok' };
+			message = imported(name);
 			manual = false;
 			return;
 		}
@@ -248,6 +278,9 @@
 		<Notice tone={message.tone} live>
 			{message.text}
 			{#snippet action()}
+				{#if message?.change}
+					<button class="textbtn" type="button" onclick={() => document.getElementById('header-program')?.focus()}>Change program</button>
+				{/if}
 				<button class="textbtn dismiss" type="button" onclick={() => (message = null)}>Dismiss</button>
 			{/snippet}
 		</Notice>
@@ -256,7 +289,7 @@
 
 {#if !app.ready || (!app.hasData && !app.blank)}
 	<div class:welcome-pending={!app.ready}>
-		<Welcome {extension} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
+		<Welcome {extension} {extensionError} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
 	</div>
 {:else if !app.hasData}
 	<div class="dash wrap">
@@ -270,6 +303,9 @@
 				</Notice>
 			</div>
 		{/if}
+		{#if app.needsProgram}
+			<ProgramPrompt />
+		{:else}
 		<p class="blank">
 			{#if app.shared != null}
 				This is a {app.program.name} plan someone shared with you. Nothing here is saved in this browser.
@@ -280,6 +316,7 @@
 			{/if}
 		</p>
 		<Planner />
+		{/if}
 	</div>
 {:else}
 	<div class="dash">
@@ -327,12 +364,14 @@
 		>
 			{#if tab === 'grades'}
 				<GradesTab {extension} onExtension={fromExtension} onFile={fromFile} />
+			{:else if tab === 'wrapped'}
+				<Wrapped />
+			{:else if app.needsProgram}
+				<ProgramPrompt />
 			{:else if tab === 'whatif'}
 				<WhatIfTab />
-			{:else if tab === 'planner'}
-				<Planner />
 			{:else}
-				<Wrapped />
+				<Planner />
 			{/if}
 		</div>
 	</div>

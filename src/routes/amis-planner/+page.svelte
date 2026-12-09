@@ -2,13 +2,14 @@
 	import { onMount } from 'svelte';
 	import { app } from '#lib/app.svelte.ts';
 	import { getExtensionGrades, probeExtension, saveExtensionPlan, type ExtensionPlanPatch } from '#lib/bridge.ts';
-	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import { parseBackup } from '#lib/importers.ts';
 	import { absLabel, absOfAmisTerm, applyTakeCourses, roomTbaLink } from '#lib/planner.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import Planner from '#lib/components/Planner.svelte';
 
 	const AMIS_ORIGIN = 'https://amis.uplb.edu.ph';
+	const groups = programsByCollege();
 
 	let message = $state<{ text: string; tone: 'info' | 'ok' | 'bad' } | null>(null);
 	let connectedToExtension = $state(false);
@@ -93,7 +94,7 @@
 				app.blank = true;
 				if (!message) {
 					message = {
-						text: 'No AMIS grades found yet. Open the GradeSim extension popup and click Refresh, or switch your degree program below to plan from a blank checklist.',
+						text: 'No AMIS grades found yet. Open the GradeSim extension popup and click Refresh, or pick your degree program to plan from a blank checklist.',
 						tone: 'info'
 					};
 				}
@@ -152,6 +153,18 @@
 	{/if}
 
 	{#if app.ready}
+		<label class="program">
+			<span>Degree program</span>
+			<select class="select" value={app.s.selectedProgram} onchange={(e) => app.selectProgram(e.currentTarget.value)}>
+				{#each groups as g (g.college)}
+					<optgroup label={g.name}>
+						{#each g.programs as p (p.code)}
+							<option value={p.code} disabled={!p.available}>{p.available ? p.name : `${p.name}, coming soon`}</option>
+						{/each}
+					</optgroup>
+				{/each}
+			</select>
+		</label>
 		<Planner embedded={true} onRoomTba={handleRoomTba} />
 	{:else}
 		<p class="embed-loading" role="status">Loading your course planner…</p>
@@ -178,6 +191,22 @@
 		color: inherit;
 		font-weight: 500;
 		flex-shrink: 0;
+	}
+
+	.program {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 10px;
+		margin-bottom: 0.75rem;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.program .select {
+		width: auto;
+		max-width: 100%;
 	}
 
 	.embed-loading {
