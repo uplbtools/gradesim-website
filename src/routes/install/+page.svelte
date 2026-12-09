@@ -44,7 +44,7 @@
 
 <div class="wrap">
 	<PageHead title="Get the extension">
-		The extension reads your grades when you open AMIS. It's free and open source, and it keeps everything on your device.
+		The extension reads your grades in AMIS and passes them to this web app in the same browser. They stay on your device.
 	</PageHead>
 
 	<ul class="stores">
@@ -71,9 +71,9 @@
 		<h2>After installing</h2>
 		<div class="tutorial-grid">
 			<ol>
-				<li>Open <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a> and sign in with your UP Mail.</li>
-				<li>Open your <strong>Grades</strong> page in AMIS (or click the puzzle icon in your browser toolbar, open <strong>Elbi GradeSim</strong>, and press <strong>Refresh</strong>).</li>
-				<li>In the extension popup, click <strong>Web app</strong>, or come back to <a href={resolve('/')}>gradesim.uplb.tools</a> in the same browser. Your grades load on their own.</li>
+				<li>Use the same browser profile for AMIS and GradeSim.</li>
+				<li>Sign in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a> and open <strong>Grades</strong>. The extension reads them there, and you can retry with Refresh in the browser's Extensions menu.</li>
+				<li>Return to <a href={resolve('/')}>GradeSim</a>. It imports your grades the first time. If you've already entered grades here, choose <strong>Import from the extension</strong> to replace them.</li>
 				<li>Pick your degree program at the top of the Planner if it isn't set automatically.</li>
 			</ol>
 			<figure class="tutorial-video">
@@ -86,7 +86,7 @@
 				>
 					<source src="/videos/extension-tutorial.mp4" type="video/mp4" />
 				</video>
-				<figcaption class="muted">37-second walkthrough: add the extension, log in to AMIS, press Refresh, and open the web app.</figcaption>
+				<figcaption class="muted">37-second walkthrough. Add the extension, open your AMIS grades, then return to GradeSim in the same browser profile.</figcaption>
 			</figure>
 		</div>
 	</section>
