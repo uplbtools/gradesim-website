@@ -2,9 +2,8 @@
 // (extension/src/curriculum.js). The extension kept a "current program" global;
 // here every helper takes the program explicitly.
 
-import { UPLB_CATALOG } from './catalog.ts';
 import programsJson from './data/programs.json';
-import type { CatalogEntry, ChecklistCourse } from './scheduler.ts';
+import type { ChecklistCourse } from './scheduler.ts';
 
 export interface Track {
 	name: string;
@@ -353,27 +352,12 @@ export function countCompletedGE(completedCourses: Done[]): number {
 		.length;
 }
 
-/**
- * How far the planner can trust a program's data, for a rough guide notice.
- * prereqShare is the share of named courses with prerequisites from the
- * checklist or the catalog. Under 30% means the plan mostly ignores course order.
- */
-export function getProgramDataQuality(programCode: string, catalog: Record<string, CatalogEntry> = UPLB_CATALOG) {
+/** Whether the planner can trust a program's data, for a rough guide notice. */
+export function getProgramDataQuality(programCode: string) {
 	const program = UPLB_PROGRAMS[programCode];
-	if (!program) return { confident: false, prereqShare: 0, reasons: ["This program isn't in GradeSim yet."] };
-	const named = (program.majorCourses || []).filter((c) => !c.genericRequirement);
-	const withPrereqs = named.filter((c) => {
-		const entry = catalog[normalizeCourseCode(c.code)];
-		return (c.prereqs || []).length > 0 || !!(entry && (entry.pre || entry.co || entry.standing));
-	});
-	const prereqShare = named.length ? withPrereqs.length / named.length : 0;
-	const reasons: string[] = [];
-	if (!program.available) reasons.push('The checklist for this program is incomplete, so the plan may miss courses.');
-	if (prereqShare < 0.3)
-		reasons.push(
-			`Only ${Math.round(prereqShare * 100)}% of courses have known prerequisites, so the plan may put courses in the wrong order.`
-		);
-	return { confident: reasons.length === 0, prereqShare, reasons };
+	if (!program) return { confident: false, reasons: ["This program isn't in GradeSim yet."] };
+	const reasons = program.available ? [] : ['The checklist for this program is incomplete, so the plan may miss courses.'];
+	return { confident: reasons.length === 0, reasons };
 }
 
 /** Curriculum checklist image slugs (static/curricula) to program codes. */

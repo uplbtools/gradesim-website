@@ -109,7 +109,6 @@
 		<section class="card" aria-labelledby="add-title">
 			<h2 id="add-title" class="h">Add a course</h2>
 			<GradeEditor />
-			<p class="muted small">To change, remove or leave out a course, use the controls on its row below.</p>
 		</section>
 	{/if}
 
@@ -117,7 +116,7 @@
 		{@const group = groupGWA(g.courses, app.excluded)}
 		{@const gwa = group.gwa}
 		{@const scholar = g.courses.some((c) => holds.has(c.termKey)) ? null : scholarFor(group)}
-		<details class="group" open={editing || i === 0} aria-label={g.label} role="region">
+		<details class="group" open={editing || i === 0}>
 			<summary>
 				<Icon name="chevron" size={16} />
 				<h2>{g.label}</h2>
