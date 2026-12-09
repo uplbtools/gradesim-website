@@ -110,7 +110,7 @@
 {#snippet bookmarkSteps()}
 	<ol>
 		<li>
-			<button class="btn" type="button" onclick={copyBookmarklet}>{copied === true ? 'Copied' : 'Copy the bookmark'}</button>
+			<button class="btn btn-secondary" type="button" onclick={copyBookmarklet}>{copied === true ? 'Copied' : 'Copy the bookmark'}</button>
 			{#if copied === 'failed'}<span role="alert">Your browser blocked the copy. Allow clipboard access for this site, then try again.</span>{/if}
 		</li>
 		<li>Bookmark any page, edit the bookmark, name it gradesim and paste what you copied as its address.</li>
