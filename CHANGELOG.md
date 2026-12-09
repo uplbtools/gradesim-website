@@ -1,3 +1,10 @@
+## [0.39.3](https://github.com/uplbtools/gradesim-website/compare/v0.39.2...v0.39.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **planner:** gate capstone courses by standing and add OUR disclaimers ([#453](https://github.com/uplbtools/gradesim-website/issues/453)) ([e8138ef](https://github.com/uplbtools/gradesim-website/commit/e8138efc9e23477d23ee0bc1797df6e43a979a7a))
+
 ## [0.39.2](https://github.com/uplbtools/gradesim-website/compare/v0.39.1...v0.39.2) (2026-12-08)
 
 
