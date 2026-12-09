@@ -140,3 +140,7 @@ test("programCourses lists each program's courses without slot rows", () => {
   expect(all.BSMATH.electives).toContain("MATH");
   expect(all.BSECON.specializations.development.courses).toContain("ECON 134");
 });
+
+test("a newer AMIS record with no requisites keeps the older ones", () => {
+  expect(UPLB_CATALOG["PHYS 72"].pre).toEqual([["PHYS 71"]]);
+});
