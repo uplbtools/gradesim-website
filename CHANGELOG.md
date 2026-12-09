@@ -1,3 +1,10 @@
+# [0.40.0](https://github.com/uplbtools/gradesim-website/compare/v0.39.3...v0.40.0) (2026-12-09)
+
+
+### Features
+
+* improve onboarding and add Wrapped photos ([#457](https://github.com/uplbtools/gradesim-website/issues/457)) ([#458](https://github.com/uplbtools/gradesim-website/issues/458)) ([2add01f](https://github.com/uplbtools/gradesim-website/commit/2add01f45af4e0bf71e38af63bd458ea3c5d4d74))
+
 ## [0.39.3](https://github.com/uplbtools/gradesim-website/compare/v0.39.2...v0.39.3) (2026-12-09)
 
 
