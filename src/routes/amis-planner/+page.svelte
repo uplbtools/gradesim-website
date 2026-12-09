@@ -6,6 +6,7 @@
 	import { parseBackup } from '#lib/importers.ts';
 	import { absLabel, absOfAmisTerm, applyTakeCourses, roomTbaLink } from '#lib/planner.ts';
 	import Notice from '#lib/components/Notice.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Planner from '#lib/components/Planner.svelte';
 
 	const AMIS_ORIGIN = 'https://amis.uplb.edu.ph';
@@ -146,7 +147,7 @@
 			<Notice tone={message.tone} live>
 				{message.text}
 				{#snippet action()}
-					<button class="textbtn dismiss" type="button" onclick={() => (message = null)}>Dismiss</button>
+					<button class="textbtn close" type="button" aria-label="Dismiss" onclick={() => (message = null)}><Icon name="x" /></button>
 				{/snippet}
 			</Notice>
 		</div>
@@ -184,14 +185,6 @@
 		align-items: center;
 	}
 
-	.dismiss {
-		margin-left: auto;
-		min-height: 0;
-		padding: 4px 6px;
-		color: inherit;
-		font-weight: 500;
-		flex-shrink: 0;
-	}
 
 	.program {
 		display: flex;

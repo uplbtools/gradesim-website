@@ -359,7 +359,7 @@ test('imports from the extension through the window bridge automatically on load
 	}, backup.toString());
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
-	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BSCS');
 	// A program picked here goes back to the extension.
 	await page.evaluate(() => {
 		window.addEventListener('message', (e) => {
@@ -405,7 +405,7 @@ test('a visit from the extension popup imports the grades and opens the planner'
 		});
 	}, backup.toString());
 	await open(page, '/?from=extension&whatif=MATH%2027#planner');
-	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BSCS');
 	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByText('MATH 27 is failed on your record')).toBeVisible();
 	expect(new URL(page.url()).search).toBe('');
