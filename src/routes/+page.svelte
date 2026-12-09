@@ -3,9 +3,9 @@
 	import { app, STORAGE_KEY } from '#lib/app.svelte.ts';
 	import { getExtensionGrades, probeExtension } from '#lib/bridge.ts';
 	import { unpackHash } from '#lib/link.ts';
-	import { genericRequirementCourses, isGECourse, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import { parseBackup, parseImport } from '#lib/importers.ts';
-	import { absLabel, absOfAmisTerm, takeCourses } from '#lib/planner.ts';
+	import { absLabel, applyTakeCourses } from '#lib/planner.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Welcome from '#lib/components/Welcome.svelte';
@@ -97,25 +97,13 @@
 		const take = url.searchParams.get('take');
 		const term = Number(url.searchParams.get('term'));
 		if (take && Number.isInteger(term) && term > 0) {
-			const prog = UPLB_PROGRAMS[app.s.selectedProgram];
-			const majorList = prog?.majorCourses ?? [];
-			const checklist: Record<string, string> = {};
-			for (const c of majorList) {
-				checklist[c.code.toUpperCase()] = c.code;
-				for (const a of c.alt ?? []) checklist[a.toUpperCase()] = c.code;
-			}
-			const geSlots = genericRequirementCourses(prog)
-				.filter((c) => c.genericRequirement === 'ge')
-				.map((c) => c.code);
-			let nextGe = 0;
-			const mapped = take
-				.split(',')
-				.map((c) => c.toUpperCase().replace(/\s+/g, ' ').trim())
-				.map((c) => checklist[c] ?? (isGECourse(c) && nextGe < geSlots.length ? geSlots[nextGe++] : null))
-				.filter((c): c is string => !!c);
-			const codes = [...new Set(mapped)];
-			const abs = absOfAmisTerm(term);
-			Object.assign(app.s, takeCourses(codes, abs, app.s));
+			const { codes, abs, customCourseStatus, plannerPins } = applyTakeCourses(
+				take.split(','),
+				term,
+				app.s.selectedProgram,
+				app.s
+			);
+			Object.assign(app.s, { customCourseStatus, plannerPins });
 			tab = 'planner';
 			message = codes.length
 				? { text: `Room TBA put ${codes.join(', ')} in ${absLabel(abs)}.`, tone: 'ok' }
