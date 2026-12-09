@@ -134,6 +134,14 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 });
 
+test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
+	await importFixture(page);
+	await expect(page.getByTestId('honors-need')).toContainText(/needs an average of \d\.\d\d or better|No Latin honor/);
+	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
+	await page.getByRole('link', { name: 'See your plan' }).click();
+	await expect(page.getByTestId('grad-term')).toBeVisible();
+});
+
 test('JSON import from the extension backup', async ({ page }) => {
 	await importFixture(page);
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');

@@ -2,17 +2,39 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { normalizeCourseCode } from '#lib/curriculum.ts';
 	import { calculateGWA, honorFor, lightSems, standingFor } from '#lib/grades.ts';
-	import { modelFor, planTrack } from '#lib/planner.ts';
-	import { amisCourses, surplusElectives } from '#lib/requirements.ts';
+	import { compute, DEFAULT_PLANNER_OPTIONS, modelFor, planTrack, summary } from '#lib/planner.ts';
+	import { amisCourses, gwaOutlook, remainingRequirements, surplusElectives } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
 	// Extra electives stay in the GWA but not in the one for Latin honors.
-	const surplus = $derived.by(() => {
-		const model = app.program.available && !app.needsProgram ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null;
-		const passed = amisCourses(app.grades).filter((r) => r.result === 'passed');
-		return model ? surplusElectives(model.courses, passed, app.s.substitutions) : [];
+	const model = $derived(app.program.available && !app.needsProgram ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null);
+	const passed = $derived(amisCourses(app.grades).filter((r) => r.result === 'passed'));
+	const surplus = $derived(model ? surplusElectives(model.courses, passed, app.s.substitutions) : []);
+	const need = $derived.by(() => {
+		if (!model || !(g.gwa > 0)) return '';
+		const left = remainingRequirements(model.courses, passed, { substitutions: app.s.substitutions, overrides: app.s.customCourseStatus }).gwaUnits;
+		if (left <= 0) return '';
+		const best = gwaOutlook(g.gwa, g.totalUnits, left, 1.75).bestHonor;
+		if (!best) return 'No Latin honor is in reach now.';
+		const o = gwaOutlook(g.gwa, g.totalUnits, left, best[1]);
+		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
 	});
+	const grad = $derived(
+		model
+			? summary(
+					compute(model, {
+						gradesData: app.grades,
+						substitutions: app.s.substitutions,
+						customCourseStatus: app.s.customCourseStatus,
+						plannerPins: app.s.plannerPins,
+						plannerPetitions: app.s.plannerPetitions,
+						plannerOptions: app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS,
+						whatif: null
+					})
+				).headline
+			: ''
+	);
 	const honors = $derived.by(() => {
 		if (!surplus.length) return g;
 		const skip = new Set(surplus.map((r) => `${r.termId}:${r.code}`));
@@ -47,6 +69,8 @@
 			{surplus.map((r) => r.code).join(', ')} count in your GWA but not for honors, which takes only the electives your program requires.
 		</details>
 	{/if}
+	{#if need}<p class="next" data-testid="honors-need">{need} <a href="#whatif">Set a target</a></p>{/if}
+	{#if grad}<p class="next" data-testid="grad-line">{grad}. <a href="#planner">See your plan</a></p>{/if}
 	<p class="sub">
 		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
 	</p>
@@ -111,6 +135,12 @@
 		font-family: var(--font-sans);
 		font-weight: 650;
 		font-size: 0.88rem;
+	}
+
+	.next {
+		margin-top: 4px;
+		max-width: 60ch;
+		color: var(--ink);
 	}
 
 	.sub {
