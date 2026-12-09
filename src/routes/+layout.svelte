@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import '#lib/styles/tokens.css';
 	import '#lib/styles/app.css';
@@ -7,6 +8,7 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	afterNavigate(() => window.va?.('pageview', { path: location.pathname }));
 	const embedded = $derived(page.url.pathname === '/amis-planner/' || page.url.pathname === '/amis-planner');
 </script>
 

@@ -17,6 +17,16 @@
 				if (localStorage.getItem('gradesim:v1')) document.documentElement.setAttribute('data-has-data', '');
 			} catch (e) {}
 		</script>
+		<script>
+			// Page counts carry the path only, never the query or a #d= grades link.
+			window.va = function () {
+				(window.vaq = window.vaq || []).push(arguments);
+			};
+			va('beforeSend', function (e) {
+				return Object.assign({}, e, { url: e.url.split(/[?#]/)[0] });
+			});
+		</script>
+		<script defer src="/_vercel/insights/script.js" data-disable-auto-track="1"></script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

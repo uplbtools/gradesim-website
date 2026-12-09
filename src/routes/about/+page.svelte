@@ -11,7 +11,7 @@
 		},
 		{
 			q: 'Where do my grades go?',
-			a: 'They stay on your device. The web app keeps your grades in this browser’s local storage, and the extension keeps them in its own storage on your device. There are no accounts, no analytics, and no server that receives grades. You can save a backup or clear everything on the Grades tab.'
+			a: 'They stay on your device. The web app keeps your grades in this browser’s local storage, and the extension keeps them in its own storage on your device. There are no accounts and no server that receives grades. The site counts page visits, and no grades go with them. You can save a backup or clear everything on the Grades tab.'
 		},
 		{
 			q: 'How is the GWA computed?',

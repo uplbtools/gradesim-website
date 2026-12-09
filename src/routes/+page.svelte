@@ -42,6 +42,10 @@
 				(app.s.handEdited && extensionFetchedAt != null && extensionFetchedAt !== app.s.fetchedAt))
 	);
 
+	$effect(() => {
+		if (app.hasData) window.va?.('pageview', { path: `/tab/${tab}/` });
+	});
+
 	function readHash() {
 		const h = location.hash.slice(1);
 		if (TABS.some((t) => t.id === h)) tab = h as Tab;
