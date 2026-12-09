@@ -1,3 +1,15 @@
+# [0.41.0](https://github.com/uplbtools/gradesim-website/compare/v0.40.0...v0.41.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **onboarding:** say plainly how extension grades reach the web app ([#461](https://github.com/uplbtools/gradesim-website/issues/461)) ([5375211](https://github.com/uplbtools/gradesim-website/commit/537521103f25539122958a799095fca27e6ea22c))
+
+
+### Features
+
+* improve onboarding and add Wrapped photos ([#457](https://github.com/uplbtools/gradesim-website/issues/457)) ([683bfbb](https://github.com/uplbtools/gradesim-website/commit/683bfbb445bc57ee5199c5e11ec8de984a784f4c))
+
 # [0.40.0](https://github.com/uplbtools/gradesim-website/compare/v0.39.3...v0.40.0) (2026-12-09)
 
 
