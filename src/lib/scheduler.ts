@@ -10,7 +10,7 @@
  */
 
 export type Sem = '1' | '2' | 'midyear';
-export type Standing = 'junior' | 'senior';
+export type Standing = 'junior' | 'rising-senior' | 'senior';
 /** Observed offerings: number of terms with a section, keyed 1 = 1st sem, 2 = 2nd, 3 = midyear. */
 export type Offered = Partial<Record<1 | 2 | 3 | '1' | '2' | '3', number | boolean>>;
 
@@ -69,8 +69,19 @@ const SEM_DIGIT: Record<Sem, 1 | 2 | 3> = { '1': 1, '2': 2, midyear: 3 };
 // courses), midyear 6 (the Dean may allow 9).
 export const DEFAULT_UNIT_CAPS: Record<Sem, number> = { '1': 18, '2': 18, midyear: 6 };
 // Assumption: UPLB doesn't publish standing thresholds in the catalog we have;
-// junior = 50% and senior = 75% of the program's total units.
-export const STANDING_FRACTION: Record<Standing, number> = { junior: 0.5, senior: 0.75 };
+// junior = 50%, incoming senior (between junior and senior year, e.g. 198
+// practicum / 200 thesis when AMIS lists no prereqs) = 65%, and senior = 75%.
+export const STANDING_FRACTION: Record<Standing, number> = { junior: 0.5, 'rising-senior': 0.65, senior: 0.75 };
+
+const PRACTICUM_RE = /\b198(\.\d+)?[A-Z]?\b/;
+const CAPSTONE_RE = /\b(190|199|200)(\.\d+)?[A-Z]?\b/;
+
+function inferredStanding(code: string, title: string, year: number | undefined, pre: string[][], standing: Standing | null): Standing | null {
+	if (standing || pre.length > 0 || !year) return standing;
+	if ((PRACTICUM_RE.test(code) || /\b(practicum|internship)\b/i.test(title)) && year >= 3) return 'rising-senior';
+	if ((CAPSTONE_RE.test(code) || /\b(thesis|special problem)\b/i.test(title)) && year >= 4) return 'rising-senior';
+	return null;
+}
 
 export function normCode(code: unknown): string {
 	return String(code ?? '')
@@ -419,14 +430,17 @@ export function enrichCourses(
 		seen.add(code);
 		const c = cat[course.code] || null;
 		const hasReq = !!(c && (c.pre || c.co || c.coi || c.standing));
+		const title = course.title || (c && c.title) || course.code;
+		const pre = hasReq && c ? c.pre || [] : (course.prereqs || []).map((p) => [extractCode(p) || normCode(p)]);
+		const rawStanding = hasReq && c ? c.standing || null : course.standing || null;
 		out.push({
 			...course,
 			code,
-			title: course.title || (c && c.title) || course.code,
+			title,
 			units: unitsFor(course, c),
-			pre: hasReq && c ? c.pre || [] : (course.prereqs || []).map((p) => [extractCode(p) || normCode(p)]),
+			pre,
 			co: hasReq && c ? c.co || [] : [],
-			standing: hasReq && c ? c.standing || null : course.standing || null,
+			standing: inferredStanding(code, title, course.year, pre, rawStanding),
 			coi: !!(c && c.coi),
 			note: (c && c.note) || null,
 			offered: c ? c.offered : null,

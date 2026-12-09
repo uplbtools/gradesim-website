@@ -40,6 +40,7 @@
 	<p class="sub">
 		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}.
 	</p>
+	<p class="sub">Unofficial estimate. Always check with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}

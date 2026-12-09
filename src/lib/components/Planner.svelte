@@ -37,7 +37,7 @@
 	} from '#lib/planner.ts';
 	import { fixIssue, fixText, type ChecklistFix } from '#lib/fix.ts';
 	import { amisCourses, unlistedCourses } from '#lib/requirements.ts';
-	import { preGroups, type PlanCourse } from '#lib/scheduler.ts';
+	import { preGroups, STANDING_FRACTION, type PlanCourse } from '#lib/scheduler.ts';
 	import { buildPlannerSheets, writeXlsx } from '#lib/xlsx.ts';
 	import CourseCheck from './CourseCheck.svelte';
 	import FixForm from './FixForm.svelte';
@@ -449,7 +449,7 @@
 					{#each c.co || [] as x (x)}
 						<li>Take with {@render group([x])} (corequisite)</li>
 					{/each}
-					{#if c.standing}<li>This needs {c.standing} standing, which GradeSim counts as {c.standing === 'senior' ? '75' : '50'}% of your units.</li>{/if}
+					{#if c.standing}<li>This needs {c.standing === 'rising-senior' ? 'incoming senior' : c.standing} standing, which GradeSim counts as {Math.round(STANDING_FRACTION[c.standing] * 100)}% of your units.</li>{/if}
 					{#if c.coi}<li>Consent of instructor (COI) also works</li>{/if}
 					{#if c.note}<li class="pl-muted">AMIS says {c.note}</li>{/if}
 				</ul>
@@ -651,6 +651,7 @@
 				{#if sum.deltaText}<span class="pl-delta" class:ok={sum.deltaOk}><Icon name={sum.deltaOk ? 'check' : 'alert'} />{sum.deltaText}</span>{/if}
 			</h2>
 			<p class="pl-sub">{sum.sub}</p>
+			<p class="pl-sub">Unofficial guide. Always verify with the OUR and your adviser.</p>
 			{#if midHint}<p class="pl-sub">{midHint} <button type="button" class="textbtn" onclick={() => setOptions({ midyear: true })}>Take classes in midyear</button></p>{/if}
 			{#if sum.costs.length || view.conflicts.length}
 				<ul class="pl-costs">
