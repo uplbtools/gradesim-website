@@ -118,6 +118,10 @@ test('with no program picked, the GWA shows and one prompt asks for the program'
 test('manual entry: add courses by hand and the GWA shows', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByText('Enter a course code like CMSC 12')).toBeVisible();
+	await page.getByLabel('Course code').fill('CMSC 12');
+	await expect(page.getByText('Enter a course code like CMSC 12')).toHaveCount(0);
 	await page.getByLabel('Course code').fill('CMSC 12');
 	await expect(page.getByLabel('Title')).toHaveValue('Foundations of Computer Science');
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');

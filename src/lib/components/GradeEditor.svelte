@@ -65,7 +65,7 @@
 	}
 </script>
 
-<form class="editor" onsubmit={submit} novalidate>
+<form class="editor" onsubmit={submit} oninput={() => ((error = ""), (added = ""))} novalidate>
 	<div class="term">
 		<div class="field">
 			<label for="ge-ay">Academic year</label>
