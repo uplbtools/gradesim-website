@@ -38,10 +38,10 @@
 					<button class="btn btn-primary btn-lg" type="button" onclick={onExtension}>
 						<Icon name="plug" />Import from the extension
 					</button>
-					<p class="hint">The extension on this browser already has your grades from AMIS.</p>
+					<p class="hint">The extension has read your AMIS grades in this browser. Import them here to calculate your GWA.</p>
 				{:else if extension === 'empty'}
 					<Notice>
-						The extension is installed, but it hasn't read AMIS yet. Open AMIS and log in with your UP Mail, open your grades (or press Refresh in the extension), then check again.
+						GradeSim hasn't read your AMIS grades yet. Sign in to AMIS in this browser and open Grades. Come back and click Check again.
 					</Notice>
 					<div class="empty-actions">
 						<a class="btn btn-primary" href="https://amis.uplb.edu.ph" target="_blank" rel="noopener">
@@ -58,12 +58,12 @@
 						</button>
 					</div>
 					<ol class="quick-steps laptop">
-						<li>Add the extension on Chrome, Firefox or Edge.</li>
-						<li>Log in to AMIS so it reads your grades automatically.</li>
-						<li>Come back to this tab. Your grades load on their own.</li>
+						<li>Add the extension to the browser you use for AMIS.</li>
+						<li>Sign in to AMIS and open Grades. The extension reads your grades there.</li>
+						<li>Return to this page in the same browser. GradeSim imports your grades the first time.</li>
 					</ol>
 					<p class="hint laptop">
-						Already see your grades in the extension? Open gradesim.uplb.tools in the same browser and profile where you added it (not inside the Facebook or Instagram app), or click Web app in the extension popup.
+						If you've already entered grades here, importing from the extension will replace them.
 					</p>
 					<p class="hint phone">On a phone, use the AMIS bookmarklet or enter your grades by hand.</p>
 				{/if}
