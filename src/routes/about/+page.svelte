@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
@@ -53,11 +54,11 @@
 		<h2>Questions</h2>
 		{#each faq as item (item.q)}
 			<details name="faq">
-				<summary>{item.q}</summary>
+				<summary><Icon name="chevron" size={16} />{item.q}</summary>
 				<p>{item.a}</p>
 			</details>
 		{/each}
-		<p>
+		<p class="stuck">
 			Still stuck? <a href="https://github.com/uplbtools/gradesim/discussions/categories/q-a" rel="noopener" target="_blank">Ask on GitHub</a>
 			and we'll answer there.
 		</p>
@@ -77,16 +78,43 @@
 	}
 
 	summary {
-		margin-left: 18px;
-		list-style-position: outside;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 48px;
 		cursor: pointer;
-		padding: 12px 0;
+		list-style: none;
 		font-weight: 650;
 		color: var(--ink);
 	}
 
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary > :global(.icon) {
+		flex: none;
+		color: var(--muted);
+		transform: rotate(-90deg);
+		transition: transform var(--transition-fast);
+	}
+
+	details[open] summary > :global(.icon) {
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		summary > :global(.icon) {
+			transition: none;
+		}
+	}
+
 	details p {
-		margin: 0 0 14px;
+		margin: 0 0 16px 26px;
+	}
+
+	.stuck {
+		margin-top: 20px;
 	}
 
 	.prose .btn {
