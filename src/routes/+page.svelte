@@ -100,10 +100,11 @@
 		const program = url.searchParams.get('program');
 		const fromPopup = url.searchParams.get('from') === 'extension';
 		const failed = url.searchParams.get('whatif');
-		if (failed) app.whatif = { code: failed, mode: 'fail' };
+		const failedCode = failed?.toUpperCase().replace(/\s+/g, ' ').trim();
+		if (failedCode && UPLB_PROGRAMS[app.s.selectedProgram]?.majorCourses.some((c) => c.code === failedCode)) app.whatif = { code: failedCode, mode: 'fail' };
 		const take = url.searchParams.get('take');
 		const term = Number(url.searchParams.get('term'));
-		if (take && Number.isInteger(term) && term > 0) {
+		if (take && Number.isInteger(term) && term >= 1000 && term <= 9999) {
 			const { codes, abs, customCourseStatus, plannerPins } = applyTakeCourses(
 				take.split(','),
 				term,
