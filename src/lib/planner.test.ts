@@ -5,6 +5,7 @@ import {
 	absLabel,
 	absOfAmisTerm,
 	amisTerm,
+	applyTakeCourses,
 	roomTbaLink,
 	takeCourses,
 	buildColumns,
@@ -186,4 +187,17 @@ test('a delayed plan says when midyear classes would move graduation earlier', (
 	expect(midyearHint(plan(), now)).toMatch(/^With midyear classes, you'd graduate .+, which is earlier\.$/);
 	expect(midyearHint(plan({ plannerOptions: { ...DEFAULT_PLANNER_OPTIONS, midyear: true } }), now)).toBe('');
 	expect(midyearHint(plan({ whatif: null }), now)).toBe('');
+});
+
+test('applyTakeCourses maps checklist courses, aliases, and GE slots while ignoring unknown codes', () => {
+	const sept = new Date(2026, 8, 1);
+	const base = { customCourseStatus: {}, plannerPins: {} };
+	const res = applyTakeCourses(['cmsc  21', 'ARTS 1', 'NOT A COURSE 999'], 1262, 'BSCS', base, sept);
+	expect(res.abs).toBe(2026 * 3 + 1);
+	expect(res.codes).toContain('CMSC 21');
+	expect(res.codes).not.toContain('NOT A COURSE 999');
+	expect(res.codes.some((c) => /^GE /i.test(c) || c === 'ARTS 1')).toBe(true);
+	expect(res.plannerPins['CMSC 21']).toBe(2026 * 3 + 1);
+	const current = applyTakeCourses(['CMSC 21'], 1261, 'BSCS', base, sept);
+	expect(current.customCourseStatus['CMSC 21']).toBe('inprogress');
 });
