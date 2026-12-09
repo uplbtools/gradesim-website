@@ -35,12 +35,21 @@
 <section class="summary" aria-label="Your GWA">
 	<h2 class="gwa">
 		{#if g.gwa > 0}GWA <span data-testid="gwa">{g.gwa.toFixed(4)}</span>{:else}<span data-testid="gwa">No grades yet</span>{/if}
-		{#if honor}<span class="honor {honor.key}"><Icon name="award" />In {honor.name.toLowerCase()} range</span>{/if}
+		{#if honor && !surplus.length}{@render badge()}{/if}
 	</h2>
+	{#if surplus.length}
+		<p class="honors-line">
+			Latin honors GWA <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>
+			{#if honor}{@render badge()}{/if}
+		</p>
+		<details class="sub left-out">
+			<summary>Leaves out {surplus.length} extra {surplus.length === 1 ? 'elective' : 'electives'}</summary>
+			{surplus.map((r) => r.code).join(', ')} count in your GWA but not for honors, which takes only the electives your program requires.
+		</details>
+	{/if}
 	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}.
+		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
 	</p>
-	<p class="sub">Unofficial estimate. Always check with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}
@@ -51,12 +60,11 @@
 			{light.map((s) => `${s.label} had ${s.units} units`).join(', and ')}. Latin honors need at least 15 units each sem, or the checklist's load when it's lower, unless your college accepted a reason such as health.
 		</p>
 	{/if}
-	{#if surplus.length}
-		<p class="sub">
-			Your GWA for Latin honors is <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>. It counts only the electives your program requires and leaves out {surplus.map((r) => r.code).join(', ')}.
-		</p>
-	{/if}
 </section>
+
+{#snippet badge()}
+	<span class="honor {honor?.key}"><Icon name="award" />In {honor?.name.toLowerCase()} range</span>
+{/snippet}
 
 <style>
 	.summary {
@@ -74,6 +82,21 @@
 		line-height: 1.15;
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.honors-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		margin: 2px 0 4px;
+		font-weight: 600;
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.left-out summary {
+		cursor: pointer;
 	}
 
 	.honor {
@@ -95,10 +118,5 @@
 		max-width: 60ch;
 		color: var(--muted);
 		font-size: 0.88rem;
-	}
-
-	.sub strong {
-		color: var(--ink);
-		font-variant-numeric: tabular-nums;
 	}
 </style>
