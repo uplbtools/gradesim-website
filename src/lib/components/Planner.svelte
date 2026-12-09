@@ -696,7 +696,7 @@
 				<span>{sum.headline}</span>
 				{#if sum.deltaText}<span class="pl-delta" class:ok={sum.deltaOk}><Icon name={sum.deltaOk ? 'check' : 'alert'} />{sum.deltaText}</span>{/if}
 			</h2>
-			<p class="pl-sub">{sum.sub}</p>
+			<p class="pl-sub">{#each sum.sub.split(/(\d+)/) as part, i (i)}{#if i % 2}<strong class="pl-num">{part}</strong>{:else}{part}{/if}{/each}</p>
 			<p class="pl-sub">Unofficial guide. Always verify with the OUR and your adviser.</p>
 			{#if midHint}<p class="pl-sub">{midHint} <button type="button" class="textbtn" onclick={() => setOptions({ midyear: true })}>Take classes in midyear</button></p>{/if}
 			{#if sum.costs.length || view.conflicts.length}

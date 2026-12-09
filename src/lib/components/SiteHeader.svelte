@@ -25,7 +25,7 @@
 
 <header class="site-header">
 	<div class="bar">
-		<a class="brand" href={resolve('/')} aria-label="Elbi GradeSim home">
+		<a class="brand" href={resolve('/')}>
 			<img src="/plumbob.svg" alt="" width="20" height="30" />
 			<span class="name">Elbi GradeSim</span>
 			<span class="by">by UPLB Tools</span>

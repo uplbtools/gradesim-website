@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
-	import ThemedShot from '#lib/components/ThemedShot.svelte';
+	import Tour from '#lib/components/Tour.svelte';
 
 	const faq = [
 		{
@@ -47,32 +48,17 @@
 		GradeSim shows your GWA, what you need for Latin honors and a sem by sem plan to graduation.
 	</PageHead>
 
-	<figure class="shot">
-		<ThemedShot
-			name="planner"
-			alt="The planner showing the graduation sem, the what-if controls and a first year with a failed MATH 27"
-			width={1440}
-			height={900}
-		/>
-	</figure>
+	<Tour />
 
 	<div class="prose">
-		<h2>What it does</h2>
-		<ul>
-			<li>Grades shows your GWA by sem or year and marks your scholar sems.</li>
-			<li>Target shows the average you need for the GWA you're aiming for.</li>
-			<li>Planner lays out your checklist sem by sem around prerequisites.</li>
-			<li>Wrapped makes cards about your grades to share.</li>
-		</ul>
-
 		<h2>Questions</h2>
 		{#each faq as item (item.q)}
 			<details name="faq">
-				<summary>{item.q}</summary>
+				<summary><Icon name="chevron" size={16} />{item.q}</summary>
 				<p>{item.a}</p>
 			</details>
 		{/each}
-		<p>
+		<p class="stuck">
 			Still stuck? <a href="https://github.com/uplbtools/gradesim/discussions/categories/q-a" rel="noopener" target="_blank">Ask on GitHub</a>
 			and we'll answer there.
 		</p>
@@ -87,31 +73,48 @@
 </div>
 
 <style>
-	.shot {
-		margin: 24px 0 8px;
-	}
-
-	@media (max-width: 719px) {
-		.shot {
-			display: none;
-		}
-	}
-
 	details {
 		border-bottom: 1px solid var(--border);
 	}
 
 	summary {
-		margin-left: 18px;
-		list-style-position: outside;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 48px;
 		cursor: pointer;
-		padding: 12px 0;
+		list-style: none;
 		font-weight: 650;
 		color: var(--ink);
 	}
 
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary > :global(.icon) {
+		flex: none;
+		color: var(--muted);
+		transform: rotate(-90deg);
+		transition: transform var(--transition-fast);
+	}
+
+	details[open] summary > :global(.icon) {
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		summary > :global(.icon) {
+			transition: none;
+		}
+	}
+
 	details p {
-		margin: 0 0 14px;
+		margin: 0 0 16px 26px;
+	}
+
+	.stuck {
+		margin-top: 20px;
 	}
 
 	.prose .btn {
