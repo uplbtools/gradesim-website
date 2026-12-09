@@ -29,7 +29,7 @@
 			<li>No account or sign-up.</li>
 			<li>No advertising or tracking scripts, and no cookies.</li>
 			<li>No cloud sync. Clearing your browser data, or using Clear my data on the Grades tab, removes what was saved.</li>
-			<li>Backups and plan files you export are saved as files on your device, and you decide where they go.</li>
+			<li>Grade files and plan files you save stay on your device, and you decide where they go.</li>
 		</ul>
 
 		<h2>Checklist fixes you choose to send</h2>

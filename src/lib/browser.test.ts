@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { inAppBrowser, installPath } from './browser.ts';
+import { clearsStorage, inAppBrowser, installPath } from './browser.ts';
 
 const UA = {
 	chrome: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
@@ -29,4 +29,9 @@ test('an app that opens links in its own browser is spotted', () => {
 	expect(inAppBrowser(UA.instagram)).toBe(true);
 	expect(inAppBrowser(UA.safariPhone)).toBe(false);
 	expect(inAppBrowser(UA.chrome)).toBe(false);
+});
+
+test('only WebKit browsers get the note about cleared grades', () => {
+	for (const ua of [UA.safariMac, UA.safariPhone, UA.chromePhone, UA.firefoxPhone]) expect(clearsStorage(ua)).toBe(true);
+	for (const ua of [UA.chrome, UA.edge, UA.firefox, UA.chromeAndroid]) expect(clearsStorage(ua)).toBe(false);
 });
