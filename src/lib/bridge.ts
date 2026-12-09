@@ -116,7 +116,7 @@ export type ExtensionError = 'not-logged-in' | 'amis-error';
 
 /** Whether the extension has grades, when it last read AMIS and why its last read failed, or null when nothing answered. */
 export async function probeExtension(timeout = 2500): Promise<{ hasGrades: boolean; fetchedAt: number | null; lastError: ExtensionError | null } | null> {
-	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 600))) as { hasGrades?: boolean; fetchedAt?: unknown; lastError?: unknown } | null;
+	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 300))) as { hasGrades?: boolean; fetchedAt?: unknown; lastError?: unknown } | null;
 	if (!r) return null;
 	return {
 		hasGrades: !!r.hasGrades,
