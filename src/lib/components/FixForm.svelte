@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { UPLB_CATALOG } from '#lib/catalog.ts';
 	import { FIX_SEMS, validateFix, type ChecklistFix, type FixSem } from '#lib/fix.ts';
 	import { offeredIn, type PlanCourse } from '#lib/scheduler.ts';
+
+	const catalogEntries = Object.entries(UPLB_CATALOG);
 
 	// Edits one checklist row, or adds a missing one when no course is given.
 	let { course, onsave, oncancel }: { course?: PlanCourse; onsave: (fix: ChecklistFix) => void; oncancel: () => void } = $props();
@@ -18,6 +21,17 @@
 	let sems = $state<FixSem[]>(was.sems);
 	let note = $state('');
 	let error = $state('');
+
+	function onCodeInput() {
+		const key = code.toUpperCase().replace(/\s+/g, ' ').trim();
+		const hit = UPLB_CATALOG[key];
+		if (!hit) return;
+		title = hit.title.replace(/^\(GE\)\.\s*/, '').replace(/\.$/, '');
+		if (hit.units >= 1 && hit.units <= 12) units = hit.units;
+		if (hit.pre?.length) prereqs = hit.pre.map((g) => g[0]).join(', ');
+		const offered = FIX_SEMS.map(([s]) => s).filter((s) => offeredIn(hit, s));
+		if (offered.length) sems = offered;
+	}
 
 	function save(e: SubmitEvent) {
 		e.preventDefault();
@@ -45,7 +59,12 @@
 <form class="pl-fix" onsubmit={save}>
 	<p><strong>{course ? `Fix ${course.code}` : 'Add a missing course'}</strong></p>
 	{#if !course}
-		<label class="field">Course code<input class="input" bind:value={code} placeholder="CMSC 123" required /></label>
+		<label class="field">Course code<input class="input" bind:value={code} oninput={onCodeInput} list="fix-catalog-codes" autocomplete="off" autocapitalize="characters" placeholder="CMSC 123" required /></label>
+		<datalist id="fix-catalog-codes">
+			{#each catalogEntries as [cCode, entry] (cCode)}
+				<option value={cCode}>{entry.title}</option>
+			{/each}
+		</datalist>
 		<label class="field">Title<input class="input" bind:value={title} maxlength="120" required /></label>
 	{/if}
 	<label class="field">Units<input class="input" type="number" min="1" max="12" bind:value={units} required /></label>

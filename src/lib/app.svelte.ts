@@ -10,6 +10,7 @@ import type { CourseStatus, PlannerOptions, PlannerInput, PlanFile } from './pla
 
 export const STORAGE_KEY = 'gradesim:v1';
 export const THEME_KEY = 'gradesim:theme';
+const CLEARED_KEY = 'gradesim:cleared';
 
 export interface Saved {
 	version: 1;
@@ -21,6 +22,8 @@ export interface Saved {
 	/** A grade was added, changed or removed here since the last import. */
 	handEdited: boolean;
 	selectedProgram: string;
+	/** True once the student, AMIS, a backup, or a deep link explicitly chose the program. */
+	programPicked: boolean;
 	excludedCourses: string[];
 	substitutions: Record<string, string>;
 	/** removalKey(termId, code) to pass or fail, for 4.00 grades. */
@@ -44,6 +47,7 @@ export const blank = (): Saved => ({
 	fetchedAt: null,
 	handEdited: false,
 	selectedProgram: DEFAULT_PROGRAM,
+	programPicked: false,
 	excludedCourses: [],
 	substitutions: {},
 	removals: {},
@@ -58,9 +62,8 @@ export const blank = (): Saved => ({
 
 const OLD_HK: Record<string, string> = { 'HK 1': 'HK 11', 'HK 2': 'HK 12', 'HK 3': 'HK 12 (2)', 'HK 4': 'HK 12 (3)' };
 
-function read(): Saved {
+function parseSaved(raw: string | null): Saved {
 	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
 		const s = raw ? JSON.parse(raw) : null;
 		if (s && s.version === 1) {
 			const merged = { ...blank(), ...s };
@@ -77,6 +80,14 @@ function read(): Saved {
 	return blank();
 }
 
+function read(): Saved {
+	try {
+		return parseSaved(localStorage.getItem(STORAGE_KEY));
+	} catch {
+		return blank();
+	}
+}
+
 class AppState {
 	s = $state<Saved>(blank());
 	/** False until the saved state has been read in the browser. */
@@ -87,6 +98,10 @@ class AppState {
 	blank = $state(false);
 	/** The first sem of a plan opened from a link, or null. Nothing is saved while one is open. */
 	shared = $state<number | null>(null);
+	/** True after the user clicks Clear everything in this tab, so the extension doesn't immediately auto-reload. */
+	wasCleared = $state(false);
+	/** Last JSON string written or read from localStorage, to keep cross-tab sync loop-free. */
+	private lastJson = '';
 
 	/** The stored grades with removal exam results applied. */
 	grades = $derived(applyRemovals(this.s.gradesData, this.s.removals));
@@ -100,24 +115,51 @@ class AppState {
 
 	load() {
 		this.s = read();
+		this.lastJson = JSON.stringify(this.s);
+		try {
+			this.wasCleared = sessionStorage.getItem(CLEARED_KEY) === '1';
+		} catch {
+			/* storage blocked */
+		}
 		this.ready = true;
+	}
+
+	/** Sync changes saved by another open GradeSim tab in real time. */
+	syncFromStorage(raw: string | null) {
+		if (this.shared != null) return;
+		if (raw != null && raw === this.lastJson) return;
+		const next = parseSaved(raw);
+		this.lastJson = JSON.stringify(next);
+		this.s = next;
 	}
 
 	persist() {
 		if (this.shared != null) return;
+		const json = JSON.stringify(this.s);
+		if (json === this.lastJson) return;
+		this.lastJson = json;
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.s));
+			localStorage.setItem(STORAGE_KEY, json);
 		} catch {
 			/* storage full or blocked: the session still works */
 		}
 	}
 
 	applyGrades(patch: GradesPatch, source: Saved['source']) {
+		this.wasCleared = false;
+		try {
+			sessionStorage.removeItem(CLEARED_KEY);
+		} catch {
+			/* storage blocked */
+		}
 		this.s.gradesData = patch.gradesData;
 		this.s.source = source;
 		this.s.fetchedAt = patch.fetchedAt ?? null;
 		this.s.handEdited = false;
-		if (patch.selectedProgram) this.s.selectedProgram = patch.selectedProgram;
+		if (patch.selectedProgram) {
+			this.s.selectedProgram = patch.selectedProgram;
+			this.s.programPicked = true;
+		}
 		if (patch.excludedCourses) this.s.excludedCourses = patch.excludedCourses;
 		if (patch.substitutions) this.s.substitutions = patch.substitutions;
 		if (patch.removals) this.s.removals = patch.removals;
@@ -137,8 +179,20 @@ class AppState {
 
 	/** A grade added, changed or removed by hand. */
 	editGrades(data: GradesData) {
+		this.wasCleared = false;
+		try {
+			sessionStorage.removeItem(CLEARED_KEY);
+		} catch {
+			/* storage blocked */
+		}
 		this.s.gradesData = data;
 		this.s.handEdited = true;
+	}
+
+	selectProgram(code: string) {
+		if (!UPLB_PROGRAMS[code]) return;
+		this.s.selectedProgram = code;
+		this.s.programPicked = true;
 	}
 
 	/** Pick a specialization for the current program, or none with an empty key. */
@@ -160,6 +214,7 @@ class AppState {
 
 	applyPlan(plan: PlanFile) {
 		this.s.selectedProgram = plan.program;
+		this.s.programPicked = true;
 		this.s.customCourseStatus = plan.customCourseStatus;
 		this.s.plannerPins = plan.plannerPins;
 		this.s.plannerPetitions = plan.plannerPetitions;
@@ -199,8 +254,10 @@ class AppState {
 	clear() {
 		this.s = blank();
 		this.whatif = null;
+		this.wasCleared = true;
 		try {
 			localStorage.removeItem(STORAGE_KEY);
+			sessionStorage.setItem(CLEARED_KEY, '1');
 		} catch {
 			/* nothing to clear */
 		}
