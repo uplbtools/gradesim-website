@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, STORAGE_KEY } from '#lib/app.svelte.ts';
 	import { getExtensionGrades, probeExtension } from '#lib/bridge.ts';
 	import { unpackHash } from '#lib/link.ts';
-	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { genericRequirementCourses, isGECourse, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import { parseBackup, parseImport } from '#lib/importers.ts';
 	import { absLabel, absOfAmisTerm, takeCourses } from '#lib/planner.ts';
 	import Seo from '#lib/components/Seo.svelte';
@@ -25,8 +25,20 @@
 	let tab = $state<Tab>('grades');
 	/** checking, found (the extension answered with grades), empty (answered, nothing captured yet) or missing. */
 	let extension = $state<'checking' | 'found' | 'empty' | 'missing'>('checking');
+	let extensionFetchedAt = $state<number | null>(null);
+	let syncBannerDismissed = $state(false);
 	let message = $state<{ text: string; tone: 'ok' | 'bad' } | null>(null);
 	let manual = $state(false);
+	let probing = false;
+
+	const showExtensionSyncBanner = $derived(
+		!syncBannerDismissed &&
+			extension === 'found' &&
+			app.shared == null &&
+			app.hasData &&
+			(app.s.source !== 'extension' ||
+				(app.s.handEdited && extensionFetchedAt != null && extensionFetchedAt !== app.s.fetchedAt))
+	);
 
 	function readHash() {
 		const h = location.hash.slice(1);
@@ -85,8 +97,23 @@
 		const take = url.searchParams.get('take');
 		const term = Number(url.searchParams.get('term'));
 		if (take && Number.isInteger(term) && term > 0) {
-			const checklist = new Set(UPLB_PROGRAMS[app.s.selectedProgram]?.majorCourses.map((c) => c.code));
-			const codes = take.split(',').map((c) => c.trim()).filter((c) => checklist.has(c));
+			const prog = UPLB_PROGRAMS[app.s.selectedProgram];
+			const majorList = prog?.majorCourses ?? [];
+			const checklist: Record<string, string> = {};
+			for (const c of majorList) {
+				checklist[c.code.toUpperCase()] = c.code;
+				for (const a of c.alt ?? []) checklist[a.toUpperCase()] = c.code;
+			}
+			const geSlots = genericRequirementCourses(prog)
+				.filter((c) => c.genericRequirement === 'ge')
+				.map((c) => c.code);
+			let nextGe = 0;
+			const mapped = take
+				.split(',')
+				.map((c) => c.toUpperCase().replace(/\s+/g, ' ').trim())
+				.map((c) => checklist[c] ?? (isGECourse(c) && nextGe < geSlots.length ? geSlots[nextGe++] : null))
+				.filter((c): c is string => !!c);
+			const codes = [...new Set(mapped)];
 			const abs = absOfAmisTerm(term);
 			Object.assign(app.s, takeCourses(codes, abs, app.s));
 			tab = 'planner';
@@ -95,32 +122,61 @@
 				: { text: "None of the courses from Room TBA are on your checklist, so nothing changed.", tone: 'bad' };
 		}
 		if (program && UPLB_PROGRAMS[program]?.available) {
-			app.s.selectedProgram = program;
+			app.selectProgram(program);
 			app.blank = true;
 		} else if (!app.hasData && tab === 'planner' && !fromPopup) app.blank = true;
 		if (url.search) {
 			['program', 'from', 'whatif', 'take', 'term'].forEach((k) => url.searchParams.delete(k));
 			history.replaceState(history.state, '', url.pathname + url.search + url.hash);
 		}
-		probeExtension().then(async (r) => {
-			extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
-			const s = app.s;
-			// Opening GradeSim from the popup is the student asking for their grades here.
-			if (fromPopup && !app.hasData) {
-				if (r?.hasGrades) await fromExtension();
-				else if (tab === 'planner') app.blank = true;
-				return;
+		const checkExtension = async (opts: { fromPopup?: boolean; autoLoad?: boolean } = {}) => {
+			if (probing) return;
+			probing = true;
+			try {
+				const r = await probeExtension();
+				extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
+				extensionFetchedAt = r?.fetchedAt ?? null;
+				const s = app.s;
+				if (!app.hasData) {
+					if (r?.hasGrades && app.shared == null && (opts.fromPopup || (opts.autoLoad !== false && !app.wasCleared))) {
+						app.blank = false;
+						await fromExtension();
+					} else if (opts.fromPopup && tab === 'planner') {
+						app.blank = true;
+					}
+					return;
+				}
+				if (!r?.hasGrades || !r.fetchedAt || s.source !== 'extension' || !s.fetchedAt || r.fetchedAt === s.fetchedAt) return;
+				if (s.handEdited) {
+					syncBannerDismissed = false;
+					return;
+				}
+				const patch = parseBackup(await getExtensionGrades());
+				if (typeof patch === 'string') return;
+				app.refreshGrades(patch);
+				message = { text: 'GradeSim loaded your newer grades from the extension.', tone: 'ok' };
+			} finally {
+				probing = false;
 			}
-			if (!r?.hasGrades || !r.fetchedAt || s.source !== 'extension' || !s.fetchedAt || r.fetchedAt === s.fetchedAt) return;
-			if (s.handEdited) {
-				message = { text: 'The extension has newer grades from AMIS. Importing them replaces the grades you edited by hand.', tone: 'ok' };
-				return;
-			}
-			const patch = parseBackup(await getExtensionGrades());
-			if (typeof patch === 'string') return;
-			app.refreshGrades(patch);
-			message = { text: 'GradeSim loaded your newer grades from the extension.', tone: 'ok' };
-		});
+		};
+
+		checkExtension({ fromPopup, autoLoad: !app.blank });
+
+		const onReturn = () => {
+			if (document.visibilityState === 'hidden') return;
+			checkExtension({ autoLoad: !app.blank });
+		};
+		const onStorage = (e: StorageEvent) => {
+			if (e.key === STORAGE_KEY) app.syncFromStorage(e.newValue);
+		};
+		window.addEventListener('focus', onReturn);
+		window.addEventListener('storage', onStorage);
+		document.addEventListener('visibilitychange', onReturn);
+		return () => {
+			window.removeEventListener('focus', onReturn);
+			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('visibilitychange', onReturn);
+		};
 	});
 
 	// Save on every change once the saved state has been read.
@@ -129,6 +185,14 @@
 		JSON.stringify(app.s);
 		app.persist();
 	});
+
+	async function retryExtension() {
+		extension = 'checking';
+		const r = await probeExtension();
+		extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
+		extensionFetchedAt = r?.fetchedAt ?? null;
+		if (r?.hasGrades) await fromExtension();
+	}
 
 	async function fromExtension() {
 		const reply = await getExtensionGrades();
@@ -141,7 +205,9 @@
 			message = { text: r, tone: 'bad' };
 			return;
 		}
+		app.blank = false;
 		app.applyGrades(r, 'extension');
+		syncBannerDismissed = true;
 		message = { text: `Imported ${app.courses.length} courses from the extension.`, tone: 'ok' };
 		manual = false;
 	}
@@ -202,10 +268,20 @@
 
 {#if !app.ready || (!app.hasData && !app.blank)}
 	<div class:welcome-pending={!app.ready}>
-		<Welcome {extension} {manual} onExtension={fromExtension} onFile={fromFile} onManual={() => (manual = true)} />
+		<Welcome {extension} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
 	</div>
 {:else if !app.hasData}
 	<div class="dash wrap">
+		{#if extension === 'found' && app.shared == null}
+			<div class="sync-banner">
+				<Notice tone="ok">
+					Your Elbi GradeSim browser extension already has your grades from AMIS.
+					{#snippet action()}
+						<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>Import from the extension</button>
+					{/snippet}
+				</Notice>
+			</div>
+		{/if}
 		<p class="blank">
 			{#if app.shared != null}
 				This is a {app.program.name} plan someone shared with you. Nothing here is saved in this browser.
@@ -219,6 +295,23 @@
 	</div>
 {:else}
 	<div class="dash">
+		{#if showExtensionSyncBanner}
+			<div class="wrap sync-banner">
+				<Notice tone="ok">
+					{app.s.source === 'extension'
+						? 'Your Elbi GradeSim browser extension has newer grades from AMIS. Importing replaces the grades you edited by hand.'
+						: 'Your Elbi GradeSim browser extension has your grades from AMIS.'}
+					{#snippet action()}
+						<div class="sync-actions">
+							<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>
+								{app.s.source === 'extension' ? 'Update from the extension' : 'Import from the extension'}
+							</button>
+							<button class="textbtn dismiss" type="button" onclick={() => (syncBannerDismissed = true)}>Dismiss</button>
+						</div>
+					{/snippet}
+				</Notice>
+			</div>
+		{/if}
 		<div class="wrap">
 			<h1 class="visually-hidden">Your dashboard</h1>
 			<div class="tabs" role="tablist" aria-label="GradeSim sections">
@@ -269,6 +362,33 @@
 
 	.dismiss {
 		margin-left: auto;
+	}
+
+	.sync-banner {
+		margin-bottom: 12px;
+	}
+
+	.sync-banner :global(.notice) {
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.sync-banner .btn-sm {
+		white-space: nowrap;
+	}
+
+	.sync-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-left: auto;
+		flex-wrap: wrap;
+	}
+
+	.btn-sm {
+		min-height: 36px;
+		padding: 6px 12px;
+		font-size: 0.88rem;
 	}
 
 	.dash {

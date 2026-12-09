@@ -69,11 +69,26 @@
 
 	<section class="prose steps">
 		<h2>After installing</h2>
-		<ol>
-			<li>Log in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a>.</li>
-			<li>Open your grades. The extension saves them in your browser.</li>
-			<li>Come back to <a href={resolve('/')}>GradeSim</a>. Your grades load after you choose Import from the extension once.</li>
-		</ol>
+		<div class="tutorial-grid">
+			<ol>
+				<li>Open <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a> and sign in with your UP Mail.</li>
+				<li>Open your <strong>Grades</strong> page in AMIS (or click the puzzle icon in your browser toolbar, open <strong>Elbi GradeSim</strong>, and press <strong>Refresh</strong>).</li>
+				<li>In the extension popup, click <strong>Web app</strong>, or come back to <a href={resolve('/')}>gradesim.uplb.tools</a> in the same browser. Your grades load on their own.</li>
+				<li>Pick your degree program at the top of the Planner if it isn't set automatically.</li>
+			</ol>
+			<figure class="tutorial-video">
+				<video
+					controls
+					playsinline
+					preload="metadata"
+					poster="/videos/extension-tutorial-poster.jpg"
+					aria-label="37-second walkthrough: connect AMIS to Elbi GradeSim using the browser extension"
+				>
+					<source src="/videos/extension-tutorial.mp4" type="video/mp4" />
+				</video>
+				<figcaption class="muted">37-second walkthrough: add the extension, log in to AMIS, press Refresh, and open the web app.</figcaption>
+			</figure>
+		</div>
 	</section>
 
 	<section class="prose steps">
@@ -155,9 +170,41 @@
 		margin-top: 0.4rem;
 	}
 
+	.tutorial-grid {
+		display: grid;
+		gap: 24px;
+		align-items: start;
+		margin-top: 12px;
+	}
+
+	.tutorial-video {
+		margin: 0;
+		max-width: 300px;
+	}
+
+	.tutorial-video video {
+		display: block;
+		width: 100%;
+		aspect-ratio: 9 / 16;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--border);
+		background: var(--bg-card);
+	}
+
+	.tutorial-video figcaption {
+		margin-top: 8px;
+		font-size: 0.84rem;
+		line-height: 1.4;
+	}
+
 	@media (min-width: 720px) {
 		.stores {
 			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.tutorial-grid {
+			grid-template-columns: minmax(0, 1fr) 280px;
+			gap: 32px;
 		}
 	}
 </style>

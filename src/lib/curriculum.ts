@@ -75,7 +75,7 @@ export function programsByCollege(): { college: string; name: string; programs: 
 }
 
 const NON_GWA_PREFIXES = ['NSTP', 'HK', 'PE'];
-const KNOWN_GE_CODES = new Set([
+export const KNOWN_GE_CODES = new Set([
 	'ARTS 1',
 	'COMM 10',
 	'ETHICS 1',
@@ -83,12 +83,15 @@ const KNOWN_GE_CODES = new Set([
 	'HUM 3',
 	'KAS 1',
 	'KAS 1/HIST 1',
+	'KAS 4',
 	'MATH 10',
 	'PHILARTS 1',
 	'PHLO 1',
 	'PI 10',
+	'PS 21',
 	'SAS 1',
 	'SCIENCE 10',
+	'SCIENCE 11',
 	'SOSC 3',
 	'STS 1',
 	'WIKA 1'

@@ -6,7 +6,7 @@
 	import { parseImport } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { getProgramDataQuality, isNonGwaCourseCode, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import {
 		absLabel,
 		buildColumns,
@@ -47,6 +47,7 @@
 	import StatusLabel from './StatusLabel.svelte';
 	import './planner.css';
 
+	const programGroups = programsByCollege();
 	const model = $derived(modelFor(app.s.selectedProgram, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes));
 	const quality = $derived(getProgramDataQuality(app.s.selectedProgram));
 	const options = $derived(app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS);
@@ -258,6 +259,12 @@
 	const pickSpec = (c: PlanCourse) =>
 		!app.specialization && Object.values(app.program.specializations ?? {}).some((s) => s.pools?.some((p) => p.slots.includes(c.code)));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
+	const geElectiveChoices = $derived.by(() => {
+		const required = new Set((model?.courses ?? []).filter((c) => !c.genericRequirement).map((c) => c.code));
+		return [...KNOWN_GE_CODES]
+			.filter((code) => !code.includes('/') && !required.has(code) && UPLB_CATALOG[code])
+			.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+	});
 
 	function credit(code: string, taken: string) {
 		const next = { ...app.s.substitutions };
@@ -437,6 +444,22 @@
 				<ul class="pl-reqs">
 					{#each c.options as o (o)}
 						<li><strong>{o}</strong> {UPLB_CATALOG[o]?.title.replace(/\.$/, '') ?? ''}{view.passed.has(o) ? ', passed' : ''}</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if c.alt?.length}
+				<h4>Or take instead</h4>
+				<ul class="pl-reqs">
+					{#each c.alt as a (a)}
+						<li><strong>{a}</strong> {UPLB_CATALOG[a]?.title.replace(/\.$/, '') ?? ''}{view.passed.has(a) ? ', passed' : ''}</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if c.genericRequirement === 'ge' && !c.options && geElectiveChoices.length}
+				<h4>GE electives in AMIS</h4>
+				<ul class="pl-reqs">
+					{#each geElectiveChoices as o (o)}
+						<li><strong>{o}</strong> {(UPLB_CATALOG[o]?.title ?? '').replace(/^\(GE\)\.\s*/, '').replace(/\.$/, '')}{view.passed.has(o) ? ', passed' : ''}</li>
 					{/each}
 				</ul>
 			{/if}
@@ -642,6 +665,45 @@
 		{#if !quality.confident}
 			<Notice tone="warn"><strong>Treat this plan as a rough guide.</strong> {quality.reasons.join(' ')}</Notice>
 		{/if}
+
+		<div class="pl-program-bar">
+			<label class="pl-program-field">
+				<span class="pl-program-label">Degree program</span>
+				<select
+					class="select pl-program-select"
+					aria-label="Switch degree program"
+					value={app.s.selectedProgram}
+					onchange={(e) => app.selectProgram(e.currentTarget.value)}
+				>
+					{#each programGroups as g (g.college)}
+						<optgroup label={g.name}>
+							{#each g.programs as p (p.code)}
+								<option value={p.code} disabled={!p.available}>{p.available ? p.name : `${p.name}, coming soon`}</option>
+							{/each}
+						</optgroup>
+					{/each}
+				</select>
+			</label>
+			{#if app.program.specializations}
+				<label class="pl-program-field">
+					<span class="pl-program-label">Specialization</span>
+					<select
+						class="select pl-program-select"
+						aria-label="Switch specialization"
+						value={app.specialization ?? ''}
+						onchange={(e) => app.setSpecialization(e.currentTarget.value)}
+					>
+						<option value="">Not chosen yet</option>
+						{#each Object.entries(app.program.specializations) as [key, s] (key)}
+							<option value={key}>{s.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
+			{#if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
+				<span class="pl-program-hint">Showing BS Computer Science by default. Switch to your program here.</span>
+			{/if}
+		</div>
 
 		<div class="pl-top">
 		<section class="pl-summary" aria-live="polite">

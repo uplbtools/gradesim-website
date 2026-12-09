@@ -64,20 +64,49 @@ function viaWindow(type: Request, timeout: number): Promise<unknown> {
 	});
 }
 
-async function ask(type: Request, timeout: number): Promise<unknown> {
+function firstReply(probes: Promise<unknown>[]): Promise<unknown> {
+	return new Promise((resolve) => {
+		let pending = probes.length;
+		let settled = false;
+		if (!pending) {
+			resolve(null);
+			return;
+		}
+		for (const p of probes) {
+			p.then(
+				(val) => {
+					if (settled) return;
+					if (val != null) {
+						settled = true;
+						resolve(val);
+						return;
+					}
+					if (--pending === 0) resolve(null);
+				},
+				() => {
+					if (!settled && --pending === 0) resolve(null);
+				}
+			);
+		}
+	});
+}
+
+async function ask(type: Request, runtimeTimeout: number, windowTimeout = 600): Promise<unknown> {
 	if (typeof window === 'undefined') return null;
-	const replies = await Promise.all([...EXTENSION_IDS.map((id) => viaRuntime(id, type, timeout)), viaWindow(type, timeout)]);
-	return replies.find((r) => r != null) ?? null;
+	return firstReply([
+		...EXTENSION_IDS.map((id) => viaRuntime(id, type, runtimeTimeout)),
+		viaWindow(type, windowTimeout)
+	]);
 }
 
 /** Whether the extension has grades and when it last read AMIS, or null when nothing answered. */
-export async function probeExtension(timeout = 800): Promise<{ hasGrades: boolean; fetchedAt: number | null } | null> {
-	const r = (await ask('GRADESIM_PING', timeout)) as { hasGrades?: boolean; fetchedAt?: unknown } | null;
+export async function probeExtension(timeout = 2500): Promise<{ hasGrades: boolean; fetchedAt: number | null } | null> {
+	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 600))) as { hasGrades?: boolean; fetchedAt?: unknown } | null;
 	if (!r) return null;
 	return { hasGrades: !!r.hasGrades, fetchedAt: typeof r.fetchedAt === 'number' ? r.fetchedAt : null };
 }
 
 /** The extension's grades in the same shape as its JSON backup, or null. */
 export function getExtensionGrades(timeout = 3000): Promise<unknown> {
-	return ask('GRADESIM_GET_GRADES', timeout);
+	return ask('GRADESIM_GET_GRADES', timeout, timeout);
 }
