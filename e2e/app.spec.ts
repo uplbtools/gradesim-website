@@ -240,6 +240,13 @@ test('curricula deep link picks the program in the planner', async ({ page }) =>
 	await expect(page).toHaveURL(/\/#planner$/);
 });
 
+test('the planner inside AMIS has its own program picker', async ({ page }) => {
+	await page.goto('/amis-planner/');
+	await expect(page.getByTestId('planner-sheet')).toBeVisible();
+	await page.getByRole('combobox', { name: 'Degree program' }).selectOption('BSBIO');
+	await expect(page.getByTestId('planner-sheet').getByText('BIO 30').first()).toBeVisible();
+});
+
 test('an open major slot takes the course check in the planner', async ({ page }) => {
 	let sent = '';
 	await page.route('https://docs.google.com/**', (route) => {
