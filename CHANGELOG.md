@@ -1,3 +1,10 @@
+# [0.42.0](https://github.com/uplbtools/gradesim-website/compare/v0.41.0...v0.42.0) (2026-12-09)
+
+
+### Features
+
+* **planner:** add AMIS embedded course planner route ([#459](https://github.com/uplbtools/gradesim-website/issues/459)) ([5f4e303](https://github.com/uplbtools/gradesim-website/commit/5f4e303eda4e2aa96bec5a9e13d518ebae6fc724))
+
 # [0.41.0](https://github.com/uplbtools/gradesim-website/compare/v0.40.0...v0.41.0) (2026-12-09)
 
 
