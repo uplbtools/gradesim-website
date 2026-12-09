@@ -62,9 +62,6 @@
 						<li>Sign in to AMIS and open Grades. The extension reads your grades there.</li>
 						<li>Return to this page in the same browser. GradeSim imports your grades the first time.</li>
 					</ol>
-					<p class="hint laptop">
-						If you've already entered grades here, importing from the extension will replace them.
-					</p>
 					<p class="hint phone">On a phone, use the AMIS bookmarklet or enter your grades by hand.</p>
 				{/if}
 			</div>
@@ -233,8 +230,7 @@
 	}
 
 	@media (pointer: coarse) {
-		.quick-steps.laptop,
-		.hint.laptop {
+		.quick-steps.laptop {
 			display: none;
 		}
 	}

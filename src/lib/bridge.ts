@@ -114,7 +114,7 @@ async function ask(type: Request, runtimeTimeout: number, windowTimeout = 600, p
 
 /** Whether the extension has grades and when it last read AMIS, or null when nothing answered. */
 export async function probeExtension(timeout = 2500): Promise<{ hasGrades: boolean; fetchedAt: number | null } | null> {
-	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 600))) as { hasGrades?: boolean; fetchedAt?: unknown } | null;
+	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 300))) as { hasGrades?: boolean; fetchedAt?: unknown } | null;
 	if (!r) return null;
 	return { hasGrades: !!r.hasGrades, fetchedAt: typeof r.fetchedAt === 'number' ? r.fetchedAt : null };
 }
