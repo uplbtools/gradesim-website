@@ -1,3 +1,47 @@
+# [0.40.0](https://github.com/uplbtools/gradesim-website/compare/v0.39.3...v0.40.0) (2026-12-09)
+
+
+### Features
+
+* improve onboarding and add Wrapped photos ([#457](https://github.com/uplbtools/gradesim-website/issues/457)) ([#458](https://github.com/uplbtools/gradesim-website/issues/458)) ([2add01f](https://github.com/uplbtools/gradesim-website/commit/2add01f45af4e0bf71e38af63bd458ea3c5d4d74))
+
+## [0.39.3](https://github.com/uplbtools/gradesim-website/compare/v0.39.2...v0.39.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **planner:** gate capstone courses by standing and add OUR disclaimers ([#453](https://github.com/uplbtools/gradesim-website/issues/453)) ([e8138ef](https://github.com/uplbtools/gradesim-website/commit/e8138efc9e23477d23ee0bc1797df6e43a979a7a))
+
+## [0.39.2](https://github.com/uplbtools/gradesim-website/compare/v0.39.1...v0.39.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **wrapped:** align highlights tray text to compartment angle ([#449](https://github.com/uplbtools/gradesim-website/issues/449)) ([3e0fe4d](https://github.com/uplbtools/gradesim-website/commit/3e0fe4da7598c810a291848d4083c70ef488894d))
+* **wrapped:** align text, polaroid, and credit pill across all six cards ([#447](https://github.com/uplbtools/gradesim-website/issues/447)) ([f1103a1](https://github.com/uplbtools/gradesim-website/commit/f1103a172fe72ea5ce20cfd27673fefc4ffec38e))
+
+## [0.39.1](https://github.com/uplbtools/gradesim-website/compare/v0.39.0...v0.39.1) (2026-11-27)
+
+
+### Bug Fixes
+
+* **planner:** the course check always asks for year level ([#439](https://github.com/uplbtools/gradesim-website/issues/439)) ([b3b66b8](https://github.com/uplbtools/gradesim-website/commit/b3b66b8074517a32991578f744c6bc81fa439d3e))
+* **wrapped:** updated sem stats art ([#437](https://github.com/uplbtools/gradesim-website/issues/437)) ([ff46b27](https://github.com/uplbtools/gradesim-website/commit/ff46b27128c8b828a02131fc4f07394ce5d71c35))
+
+# [0.39.0](https://github.com/uplbtools/gradesim-website/compare/v0.38.2...v0.39.0) (2026-11-20)
+
+
+### Features
+
+* **planner:** the course check is a form in the planner ([#430](https://github.com/uplbtools/gradesim-website/issues/430)) ([2b1be85](https://github.com/uplbtools/gradesim-website/commit/2b1be85837a822eda3b921080d3604e5d6ef919e))
+
+## [0.38.2](https://github.com/uplbtools/gradesim-website/compare/v0.38.1...v0.38.2) (2026-11-20)
+
+
+### Bug Fixes
+
+* **checklist:** BS Econ's Language Electives take only a foreign language ([#426](https://github.com/uplbtools/gradesim-website/issues/426)) ([6ab33de](https://github.com/uplbtools/gradesim-website/commit/6ab33dea4c21aa46e06d1ef14bbb602b5a8d3f67))
+
 ## [0.38.1](https://github.com/uplbtools/gradesim-website/compare/v0.38.0...v0.38.1) (2026-11-20)
 
 
