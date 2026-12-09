@@ -134,6 +134,14 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 });
 
+test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
+	await importFixture(page);
+	await expect(page.getByTestId('honors-need')).toContainText(/needs an average of \d\.\d\d or better|No Latin honor/);
+	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
+	await page.getByRole('link', { name: 'See your plan' }).click();
+	await expect(page.getByTestId('grad-term')).toBeVisible();
+});
+
 test('JSON import from the extension backup', async ({ page }) => {
 	await importFixture(page);
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
@@ -323,6 +331,18 @@ test('@phone mobile layout stacks the planner terms', async ({ page }) => {
 	await expect(sheet.getByRole('complementary', { name: 'Details for MATH 27' })).toBeVisible();
 });
 
+test('a signed-out AMIS gets its own next step on the welcome screen', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.addEventListener('message', (e) => {
+			if (e.source !== window || e.data?.type !== 'GRADESIM_PING') return;
+			window.postMessage({ type: 'GRADESIM_REPLY', request: 'GRADESIM_PING', payload: { hasGrades: false, lastError: 'not-logged-in' } }, location.origin);
+		});
+	});
+	await page.goto('/');
+	await expect(page.getByText("You're signed out of AMIS.")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
+});
+
 test('imports from the extension through the window bridge automatically on load', async ({ page }) => {
 	// Stand-in for the Firefox content script: answers the page's requests.
 	await page.addInitScript((payload) => {
@@ -459,6 +479,9 @@ test('a plan link opens the same plan for someone else, with no grades and nothi
 	const grad = await page.getByTestId('grad-term').locator('span').first().textContent();
 	await page.getByText('Plan settings').click();
 	const link = await copied(page, 'Copy a link to this plan');
+	// The result notice gives its slot back on the next tap.
+	await page.getByTestId('grad-term').click();
+	await expect(page.getByText('The link is copied.')).toHaveCount(0);
 
 	const other = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 	await other.goto(link);

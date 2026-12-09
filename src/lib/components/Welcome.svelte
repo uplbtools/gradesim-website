@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { programsByCollege } from '#lib/curriculum.ts';
+	import type { ExtensionError } from '#lib/bridge.ts';
 	import Icon from './Icon.svelte';
 	import FileButton from './FileButton.svelte';
 	import GradeEditor from './GradeEditor.svelte';
@@ -12,6 +13,7 @@
 
 	let {
 		extension,
+		extensionError = null,
 		manual,
 		onExtension,
 		onRetryExtension,
@@ -19,6 +21,7 @@
 		onManual
 	}: {
 		extension: 'checking' | 'found' | 'empty' | 'missing';
+		extensionError?: ExtensionError | null;
 		manual: boolean;
 		onExtension: () => void;
 		onRetryExtension: () => void;
@@ -40,8 +43,14 @@
 					</button>
 					<p class="hint">The extension has read your AMIS grades in this browser. Import them here to calculate your GWA.</p>
 				{:else if extension === 'empty'}
-					<Notice>
-						GradeSim hasn't read your AMIS grades yet. Sign in to AMIS in this browser and open Grades. Come back and click Check again.
+					<Notice tone={extensionError ? 'warn' : 'info'}>
+						{#if extensionError === 'not-logged-in'}
+							You're signed out of AMIS. Sign in, open Grades, then click Check again.
+						{:else if extensionError === 'amis-error'}
+							AMIS didn't answer the extension. Check that Grades loads on AMIS, then click Check again.
+						{:else}
+							The extension hasn't read your grades yet. Open Grades on AMIS in this browser, then click Check again.
+						{/if}
 					</Notice>
 					<div class="empty-actions">
 						<a class="btn btn-primary" href="https://amis.uplb.edu.ph" target="_blank" rel="noopener">

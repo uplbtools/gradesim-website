@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { app, STORAGE_KEY } from '#lib/app.svelte.ts';
-	import { getExtensionGrades, probeExtension, saveExtensionPlan } from '#lib/bridge.ts';
+	import { getExtensionGrades, probeExtension, saveExtensionPlan, type ExtensionError } from '#lib/bridge.ts';
 	import { unpackHash } from '#lib/link.ts';
 	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import { parseBackup, parseImport } from '#lib/importers.ts';
@@ -27,6 +27,7 @@
 	/** checking, found (the extension answered with grades), empty (answered, nothing captured yet) or missing. */
 	let extension = $state<'checking' | 'found' | 'empty' | 'missing'>('checking');
 	let extensionFetchedAt = $state<number | null>(null);
+	let extensionError = $state<ExtensionError | null>(null);
 	let syncBannerDismissed = $state(false);
 	let message = $state<{ text: string; tone: 'ok' | 'bad'; change?: boolean } | null>(null);
 	let manual = $state(false);
@@ -125,6 +126,7 @@
 				const r = await probeExtension();
 				extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
 				extensionFetchedAt = r?.fetchedAt ?? null;
+				extensionError = r?.lastError ?? null;
 				const s = app.s;
 				if (!app.hasData) {
 					if (r?.hasGrades && app.shared == null && (opts.fromPopup || (opts.autoLoad !== false && !app.wasCleared))) {
@@ -195,6 +197,7 @@
 		const r = await probeExtension();
 		extension = r ? (r.hasGrades ? 'found' : 'empty') : 'missing';
 		extensionFetchedAt = r?.fetchedAt ?? null;
+		extensionError = r?.lastError ?? null;
 		if (r?.hasGrades) await fromExtension();
 	}
 
@@ -282,7 +285,7 @@
 
 {#if !app.ready || (!app.hasData && !app.blank)}
 	<div class:welcome-pending={!app.ready}>
-		<Welcome {extension} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
+		<Welcome {extension} {extensionError} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
 	</div>
 {:else if !app.hasData}
 	<div class="dash wrap">
