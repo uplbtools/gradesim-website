@@ -56,7 +56,7 @@
 		const id = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 		app.editGrades(addCourse(app.s.gradesData, ay, sem, { code: c, title, units, grade }, id));
 		if (!app.s.source) app.s.source = 'manual';
-		added = `Added ${c}${grade ? ` with ${grade}` : ''}.`;
+		added = `Saved ${c}${grade ? ` with ${grade}` : ''}.`;
 		code = '';
 		title = '';
 		units = 3;
@@ -117,7 +117,7 @@
 				{/each}
 			</select>
 		</div>
-		<button class="btn btn-primary add" type="submit"><Icon name="plus" />Add course</button>
+		<button class="btn btn-primary add" type="submit"><Icon name="check" />Save course</button>
 	</div>
 	<datalist id="course-codes">
 		{#each all as o (o.code)}
@@ -163,14 +163,25 @@
 		}
 
 		.course {
-			grid-template-columns: 160px 1fr 90px 140px auto;
+			display: flex;
+			flex-wrap: wrap;
 			align-items: end;
 		}
 
-		.code,
-		.title,
-		.add {
-			grid-column: auto;
+		.code {
+			flex: 0 0 160px;
+		}
+
+		.title {
+			flex: 1 1 280px;
+		}
+
+		.units {
+			flex: 0 0 90px;
+		}
+
+		.grade {
+			flex: 0 0 150px;
 		}
 	}
 </style>

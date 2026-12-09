@@ -34,6 +34,7 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
+	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
 
@@ -131,9 +132,10 @@
 						</div>
 						<div class="right">
 							{#if editing}
+								{#if saved === c.id}<span class="saved" role="status"><Icon name="check" size={14} />Saved</span>{/if}
 								<label>
 									<span class="visually-hidden">Grade for {c.code}</span>
-									<select class="select mini" value={raw} onchange={(e) => app.editGrades(setGrade(app.s.gradesData!, c.termKey, c.id, e.currentTarget.value))}>
+									<select class="select mini" value={raw} onchange={(e) => { app.editGrades(setGrade(app.s.gradesData!, c.termKey, c.id, e.currentTarget.value)); saved = c.id; }}>
 										<option value="">No grade yet</option>
 										{#each VALID_GRADES as v (v)}<option value={v}>{v}</option>{/each}
 										{#if raw && !VALID_GRADES.includes(raw)}<option value={raw}>{raw}</option>{/if}
@@ -461,10 +463,19 @@
 		cursor: pointer;
 	}
 
+	.saved {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--ok);
+	}
+
 	.mini {
 		min-height: 40px;
 		width: auto;
-		padding: 4px 8px;
+		padding: 4px 34px 4px 8px;
 	}
 
 	.removal {
@@ -473,7 +484,7 @@
 		width: auto;
 		max-width: 100%;
 		margin-top: 4px;
-		padding: 4px 8px;
+		padding: 4px 34px 4px 8px;
 		font-size: 0.82rem;
 	}
 
