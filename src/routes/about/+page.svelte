@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
-	import ThemedShot from '#lib/components/ThemedShot.svelte';
+	import Tour from '#lib/components/Tour.svelte';
 
 	const faq = [
 		{
@@ -11,7 +11,7 @@
 		},
 		{
 			q: 'Where do my grades go?',
-			a: 'They stay on your device. The web app keeps your grades in this browser’s local storage, and the extension keeps them in its own storage on your device. There are no accounts and no server that receives grades. The site counts page visits, and no grades go with them. You can save a backup or clear everything on the Grades tab.'
+			a: 'They stay on your device. The web app keeps your grades in this browser’s local storage, and the extension keeps them in its own storage on your device. There are no accounts and no server that receives grades. The site counts page visits, and no grades go with them. You can copy a link to your grades or clear everything on the Grades tab.'
 		},
 		{
 			q: 'How is the GWA computed?',
@@ -47,24 +47,9 @@
 		GradeSim shows your GWA, what you need for Latin honors and a sem by sem plan to graduation.
 	</PageHead>
 
-	<figure class="shot">
-		<ThemedShot
-			name="planner"
-			alt="The planner showing the graduation sem, the what-if controls and a first year with a failed MATH 27"
-			width={1440}
-			height={900}
-		/>
-	</figure>
+	<Tour />
 
 	<div class="prose">
-		<h2>What it does</h2>
-		<ul>
-			<li>Grades shows your GWA by sem or year and marks your scholar sems.</li>
-			<li>Target shows the average you need for the GWA you're aiming for.</li>
-			<li>Planner lays out your checklist sem by sem around prerequisites.</li>
-			<li>Wrapped makes cards about your grades to share.</li>
-		</ul>
-
 		<h2>Questions</h2>
 		{#each faq as item (item.q)}
 			<details name="faq">
@@ -87,16 +72,6 @@
 </div>
 
 <style>
-	.shot {
-		margin: 24px 0 8px;
-	}
-
-	@media (max-width: 719px) {
-		.shot {
-			display: none;
-		}
-	}
-
 	details {
 		border-bottom: 1px solid var(--border);
 	}
