@@ -115,7 +115,7 @@
 		</li>
 		<li>Bookmark any page, edit the bookmark, name it gradesim and paste what you copied as its address.</li>
 		<li>
-			Log in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a>, type gradesim in the address bar and tap the
+			Log in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a>, type gradesim in the address bar and choose the
 			bookmark. GradeSim opens with your grades.
 		</li>
 	</ol>
@@ -162,10 +162,10 @@
 		{@render afterInstalling()}
 
 		<section class="prose steps">
-			<h2 id="phone">On a phone</h2>
+			<h2 id="phone">On a phone, or a computer that blocks extensions</h2>
 			<p>
 				Firefox for Android can install the extension from <a href={stores[1].href} rel="noopener" target="_blank">Firefox Add-ons</a>.
-				Chrome and Safari on phones can't install extensions, so use a bookmark that opens GradeSim with your grades.
+				Chrome and Safari on phones can't install extensions, and some school or office computers block them. A bookmark opens GradeSim with your grades there too.
 			</p>
 			{@render bookmarkSteps()}
 		</section>
