@@ -1,3 +1,21 @@
+# [0.43.0](https://github.com/uplbtools/gradesim-website/compare/v0.42.0...v0.43.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **grades:** fold the honors GWA note, drop the second program picker ([#468](https://github.com/uplbtools/gradesim-website/issues/468)) ([0665123](https://github.com/uplbtools/gradesim-website/commit/06651236c0a501d4aea7cae8c22f4cc6210c60e2))
+* **import:** an extension import keeps courses credited on the web ([#470](https://github.com/uplbtools/gradesim-website/issues/470)) ([3f1ad4c](https://github.com/uplbtools/gradesim-website/commit/3f1ad4c3bc768099dfda0a4bab06c2f6383340bb))
+* **planner:** one notice at a time ([#476](https://github.com/uplbtools/gradesim-website/issues/476)) ([a2cdccc](https://github.com/uplbtools/gradesim-website/commit/a2cdccc8db7b9f21f203fd5d62b16d5279627a75)), closes [rou#guide](https://github.com/rou/issues/guide)
+* **welcome:** a hero image with no instructions, and a shorter wait for the start buttons ([#478](https://github.com/uplbtools/gradesim-website/issues/478)) ([263c62b](https://github.com/uplbtools/gradesim-website/commit/263c62b47db08ed9eaf67e58450f405013460533))
+
+
+### Features
+
+* **grades:** what honors need and when you graduate, under the GWA ([#480](https://github.com/uplbtools/gradesim-website/issues/480)) ([7a41f93](https://github.com/uplbtools/gradesim-website/commit/7a41f93daa29037a222d613a71d0e95072293dad))
+* **privacy:** anonymous page and tab counts ([#482](https://github.com/uplbtools/gradesim-website/issues/482)) ([9601065](https://github.com/uplbtools/gradesim-website/commit/96010653b676173f31364b95d026e8569b878d7c))
+* **program:** ask for the degree program once, and send changes back to the extension ([#472](https://github.com/uplbtools/gradesim-website/issues/472)) ([74ec7f7](https://github.com/uplbtools/gradesim-website/commit/74ec7f7040df82d556ec3d540cb157d006d689b0))
+* **welcome:** say why the extension has no grades ([#474](https://github.com/uplbtools/gradesim-website/issues/474)) ([98489bc](https://github.com/uplbtools/gradesim-website/commit/98489bc3283957f332adece6a7d475966f44d110))
+
 # [0.42.0](https://github.com/uplbtools/gradesim-website/compare/v0.41.0...v0.42.0) (2026-12-09)
 
 
