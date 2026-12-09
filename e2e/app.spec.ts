@@ -323,6 +323,18 @@ test('@phone mobile layout stacks the planner terms', async ({ page }) => {
 	await expect(sheet.getByRole('complementary', { name: 'Details for MATH 27' })).toBeVisible();
 });
 
+test('a signed-out AMIS gets its own next step on the welcome screen', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.addEventListener('message', (e) => {
+			if (e.source !== window || e.data?.type !== 'GRADESIM_PING') return;
+			window.postMessage({ type: 'GRADESIM_REPLY', request: 'GRADESIM_PING', payload: { hasGrades: false, lastError: 'not-logged-in' } }, location.origin);
+		});
+	});
+	await page.goto('/');
+	await expect(page.getByText("You're signed out of AMIS.")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
+});
+
 test('imports from the extension through the window bridge automatically on load', async ({ page }) => {
 	// Stand-in for the Firefox content script: answers the page's requests.
 	await page.addInitScript((payload) => {
