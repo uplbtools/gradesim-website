@@ -112,11 +112,17 @@ async function ask(type: Request, runtimeTimeout: number, windowTimeout = 600, p
 	]);
 }
 
-/** Whether the extension has grades and when it last read AMIS, or null when nothing answered. */
-export async function probeExtension(timeout = 2500): Promise<{ hasGrades: boolean; fetchedAt: number | null } | null> {
-	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 600))) as { hasGrades?: boolean; fetchedAt?: unknown } | null;
+export type ExtensionError = 'not-logged-in' | 'amis-error';
+
+/** Whether the extension has grades, when it last read AMIS and why its last read failed, or null when nothing answered. */
+export async function probeExtension(timeout = 2500): Promise<{ hasGrades: boolean; fetchedAt: number | null; lastError: ExtensionError | null } | null> {
+	const r = (await ask('GRADESIM_PING', timeout, Math.min(timeout, 600))) as { hasGrades?: boolean; fetchedAt?: unknown; lastError?: unknown } | null;
 	if (!r) return null;
-	return { hasGrades: !!r.hasGrades, fetchedAt: typeof r.fetchedAt === 'number' ? r.fetchedAt : null };
+	return {
+		hasGrades: !!r.hasGrades,
+		fetchedAt: typeof r.fetchedAt === 'number' ? r.fetchedAt : null,
+		lastError: r.lastError === 'not-logged-in' || r.lastError === 'amis-error' ? r.lastError : null
+	};
 }
 
 /** The extension's grades in the same shape as its JSON backup, or null. */
