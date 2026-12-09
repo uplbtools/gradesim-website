@@ -2,11 +2,11 @@
 // versioned key; nothing is sent anywhere.
 
 import type { ChecklistFix } from './fix.ts';
-import { DEFAULT_PROGRAM, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
+import { DEFAULT_PROGRAM, normalizeCourseCode, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
 import { calculateGWA, parseAMISData, type GradesData } from './grades.ts';
 import type { GradesPatch } from './importers.ts';
-import { applyRemovals } from './requirements.ts';
-import type { CourseStatus, PlannerOptions, PlannerInput, PlanFile } from './planner.ts';
+import { amisCourses, applyRemovals, surplusElectives } from './requirements.ts';
+import { modelFor, planTrack, type CourseStatus, type PlannerOptions, type PlannerInput, type PlanFile } from './planner.ts';
 
 export const STORAGE_KEY = 'gradesim:v1';
 export const THEME_KEY = 'gradesim:theme';
@@ -114,6 +114,14 @@ class AppState {
 	fixes = $derived(this.s.checklistFixes[this.program.code] ?? []);
 	// Saves from before programPicked count as picked when they hold another program.
 	needsProgram = $derived(!this.s.programPicked && this.s.selectedProgram === DEFAULT_PROGRAM && this.shared == null);
+	model = $derived(this.program.available && !this.needsProgram ? modelFor(this.program.code, planTrack(this.program, this.grades, this.s.track), this.specialization, this.fixes) : null);
+	/** Extra electives stay in the GWA but not in the one for Latin honors. */
+	surplus = $derived(this.model ? surplusElectives(this.model.courses, amisCourses(this.grades).filter((r) => r.result === 'passed'), this.s.substitutions) : []);
+	honorsGwa = $derived.by(() => {
+		if (!this.surplus.length) return this.gwa;
+		const skip = new Set(this.surplus.map((r) => `${r.termId}:${r.code}`));
+		return calculateGWA(this.courses.filter((c) => !skip.has(`${c.termKey}:${normalizeCourseCode(c.code)}`)), this.excluded);
+	});
 
 	load() {
 		this.s = read();
