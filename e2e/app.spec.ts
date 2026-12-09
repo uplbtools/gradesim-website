@@ -656,3 +656,18 @@ for (const device of ['', ' @phone']) {
 		await expect.poll(() => pixel(845, 425)).not.toEqual([255, 0, 0, 255]);
 	});
 }
+
+test('page counts carry a path and nothing after it', async ({ page }) => {
+	await importFixture(page);
+	const sent = await page.evaluate(() => {
+		const calls = (window as unknown as { vaq: [string, unknown][] }).vaq.map((c) => [...c]);
+		const clean = calls.find((c) => c[0] === 'beforeSend')![1] as (e: { url: string }) => { url: string };
+		return {
+			url: clean({ url: 'https://gradesim.uplb.tools/?program=BSCS#d=grades' }).url,
+			paths: calls.filter((c) => c[0] === 'pageview').map((c) => (c[1] as { path: string }).path)
+		};
+	});
+	expect(sent.url).toBe('https://gradesim.uplb.tools/');
+	expect(sent.paths).toContain('/');
+	expect(sent.paths).toContain('/tab/grades/');
+});
