@@ -334,8 +334,8 @@ test('shows an extension sync banner when grades were entered manually first', a
 	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
 	await page.evaluate(() => localStorage.setItem('mockExtReady', '1'));
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Import from the extension' })).toBeVisible();
-	await page.getByRole('button', { name: 'Import from the extension' }).click();
+	await expect(page.getByRole('button', { name: 'Replace with AMIS grades' })).toBeVisible();
+	await page.getByRole('button', { name: 'Replace with AMIS grades' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 });
 

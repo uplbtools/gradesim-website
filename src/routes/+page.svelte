@@ -275,7 +275,7 @@
 		{#if extension === 'found' && app.shared == null}
 			<div class="sync-banner">
 				<Notice tone="ok">
-					Your Elbi GradeSim browser extension already has your grades from AMIS.
+					GradeSim found AMIS grades in your browser extension. Import them to use them in this web app.
 					{#snippet action()}
 						<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>Import from the extension</button>
 					{/snippet}
@@ -299,12 +299,12 @@
 			<div class="wrap sync-banner">
 				<Notice tone="ok">
 					{app.s.source === 'extension'
-						? 'Your Elbi GradeSim browser extension has newer grades from AMIS. Importing replaces the grades you edited by hand.'
-						: 'Your Elbi GradeSim browser extension has your grades from AMIS.'}
+						? 'The extension has newer AMIS grades. Importing replaces the grades you edited by hand.'
+						: 'The extension has AMIS grades. Importing will replace the grades saved in this browser.'}
 					{#snippet action()}
 						<div class="sync-actions">
 							<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>
-								{app.s.source === 'extension' ? 'Update from the extension' : 'Import from the extension'}
+								{app.s.source === 'extension' ? 'Replace with newer AMIS grades' : 'Replace with AMIS grades'}
 							</button>
 							<button class="textbtn dismiss" type="button" onclick={() => (syncBannerDismissed = true)}>Dismiss</button>
 						</div>
