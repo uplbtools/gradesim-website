@@ -119,11 +119,15 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
 	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByLabel('Course code')).toBeFocused();
+	await page.getByLabel('Course code').fill('CMSC12X!');
+	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByText('Enter a course code like CMSC 12')).toBeVisible();
 	await page.getByLabel('Course code').fill('CMSC 12');
 	await expect(page.getByText('Enter a course code like CMSC 12')).toHaveCount(0);
 	await page.getByLabel('Course code').fill('CMSC 12');
-	await expect(page.getByLabel('Title')).toHaveValue('Foundations of Computer Science');
+	await expect(page.getByText('Foundations of Computer Science, 3 units')).toBeVisible();
+	await expect(page.getByLabel('Title')).toHaveCount(0);
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');
 	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
@@ -136,6 +140,12 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await page.getByLabel('Grade for MATH 27').selectOption('1.50');
 	await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
 	await page.getByLabel('Grade for MATH 27').selectOption('2.50');
+	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
+
+	await page.getByLabel('Course code').fill('ZZZ 99');
+	await page.locator('#ge-units').fill('');
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByText('Units should be a number from 0 to 12.')).toBeVisible();
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 
 	await open(page);
@@ -155,7 +165,7 @@ test('JSON import from the extension backup', async ({ page }) => {
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
 	// 1.9773 is on no Latin honor track, and Honor Roll is not one.
 	await expect(page.getByText(/Honor Roll|cum laude range/i)).toHaveCount(0);
-	await expect(page.getByRole('region', { name: '1st sem AY 2023-24' })).toContainText('MATH 27');
+	await expect(page.locator('details.group').filter({ has: page.getByRole('heading', { name: '1st sem AY 2023-24' }) })).toContainText('MATH 27');
 	await page.getByRole('tab', { name: 'Target' }).click();
 	await expect(page.getByText('Imported 15 courses')).toHaveCount(0);
 });
@@ -363,7 +373,7 @@ test('imports from the extension through the window bridge automatically on load
 	}, backup.toString());
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
-	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BSCS');
 	// A program picked here goes back to the extension.
 	await page.evaluate(() => {
 		window.addEventListener('message', (e) => {
@@ -409,10 +419,20 @@ test('a visit from the extension popup imports the grades and opens the planner'
 		});
 	}, backup.toString());
 	await open(page, '/?from=extension&whatif=MATH%2027#planner');
-	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BSCS');
 	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByText('MATH 27 is failed on your record')).toBeVisible();
 	expect(new URL(page.url()).search).toBe('');
+});
+
+test('a deep link with a made-up course or term changes nothing', async ({ page }) => {
+	await importFixture(page);
+	await open(page, '/?whatif=NOPE%20999#planner');
+	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByText('NOPE 999')).toHaveCount(0);
+	await open(page, '/?take=CMSC%2021&term=99999999999999999');
+	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
+	await expect(page.getByText(/Room TBA put/)).toHaveCount(0);
 });
 
 test('newer grades from the extension load on the next visit', async ({ page }) => {
