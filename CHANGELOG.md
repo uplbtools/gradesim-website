@@ -1,3 +1,10 @@
+# [0.44.0](https://github.com/uplbtools/gradesim-website/compare/v0.43.0...v0.44.0) (2026-12-09)
+
+
+### Features
+
+* **install:** lead with the path this browser can use ([#486](https://github.com/uplbtools/gradesim-website/issues/486)) ([3aff7c1](https://github.com/uplbtools/gradesim-website/commit/3aff7c150349c58919e9a111fe94e57e7e7f322a))
+
 # [0.43.0](https://github.com/uplbtools/gradesim-website/compare/v0.42.0...v0.43.0) (2026-12-09)
 
 
