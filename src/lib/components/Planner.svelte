@@ -685,8 +685,6 @@
 			<Notice tone={notice.bad ? 'bad' : 'ok'} live>{notice.text}</Notice>
 		{:else if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
 			<p class="pl-program-hint">Showing BS Computer Science by default. Pick your program at the top.</p>
-		{:else if !quality.confident}
-			<Notice tone="warn"><strong>Treat this plan as a rough guide.</strong> {quality.reasons.join(' ')}</Notice>
 		{/if}
 
 		<div class="pl-top">
@@ -697,7 +695,7 @@
 				{#if sum.deltaText}<span class="pl-delta" class:ok={sum.deltaOk}><Icon name={sum.deltaOk ? 'check' : 'alert'} />{sum.deltaText}</span>{/if}
 			</h2>
 			<p class="pl-sub">{sum.sub}</p>
-			<p class="pl-sub">Unofficial guide. Always verify with the OUR and your adviser.</p>
+			<p class="pl-sub">{#if quality.confident}Unofficial guide.{:else}<strong>Rough guide.</strong> {quality.reasons.join(' ')}{/if} Always verify with the OUR and your adviser.</p>
 			{#if midHint}<p class="pl-sub">{midHint} <button type="button" class="textbtn" onclick={() => setOptions({ midyear: true })}>Take classes in midyear</button></p>{/if}
 			{#if sum.costs.length || view.conflicts.length}
 				<ul class="pl-costs">
