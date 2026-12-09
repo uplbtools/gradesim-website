@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '#lib/styles/tokens.css';
 	import '#lib/styles/app.css';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
@@ -6,11 +7,18 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	const embedded = $derived(page.url.pathname === '/amis-planner/' || page.url.pathname === '/amis-planner');
 </script>
 
-<a class="skip-link" href="#main">Skip to content</a>
-<SiteHeader />
-<main id="main" tabindex="-1">
-	{@render children()}
-</main>
-<SiteFooter />
+{#if embedded}
+	<main id="main" class="embedded-main" tabindex="-1">
+		{@render children()}
+	</main>
+{:else}
+	<a class="skip-link" href="#main">Skip to content</a>
+	<SiteHeader />
+	<main id="main" tabindex="-1">
+		{@render children()}
+	</main>
+	<SiteFooter />
+{/if}

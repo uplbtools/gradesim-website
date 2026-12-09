@@ -9,6 +9,7 @@
 	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import {
 		absLabel,
+		amisTerm,
 		buildColumns,
 		cardFacts,
 		columnFacts,
@@ -48,6 +49,13 @@
 	import './planner.css';
 
 	const programGroups = programsByCollege();
+	let {
+		embedded = false,
+		onRoomTba
+	}: {
+		embedded?: boolean;
+		onRoomTba?: (payload: { term: number; codes: string[]; program: string }) => void;
+	} = $props();
 	const model = $derived(modelFor(app.s.selectedProgram, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes));
 	const quality = $derived(getProgramDataQuality(app.s.selectedProgram));
 	const options = $derived(app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS);
@@ -626,7 +634,22 @@
 							{#if f.off}<p class="pl-off">You're taking this sem off. <button type="button" class="textbtn" onclick={() => setSkip(skipped.filter((a) => a !== term.column.abs))}>Take it after all</button></p>{/if}
 							{#if f.tag === 'Next' || f.tag === 'Now'}
 								{@const codes = term.cards.filter((c) => !model.byCode.get(c.code)?.genericRequirement && c.status !== 'passed' && c.status !== 'failed').map((c) => c.code)}
-								{#if codes.length}<a class="textbtn pl-roomtba" href={roomTbaLink(term.column.abs, codes, app.program.code)} target="_blank" rel="external noopener">Plan sections in Room TBA <Icon name="external" size={14} /></a>{/if}
+								{@const cleanCodes = [...new Set(codes.map((c) => c.replace(/ \(\d+\)$/, '')))]}
+								{#if cleanCodes.length}
+									<a
+										class="textbtn pl-roomtba"
+										href={roomTbaLink(term.column.abs, cleanCodes, app.program.code)}
+										target="_blank"
+										rel="external noopener"
+										onclick={(e) => {
+											if (!onRoomTba) return;
+											e.preventDefault();
+											onRoomTba({ term: amisTerm(term.column.abs), codes: cleanCodes, program: app.program.code });
+										}}
+									>
+										Plan sections in Room TBA <Icon name="external" size={14} />
+									</a>
+								{/if}
 							{/if}
 							{#if term.column.abs === view.startAbs && spare.length}
 								<details class="pl-term pl-also">
@@ -658,7 +681,7 @@
 {#if !view || !layout || !sum || !model}
 	<Notice>The planner doesn't have a checklist for this program yet.</Notice>
 {:else}
-	<div class="planner">
+	<div class="planner" class:embedded>
 		{#if notice}
 			<Notice tone={notice.bad ? 'bad' : 'ok'} live>{notice.text}</Notice>
 		{/if}

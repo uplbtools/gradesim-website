@@ -5,6 +5,8 @@ import type { ChecklistFix } from './fix.ts';
 import { UPLB_CATALOG } from './catalog.ts';
 import {
 	detectTrack,
+	genericRequirementCourses,
+	isGECourse,
 	isNonGwaCourseCode,
 	resolveSpecialization,
 	resolveTrack,
@@ -69,6 +71,34 @@ export function takeCourses(codes: string[], abs: number, s: Pick<PlannerInput, 
 		else plannerPins[c] = abs;
 	});
 	return { customCourseStatus, plannerPins };
+}
+
+/** Map incoming Room TBA course codes onto the program's checklist (including aliases and GE slots) and apply them to the given AMIS term. */
+export function applyTakeCourses(
+	rawCodes: string[],
+	term: number,
+	selectedProgram: string,
+	state: Pick<PlannerInput, 'customCourseStatus' | 'plannerPins'>,
+	now = new Date()
+) {
+	const prog = UPLB_PROGRAMS[selectedProgram];
+	const majorList = prog?.majorCourses ?? [];
+	const checklist: Record<string, string> = {};
+	for (const c of majorList) {
+		checklist[c.code.toUpperCase()] = c.code;
+		for (const a of c.alt ?? []) checklist[a.toUpperCase()] = c.code;
+	}
+	const geSlots = genericRequirementCourses(prog)
+		.filter((c) => c.genericRequirement === 'ge')
+		.map((c) => c.code);
+	let nextGe = 0;
+	const mapped = rawCodes
+		.map((c) => String(c).toUpperCase().replace(/\s+/g, ' ').trim())
+		.map((c) => checklist[c] ?? (isGECourse(c, '') && nextGe < geSlots.length ? geSlots[nextGe++] : null))
+		.filter((c): c is string => !!c);
+	const codes = [...new Set(mapped)];
+	const abs = absOfAmisTerm(term);
+	return { codes, abs, ...takeCourses(codes, abs, state, now) };
 }
 
 // Month heuristic for the current term (Aug-Dec 1st, Jan-May 2nd,
