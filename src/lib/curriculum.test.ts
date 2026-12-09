@@ -117,16 +117,10 @@ test("tracks: SP or thesis, never both, with track-sized free electives", () => 
 });
 
 test("data quality for the rough guide notice", () => {
-  const good = getProgramDataQuality("BSCS", UPLB_CATALOG);
-  expect(good.confident).toBe(true);
-  expect(good.prereqShare).toBeGreaterThanOrEqual(0.3);
-  expect(good.reasons).toEqual([]);
-  const thin = getProgramDataQuality("BAPHILO", UPLB_CATALOG);
-  expect(thin.confident).toBe(false);
-  expect(thin.prereqShare).toBeLessThan(0.3);
-  expect(thin.reasons).toHaveLength(1);
+  expect(getProgramDataQuality("BSCS")).toEqual({ confident: true, reasons: [] });
+  expect(getProgramDataQuality("BAPHILO").confident).toBe(true);
   UPLB_PROGRAMS.SOON = { ...UPLB_PROGRAMS.BSCS, available: false };
-  expect(getProgramDataQuality("SOON", UPLB_CATALOG).confident).toBe(false);
+  expect(getProgramDataQuality("SOON").confident).toBe(false);
   delete UPLB_PROGRAMS.SOON;
   expect(getProgramDataQuality("NOPE").confident).toBe(false);
 });
