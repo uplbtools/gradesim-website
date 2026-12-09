@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { programsByCollege } from '#lib/curriculum.ts';
 	import type { ExtensionError } from '#lib/bridge.ts';
+	import { inAppBrowser, installPath } from '#lib/browser.ts';
 	import Icon from './Icon.svelte';
 	import FileButton from './FileButton.svelte';
 	import GradeEditor from './GradeEditor.svelte';
@@ -28,6 +30,14 @@
 		onFile: (f: File) => void;
 		onManual: () => void;
 	} = $props();
+
+	let bookmark = $state(false);
+	let inApp = $state(false);
+
+	onMount(() => {
+		bookmark = installPath(navigator.userAgent, navigator.maxTouchPoints) === 'bookmark';
+		inApp = inAppBrowser(navigator.userAgent);
+	});
 </script>
 
 <div class="welcome wrap">
@@ -60,18 +70,26 @@
 					</div>
 				{:else}
 					<div class="start-actions">
-						<a class="btn btn-primary btn-lg laptop" href={resolve('install/')}>Get the extension</a>
-						<a class="btn btn-primary btn-lg phone" href="{resolve('install/')}#phone">Get my grades from AMIS</a>
+						{#if bookmark}
+							<a class="btn btn-primary btn-lg" href="{resolve('install/')}#phone">Get my grades from AMIS</a>
+						{:else}
+							<a class="btn btn-primary btn-lg" href={resolve('install/')}>Get the extension</a>
+						{/if}
 						<button class="btn btn-secondary btn-lg" type="button" onclick={onManual} aria-expanded={manual}>
 							<Icon name="pencil" />Enter grades by hand
 						</button>
 					</div>
-					<ol class="quick-steps laptop">
-						<li>Add the extension to the browser you use for AMIS.</li>
-						<li>Sign in to AMIS and open Grades. The extension reads your grades there.</li>
-						<li>Return to this page in the same browser. GradeSim imports your grades the first time.</li>
-					</ol>
-					<p class="hint phone">On a phone, use the AMIS bookmarklet or enter your grades by hand.</p>
+					{#if inApp}
+						<p class="hint">You're inside an app's browser. Open this page in Safari or Chrome to get your grades from AMIS.</p>
+					{:else if bookmark}
+						<p class="hint">This browser can't install the extension, so a bookmark brings your AMIS grades here.</p>
+					{:else}
+						<ol class="quick-steps">
+							<li>Add the extension to the browser you use for AMIS.</li>
+							<li>Sign in to AMIS and open Grades. The extension reads your grades there.</li>
+							<li>Return to this page in the same browser. GradeSim imports your grades the first time.</li>
+						</ol>
+					{/if}
 				{/if}
 			</div>
 
@@ -172,24 +190,6 @@
 </div>
 
 <style>
-	.phone {
-		display: none;
-	}
-
-	@media (pointer: coarse) {
-		.laptop {
-			display: none;
-		}
-
-		.phone {
-			display: revert;
-		}
-
-		a.phone {
-			display: inline-flex;
-		}
-	}
-
 	.welcome {
 		padding-top: 32px;
 	}
@@ -236,12 +236,6 @@
 		flex-direction: column;
 		gap: 3px;
 		max-width: 56ch;
-	}
-
-	@media (pointer: coarse) {
-		.quick-steps.laptop {
-			display: none;
-		}
 	}
 
 	.waiting {

@@ -1,11 +1,22 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
+	import Notice from '#lib/components/Notice.svelte';
 	import { BOOKMARKLET } from '#lib/bookmarklet.ts';
+	import { inAppBrowser, installPath, type InstallPath } from '#lib/browser.ts';
 
 	let copied = $state<boolean | 'failed'>(false);
+	let path = $state<InstallPath | null>(null);
+	let inApp = $state(false);
+
+	onMount(() => {
+		path = installPath(navigator.userAgent, navigator.maxTouchPoints);
+		inApp = inAppBrowser(navigator.userAgent);
+	});
+
 
 	async function copyBookmarklet() {
 		copied = await navigator.clipboard.writeText(BOOKMARKLET).then(
@@ -16,41 +27,41 @@
 
 	const stores = [
 		{
+			key: 'chrome',
 			name: 'Chrome',
 			logo: '/chrome.svg',
 			href: 'https://chromewebstore.google.com/detail/elbi-gradesim-uplb-gwa-ca/mlhklblbhkikcmobmmajckjcbmdinldb',
 			store: 'Chrome Web Store'
 		},
 		{
+			key: 'firefox',
 			name: 'Firefox',
 			logo: '/firefox.svg',
 			href: 'https://addons.mozilla.org/en-US/firefox/addon/elbi-gradesim/',
 			store: 'Firefox Add-ons'
 		},
 		{
+			key: 'edge',
 			name: 'Edge',
 			logo: '/edge.svg',
 			href: 'https://microsoftedge.microsoft.com/addons/detail/elbi-gradesim-uplb-gwa-/ebiakebpglddgmkdehdjiadnjgkmgnga',
 			store: 'Edge Add-ons'
 		}
 	];
+	const mine = $derived(stores.filter((s) => s.key === path));
 </script>
 
 <Seo
 	title="Install the Elbi GradeSim extension"
-	description="Get the free Elbi GradeSim extension for Chrome, Firefox or Edge. It reads your grades when you open AMIS and keeps them on your device."
+	description="Get the free Elbi GradeSim extension for Chrome, Firefox or Edge, or a bookmark for Safari and phones. Your AMIS grades stay on your device."
 	path="/install/"
 />
 
-<div class="wrap">
-	<PageHead title="Get the extension">
-		The extension reads your grades in AMIS and passes them to this web app in the same browser. They stay on your device.
-	</PageHead>
-
-	<ul class="stores">
-		{#each stores as s (s.name)}
+{#snippet storeList(list: typeof stores)}
+	<ul class="stores" class:one={list.length === 1}>
+		{#each list as s (s.name)}
 			<li>
-				<a class="store card" href={s.href} rel="noopener" target="_blank">
+				<a class="store card" href={s.href} rel="external noopener" target="_blank">
 					<img src={s.logo} alt="" width="44" height="44" />
 					<span>
 						<strong>Add to {s.name}</strong>
@@ -61,12 +72,16 @@
 			</li>
 		{/each}
 	</ul>
+{/snippet}
 
+{#snippet chromium()}
 	<p class="also">
 		<img src="/opera.svg" alt="" width="24" height="24" /><img src="/brave.svg" alt="" width="24" height="24" />
 		<span>Opera, Brave and other Chromium browsers can install it from the Chrome Web Store.</span>
 	</p>
+{/snippet}
 
+{#snippet afterInstalling()}
 	<section class="prose steps">
 		<h2>After installing</h2>
 		<div class="tutorial-grid">
@@ -90,25 +105,71 @@
 			</figure>
 		</div>
 	</section>
+{/snippet}
 
-	<section class="prose steps">
-		<h2 id="phone">On a phone</h2>
-		<p>
-			Firefox for Android can install the extension from <a href={stores[1].href} rel="noopener" target="_blank">Firefox Add-ons</a>.
-			Chrome and Safari on phones can't install extensions, so use a bookmark that opens GradeSim with your grades.
-		</p>
-		<ol>
-			<li>
-				<button class="btn" type="button" onclick={copyBookmarklet}>{copied === true ? 'Copied' : 'Copy the bookmark'}</button>
-				{#if copied === 'failed'}<span role="alert">Your browser blocked the copy. Allow clipboard access for this site, then try again.</span>{/if}
-			</li>
-			<li>Bookmark any page, edit the bookmark, name it gradesim and paste what you copied as its address.</li>
-			<li>
-				Log in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a>, type gradesim in the address bar and tap the
-				bookmark. GradeSim opens with your grades.
-			</li>
-		</ol>
-	</section>
+{#snippet bookmarkSteps()}
+	<ol>
+		<li>
+			<button class="btn" type="button" onclick={copyBookmarklet}>{copied === true ? 'Copied' : 'Copy the bookmark'}</button>
+			{#if copied === 'failed'}<span role="alert">Your browser blocked the copy. Allow clipboard access for this site, then try again.</span>{/if}
+		</li>
+		<li>Bookmark any page, edit the bookmark, name it gradesim and paste what you copied as its address.</li>
+		<li>
+			Log in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a>, type gradesim in the address bar and tap the
+			bookmark. GradeSim opens with your grades.
+		</li>
+	</ol>
+{/snippet}
+
+<div class="wrap" class:waiting={!path}>
+	{#if path === 'bookmark'}
+		<PageHead title="Get your grades from AMIS">
+			This browser can't install the extension. A bookmark opens GradeSim with your AMIS grades, and they stay on your device.
+		</PageHead>
+
+		{#if inApp}
+			<Notice tone="warn">You're inside an app's browser, which can't save bookmarks. Open this page in Safari or Chrome first.</Notice>
+		{/if}
+
+		<section class="prose steps" id="phone">
+			{@render bookmarkSteps()}
+			<p>No time for that? <a href={resolve('/')}>Enter your grades by hand</a>.</p>
+		</section>
+
+		<details class="more">
+			<summary>On a laptop with Chrome, Firefox or Edge?</summary>
+			{@render storeList(stores)}
+			{@render chromium()}
+			{@render afterInstalling()}
+		</details>
+	{:else}
+		<PageHead title="Get the extension">
+			The extension reads your grades in AMIS and passes them to this web app in the same browser. They stay on your device.
+		</PageHead>
+
+		{#if mine.length}
+			{@render storeList(mine)}
+			{#if path === 'chrome'}{@render chromium()}{/if}
+			<details class="more">
+				<summary>Other browsers</summary>
+				{@render storeList(stores.filter((s) => s.key !== path))}
+			</details>
+		{:else}
+			{@render storeList(stores)}
+			{@render chromium()}
+		{/if}
+
+		{@render afterInstalling()}
+
+		<section class="prose steps">
+			<h2 id="phone">On a phone</h2>
+			<p>
+				Firefox for Android can install the extension from <a href={stores[1].href} rel="noopener" target="_blank">Firefox Add-ons</a>.
+				Chrome and Safari on phones can't install extensions, so use a bookmark that opens GradeSim with your grades.
+			</p>
+			{@render bookmarkSteps()}
+		</section>
+	{/if}
 </div>
 
 <style>
@@ -197,9 +258,26 @@
 		line-height: 1.4;
 	}
 
+	.waiting {
+		visibility: hidden;
+	}
+
+	.more {
+		margin-top: 20px;
+	}
+
+	.more summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+
 	@media (min-width: 720px) {
 		.stores {
 			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.stores.one {
+			grid-template-columns: minmax(0, 420px);
 		}
 
 		.tutorial-grid {
