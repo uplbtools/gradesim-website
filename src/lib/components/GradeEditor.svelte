@@ -45,7 +45,7 @@
 			error = 'Enter a course code like CMSC 12 or MATH 27.';
 			return;
 		}
-		if (!(units >= 0 && units <= 12)) {
+		if (typeof units !== 'number' || !(units >= 0 && units <= 12)) {
 			error = 'Units should be a number from 0 to 12.';
 			return;
 		}

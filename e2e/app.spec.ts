@@ -142,6 +142,12 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 	await page.getByLabel('Grade for MATH 27').selectOption('2.50');
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 
+	await page.getByLabel('Course code').fill('ZZZ 99');
+	await page.locator('#ge-units').fill('');
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByText('Units should be a number from 0 to 12.')).toBeVisible();
+	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
+
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 });
