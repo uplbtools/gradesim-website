@@ -118,8 +118,16 @@ test('with no program picked, the GWA shows and one prompt asks for the program'
 test('manual entry: add courses by hand and the GWA shows', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByLabel('Course code')).toBeFocused();
+	await page.getByLabel('Course code').fill('CMSC12X!');
+	await page.getByRole('button', { name: 'Save course' }).click();
+	await expect(page.getByText('Enter a course code like CMSC 12')).toBeVisible();
 	await page.getByLabel('Course code').fill('CMSC 12');
-	await expect(page.getByLabel('Title')).toHaveValue('Foundations of Computer Science');
+	await expect(page.getByText('Enter a course code like CMSC 12')).toHaveCount(0);
+	await page.getByLabel('Course code').fill('CMSC 12');
+	await expect(page.getByText('Foundations of Computer Science, 3 units')).toBeVisible();
+	await expect(page.getByLabel('Title')).toHaveCount(0);
 	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');
 	await page.getByRole('button', { name: 'Save course' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
@@ -151,7 +159,7 @@ test('JSON import from the extension backup', async ({ page }) => {
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
 	// 1.9773 is on no Latin honor track, and Honor Roll is not one.
 	await expect(page.getByText(/Honor Roll|cum laude range/i)).toHaveCount(0);
-	await expect(page.getByRole('region', { name: '1st sem AY 2023-24' })).toContainText('MATH 27');
+	await expect(page.locator('details.group').filter({ has: page.getByRole('heading', { name: '1st sem AY 2023-24' }) })).toContainText('MATH 27');
 	await page.getByRole('tab', { name: 'Target' }).click();
 	await expect(page.getByText('Imported 15 courses')).toHaveCount(0);
 });
