@@ -10,6 +10,10 @@ export function installPath(ua: string, touchPoints = 0): InstallPath {
 	return 'bookmark';
 }
 
+export function clearsStorage(ua: string): boolean {
+	return /iPhone|iPad|iPod/.test(ua) || (/Safari\//.test(ua) && !/Chrome|Chromium|Android/.test(ua));
+}
+
 export function inAppBrowser(ua: string): boolean {
 	return /FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|Line\//.test(ua);
 }

@@ -52,7 +52,7 @@
 	}
 </script>
 
-<form class="pl-fix" onsubmit={send}>
+<form class="pl-fix" onsubmit={send} oninput={() => (error = "")}>
 	<p><strong>Which courses did you take for your major?</strong></p>
 	{#if taken.length}
 		<fieldset>
