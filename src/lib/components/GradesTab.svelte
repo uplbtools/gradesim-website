@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { app, download } from '#lib/app.svelte.ts';
 	import {
@@ -14,6 +15,7 @@
 	} from '#lib/grades.ts';
 	import { makeBackup, removeCourse, setGrade, VALID_GRADES } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
+	import { clearsStorage } from '#lib/browser.ts';
 	import { today, unitsText } from '#lib/planner.ts';
 	import { removalKey } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
@@ -43,7 +45,7 @@
 	const holds = $derived(scholarHolds(app.courses));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
 	const required = $derived([...app.program.majorCourses].sort((a, b) => a.code.localeCompare(b.code)));
-	const SOURCE = { extension: 'the extension', file: 'a backup or a link', manual: 'what you entered by hand' };
+	const SOURCE = { extension: 'the extension', file: 'a file or a link', manual: 'what you entered by hand' };
 
 	function addSub() {
 		if (!subReq || !subTaken) return;
@@ -60,20 +62,32 @@
 
 	function exportBackup() {
 		const json = JSON.stringify(makeBackup(app.s), null, 2);
-		download(`elbi-gradesim-backup-${today()}.json`, new Blob([json], { type: 'application/json' }));
+		download(`elbi-gradesim-grades-${today()}.json`, new Blob([json], { type: 'application/json' }));
 	}
 
 	let link = $state<'copied' | 'failed' | null>(null);
+	let qr = $state('');
+	const gradesLink = () => packLink(makeBackup(app.s), location.origin + resolve('/'));
 	async function copyLink() {
-		const url = await packLink(makeBackup(app.s), location.origin + resolve('/'));
-		link = await navigator.clipboard.writeText(url).then(
+		link = await navigator.clipboard.writeText(await gradesLink()).then(
 			() => 'copied' as const,
 			() => 'failed' as const
 		);
 	}
 
+	async function toggleQr() {
+		if (qr) return void (qr = '');
+		const { renderSVG } = await import('uqr');
+		qr = 'data:image/svg+xml,' + encodeURIComponent(renderSVG(await gradesLink(), { ecc: 'L', border: 2 }));
+	}
+
+	let wipes = $state(false);
+	onMount(async () => {
+		if (clearsStorage(navigator.userAgent)) wipes = !(await navigator.storage?.persist?.());
+	});
+
 	function clearAll() {
-		if (!confirm("Clear everything GradeSim saved in this browser? Your grades, left-out courses, substitutions and plan are removed. This can't be undone, so save a backup first if you want one.")) return;
+		if (!confirm("Clear everything GradeSim saved in this browser? Your grades, left-out courses, substitutions and plan are removed. This can't be undone, so copy a link to your grades first if you want to keep them.")) return;
 		app.clear();
 	}
 </script>
@@ -204,25 +218,28 @@
 		</details>
 
 		<details class="fold">
-			<summary><Icon name="chevron" size={16} />Back up or clear your data</summary>
+			<summary><Icon name="chevron" size={16} />Open your grades on another device</summary>
 			<p class="small">
 				{#if app.s.source}These grades came from {SOURCE[app.s.source]}.{/if}
-				It's saved in this browser only. A backup moves it to another device or the extension.
+				They're saved in this browser only.
+				{#if wipes}Safari can clear them after a week without a visit, so keep the link.{/if}
 			</p>
 			<div class="actions pair">
-				<FileButton label="Load backup" {onFile} />
-				<button class="btn btn-secondary" type="button" onclick={exportBackup}><Icon name="download" />Save backup</button>
-			</div>
-			<div class="actions">
 				<button class="btn btn-secondary" type="button" onclick={copyLink}><Icon name="external" />Copy a link to my grades</button>
+				<button class="btn btn-secondary" type="button" onclick={toggleQr} aria-expanded={!!qr}>{qr ? 'Hide the QR code' : 'Show a QR code'}</button>
 			</div>
+			{#if qr}<img class="qr" src={qr} alt="QR code that opens your grades" width="320" height="320" />{/if}
 			<p class="small hint" aria-live="polite">
 				{#if link === 'failed'}
-					Your browser blocked the copy. Save a backup instead.
+					Your browser blocked the copy. Save a file instead.
 				{:else}
-					{link === 'copied' ? 'The link is copied.' : 'The link opens your grades on another device, such as your phone.'}
-					It holds your grades, so send it only to yourself.
+					{link === 'copied' ? 'The link is copied.' : 'The link or the QR code opens your grades on another device, such as your phone.'}
+					It holds your grades as of today, so keep it to yourself and make a new one after new grades come out.
 				{/if}
+			</p>
+			<p class="small files">
+				<FileButton label="Load a file" {onFile} quiet />
+				<button class="textbtn" type="button" onclick={exportBackup}><Icon name="download" />Save a file</button>
 			</p>
 			<div class="actions">
 				{#if extension === 'found'}
@@ -545,6 +562,20 @@
 
 	.fold .hint {
 		margin-top: 6px;
+	}
+
+	.qr {
+		display: block;
+		width: min(100%, 30rem);
+		height: auto;
+		margin-top: 12px;
+		border-radius: var(--radius-md, 8px);
+	}
+
+	.files {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
 	}
 
 	.actions.danger {

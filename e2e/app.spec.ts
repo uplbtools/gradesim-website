@@ -34,7 +34,7 @@ test('first visit leads with the extension and offers two other ways in', async 
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Your GWA');
 	await expect(page.getByText('Your grades stay in this browser.')).toBeVisible();
 	await expect(page.locator('#main').getByRole('link', { name: 'Get the extension' })).toHaveAttribute('href', /install\/$/);
-	await expect(page.getByRole('button', { name: 'Load backup' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Load a file' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'A plan for the sems you have left' })).toBeVisible();
 	await page.getByRole('link', { name: 'Add my grades' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
@@ -173,7 +173,7 @@ test('Leave out sits in edit mode and a left-out course stays marked', async ({ 
 test('a junk file is refused with a reason', async ({ page }) => {
 	await open(page);
 	await page.getByTestId('file-input').first().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
-	await expect(page.getByRole('status').first()).toContainText("isn't a GradeSim backup");
+	await expect(page.getByRole('status').first()).toContainText("isn't from GradeSim");
 });
 
 test('planner renders and a failed course shows a retake', async ({ page }) => {
@@ -463,7 +463,9 @@ test('the phone bookmark opens GradeSim with the AMIS grades in the link', async
 
 test('a copied link opens the grades in another browser, and asks before it replaces any', async ({ page, browser }) => {
 	await importFixture(page);
-	await page.getByText('Back up or clear your data').click();
+	await page.getByText('Open your grades on another device').click();
+	await page.getByRole('button', { name: 'Show a QR code' }).click();
+	await expect(page.getByRole('img', { name: 'QR code that opens your grades' })).toBeVisible();
 	const link = await copied(page, 'Copy a link to my grades');
 
 	const other = await (await browser.newContext()).newPage();
