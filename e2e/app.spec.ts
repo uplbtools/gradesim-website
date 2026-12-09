@@ -415,6 +415,16 @@ test('a visit from the extension popup imports the grades and opens the planner'
 	expect(new URL(page.url()).search).toBe('');
 });
 
+test('a deep link with a made-up course or term changes nothing', async ({ page }) => {
+	await importFixture(page);
+	await open(page, '/?whatif=NOPE%20999#planner');
+	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByText('NOPE 999')).toHaveCount(0);
+	await open(page, '/?take=CMSC%2021&term=99999999999999999');
+	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
+	await expect(page.getByText(/Room TBA put/)).toHaveCount(0);
+});
+
 test('newer grades from the extension load on the next visit', async ({ page }) => {
 	// The stand-in reads AMIS again once localStorage says so, and CMSC 12 comes back as 1.00.
 	await page.addInitScript((payload) => {
