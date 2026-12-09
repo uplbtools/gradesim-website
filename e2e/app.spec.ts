@@ -500,6 +500,26 @@ test('@phone the welcome screen leads with the AMIS bookmark', async ({ page }) 
 	await page.goto('/');
 	await expect(page.locator('#main').getByRole('link', { name: 'Get my grades from AMIS' })).toHaveAttribute('href', /install\/#phone$/);
 	await expect(page.locator('#main').getByRole('link', { name: 'Get the extension' })).toBeHidden();
+	await page.locator('#main').getByRole('link', { name: 'Get my grades from AMIS' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get your grades from AMIS');
+	await expect(page.getByRole('button', { name: 'Copy the bookmark' })).toBeVisible();
+	await expect(page.getByText('Add to Firefox')).toBeHidden();
+});
+
+test('the extension page leads with the store for this browser', async ({ page, browser }) => {
+	await page.goto('/install/');
+	await expect(page.getByText('Add to Chrome')).toBeVisible();
+	await expect(page.getByText('Add to Firefox')).toBeHidden();
+	await page.getByText('Other browsers').click();
+	await expect(page.getByText('Add to Firefox')).toBeVisible();
+	const safari = await browser.newContext({
+		userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'
+	});
+	const mac = await safari.newPage();
+	await mac.goto('/install/');
+	await expect(mac.getByRole('heading', { level: 1 })).toHaveText('Get your grades from AMIS');
+	await expect(mac.getByText('Add to Chrome')).toBeHidden();
+	await safari.close();
 });
 
 test('every Wrapped card is drawn on the picnic art, this sem comes first with its GWA, and the overall GWA shows only when asked', async ({ page }) => {

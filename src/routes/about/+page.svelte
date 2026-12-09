@@ -31,7 +31,7 @@
 		},
 		{
 			q: 'Can I use it on my phone?',
-			a: 'Yes. Install it from your browser menu (Add to Home Screen) and it works offline after the first visit. Firefox for Android can install the extension, and in Chrome or Safari the bookmark on the Get the extension page opens GradeSim with your AMIS grades.'
+			a: 'Yes. Install it from your browser menu (Add to Home Screen) and it works offline after the first visit. Firefox for Android can install the extension. In Chrome or Safari, a bookmark opens GradeSim with your AMIS grades, and GradeSim shows that path when you open it there. Safari on a Mac uses the same bookmark.'
 		}
 	];
 </script>
