@@ -13,7 +13,7 @@
 			<a href="https://github.com/uplbtools/gradesim" rel="noopener" target="_blank">GitHub</a>
 			<a href="https://github.com/uplbtools/gradesim/discussions/categories/q-a" rel="noopener" target="_blank">Ask a question</a>
 		</nav>
-		<p>A student project by <a href="https://uplb.tools" rel="noopener" target="_blank">UPLB Tools</a>. It isn't an official UPLB website.</p>
+		<p>A student project by <a href="https://uplb.tools" rel="noopener" target="_blank">UPLB Tools</a>. It isn't an official UPLB website. All GWA numbers, targets and graduation plans are unofficial estimates. Always confirm with the OUR or your adviser.</p>
 	</div>
 </footer>
 
