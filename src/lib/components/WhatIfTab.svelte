@@ -32,7 +32,7 @@
 		...(specRows.size ? [{ name: 'Courses for this specialization', slots: [...specRows.keys()], courses: [...specRows.keys()] }] : [])
 	]);
 	const passedCodes = $derived(new Set(rows.filter((r) => r.result === 'passed').map((r) => r.code)));
-	const g = $derived(app.gwa);
+	const g = $derived(app.honorsGwa);
 
 	// Start on the best honor still in reach, or cum laude.
 	let picked = $state<string | null>(null);
@@ -103,7 +103,7 @@
 
 	<section class="card" aria-labelledby="target-title">
 		<h2 id="target-title" class="h">What GWA are you aiming for?</h2>
-		{#if g.gwa > 0}<p class="muted small now">Your GWA is {g.gwa.toFixed(4)} now.</p>{/if}
+		{#if g.gwa > 0}<p class="muted small now">Your GWA{app.surplus.length ? ' for Latin honors' : ''} is {g.gwa.toFixed(4)} now.</p>{/if}
 		<div class="targets" role="radiogroup" aria-labelledby="target-title">
 			{#each HONORS as h (h.key)}
 				<label class="target" class:on={choice === String(h.max)}>

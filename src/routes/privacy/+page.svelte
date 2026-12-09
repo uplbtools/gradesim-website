@@ -54,7 +54,8 @@
 		<p>
 			The extension reads the grades AMIS already shows you when you open it while logged in, and keeps them in the
 			extension’s storage on your device. It doesn't send your AMIS credentials, grades or GWA anywhere. It only runs on AMIS
-			pages and, so that it can hand your grades to this web app when you ask, on gradesim.uplb.tools.
+			pages, on gradesim.uplb.tools so that it can hand your grades to this web app when you ask, and on room-tba.uplb.tools
+			to show professor names in its planner.
 		</p>
 		<p>
 			When you choose Import from the extension, or open this page from the extension, it passes your grades directly to this page inside your
@@ -65,6 +66,10 @@
 			The extension also reads which classes AMIS lists you as enlisted in, and keeps each one's course code, section and
 			type. See my classes in Room TBA opens Room TBA's planner in a new tab with those and your program code in the link.
 			It carries no grades.
+		</p>
+		<p>
+			On Room TBA, Refresh professors from AMIS reads the instructor names AMIS shows you. The extension keeps them on your
+			device for an hour and shows them in the planner. They aren't sent anywhere.
 		</p>
 
 		<h2>Anonymous page counts</h2>
