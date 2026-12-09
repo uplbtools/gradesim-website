@@ -112,6 +112,8 @@ class AppState {
 	hasData = $derived(this.courses.length > 0);
 	specialization = $derived(resolveSpecialization(this.program, this.s.selectedSpecializations[this.program.code]));
 	fixes = $derived(this.s.checklistFixes[this.program.code] ?? []);
+	// Saves from before programPicked count as picked when they hold another program.
+	needsProgram = $derived(!this.s.programPicked && this.s.selectedProgram === DEFAULT_PROGRAM && this.shared == null);
 
 	load() {
 		this.s = read();

@@ -31,11 +31,11 @@
 			<span class="by">by UPLB Tools</span>
 		</a>
 
-		{#if onApp && app.ready && (app.hasData || app.blank)}
+		{#if onApp && app.ready && (app.hasData || app.blank) && !app.needsProgram}
 			<label class="program">
 				<span class="program-label" aria-hidden="true">Program</span>
 				<span class="visually-hidden">Your degree program</span>
-				<select class="select" value={app.s.selectedProgram} onchange={(e) => app.selectProgram(e.currentTarget.value)}>
+				<select id="header-program" class="select" value={app.s.selectedProgram} onchange={(e) => app.selectProgram(e.currentTarget.value)}>
 					{#each groups as g (g.college)}
 						<optgroup label={g.name}>
 							{#each g.programs as p (p.code)}
