@@ -471,6 +471,9 @@ test('a plan link opens the same plan for someone else, with no grades and nothi
 	const grad = await page.getByTestId('grad-term').locator('span').first().textContent();
 	await page.getByText('Plan settings').click();
 	const link = await copied(page, 'Copy a link to this plan');
+	// The result notice gives its slot back on the next tap.
+	await page.getByTestId('grad-term').click();
+	await expect(page.getByText('The link is copied.')).toHaveCount(0);
 
 	const other = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 	await other.goto(link);

@@ -409,7 +409,7 @@
 
 </script>
 
-<svelte:window onclick={onWindowClick} onkeydown={onKey} />
+<svelte:window onclick={onWindowClick} onkeydown={onKey} onpointerdown={() => (notice = null)} />
 
 {#snippet detail(code: string)}
 	{#if view && model}
@@ -683,13 +683,10 @@
 	<div class="planner" class:embedded>
 		{#if notice}
 			<Notice tone={notice.bad ? 'bad' : 'ok'} live>{notice.text}</Notice>
-		{/if}
-		{#if !quality.confident}
-			<Notice tone="warn"><strong>Treat this plan as a rough guide.</strong> {quality.reasons.join(' ')}</Notice>
-		{/if}
-
-		{#if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
+		{:else if !app.s.programPicked && app.s.selectedProgram === DEFAULT_PROGRAM && app.shared == null}
 			<p class="pl-program-hint">Showing BS Computer Science by default. Pick your program at the top.</p>
+		{:else if !quality.confident}
+			<Notice tone="warn"><strong>Treat this plan as a rough guide.</strong> {quality.reasons.join(' ')}</Notice>
 		{/if}
 
 		<div class="pl-top">
