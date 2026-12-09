@@ -33,7 +33,7 @@
 		<h2>Your data</h2>
 		<p>
 			Your grades are saved in your browser and you're responsible for them. Clearing your browser data or using Clear my data
-			removes them, and we can't recover them for you. Export a backup if you want a copy.
+			removes them, and we can't recover them for you. Copy a link to your grades if you want a copy.
 		</p>
 		<p>A checklist fix that you send to UPLB Tools becomes a public issue on GitHub, so don't put personal details in its note.</p>
 
