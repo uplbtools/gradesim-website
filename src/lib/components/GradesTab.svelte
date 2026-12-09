@@ -109,7 +109,6 @@
 		<section class="card" aria-labelledby="add-title">
 			<h2 id="add-title" class="h">Add a course</h2>
 			<GradeEditor />
-			<p class="muted small">To change, remove or leave out a course, use the controls on its row below.</p>
 		</section>
 	{/if}
 
