@@ -103,7 +103,7 @@
 		{@const group = groupGWA(g.courses, app.excluded)}
 		{@const gwa = group.gwa}
 		{@const scholar = g.courses.some((c) => holds.has(c.termKey)) ? null : scholarFor(group)}
-		<details class="group" open={editing || i === 0} aria-label={g.label} role="region">
+		<details class="group" open={editing || i === 0}>
 			<summary>
 				<Icon name="chevron" size={16} />
 				<h2>{g.label}</h2>

@@ -151,7 +151,7 @@ test('JSON import from the extension backup', async ({ page }) => {
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
 	// 1.9773 is on no Latin honor track, and Honor Roll is not one.
 	await expect(page.getByText(/Honor Roll|cum laude range/i)).toHaveCount(0);
-	await expect(page.getByRole('region', { name: '1st sem AY 2023-24' })).toContainText('MATH 27');
+	await expect(page.locator('details.group').filter({ has: page.getByRole('heading', { name: '1st sem AY 2023-24' }) })).toContainText('MATH 27');
 	await page.getByRole('tab', { name: 'Target' }).click();
 	await expect(page.getByText('Imported 15 courses')).toHaveCount(0);
 });
