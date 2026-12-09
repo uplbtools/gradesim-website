@@ -32,18 +32,15 @@
 	const byCode = new Map(all.map((o) => [o.code, o]));
 	const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
 
-	// Fill title and units when the typed code matches a known course.
-	function onCode() {
-		const hit = byCode.get(norm(code));
-		if (hit) {
-			title = hit.title;
-			units = hit.units;
-		}
-	}
+	const known = $derived(byCode.get(norm(code)));
 
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
 		const c = norm(code);
+		if (!c) {
+			codeInput?.focus();
+			return;
+		}
 		if (!/^[A-Z]{2,8} ?\d{1,3}(\.\d{1,2})?[A-Z]?$/.test(c) && !byCode.has(c)) {
 			error = 'Enter a course code like CMSC 12 or MATH 27.';
 			return;
@@ -53,8 +50,9 @@
 			return;
 		}
 		error = '';
+		const course = known ? { code: c, title: known.title, units: known.units, grade } : { code: c, title, units, grade };
 		const id = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-		app.editGrades(addCourse(app.s.gradesData, ay, sem, { code: c, title, units, grade }, id));
+		app.editGrades(addCourse(app.s.gradesData, ay, sem, course, id));
 		if (!app.s.source) app.s.source = 'manual';
 		added = `Saved ${c}${grade ? ` with ${grade}` : ''}.`;
 		code = '';
@@ -91,7 +89,6 @@
 				bind:this={codeInput}
 				class="input"
 				bind:value={code}
-				oninput={onCode}
 				list="course-codes"
 				autocomplete="off"
 				autocapitalize="characters"
@@ -100,14 +97,18 @@
 				required
 			/>
 		</div>
-		<div class="field title">
-			<label for="ge-title">Title</label>
-			<input id="ge-title" class="input" bind:value={title} placeholder="Filled in for known courses" />
-		</div>
-		<div class="field units">
-			<label for="ge-units">Units</label>
-			<input id="ge-units" class="input" type="number" min="0" max="12" step="1" bind:value={units} />
-		</div>
+		{#if known}
+			<p class="found">{known.title}, {known.units} {known.units === 1 ? 'unit' : 'units'}</p>
+		{:else if code.trim()}
+			<div class="field title">
+				<label for="ge-title">Title</label>
+				<input id="ge-title" class="input" bind:value={title} />
+			</div>
+			<div class="field units">
+				<label for="ge-units">Units</label>
+				<input id="ge-units" class="input" type="number" min="0" max="12" step="1" bind:value={units} />
+			</div>
+		{/if}
 		<div class="field grade">
 			<label for="ge-grade">Grade</label>
 			<select id="ge-grade" class="select" bind:value={grade}>
@@ -143,8 +144,14 @@
 
 	.code,
 	.title,
+	.found,
 	.add {
 		grid-column: 1 / -1;
+	}
+
+	.found {
+		align-self: center;
+		color: var(--muted);
 	}
 
 	.status {
@@ -172,7 +179,13 @@
 			flex: 0 0 160px;
 		}
 
-		.title {
+		.found {
+			align-self: end;
+			padding-block: 11px;
+		}
+
+		.title,
+		.found {
 			flex: 1 1 280px;
 		}
 

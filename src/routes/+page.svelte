@@ -8,6 +8,7 @@
 	import { absLabel, applyTakeCourses } from '#lib/planner.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Welcome from '#lib/components/Welcome.svelte';
 	import GradesTab from '#lib/components/GradesTab.svelte';
 	import WhatIfTab from '#lib/components/WhatIfTab.svelte';
@@ -99,10 +100,11 @@
 		const program = url.searchParams.get('program');
 		const fromPopup = url.searchParams.get('from') === 'extension';
 		const failed = url.searchParams.get('whatif');
-		if (failed) app.whatif = { code: failed, mode: 'fail' };
+		const failedCode = failed?.toUpperCase().replace(/\s+/g, ' ').trim();
+		if (failedCode && UPLB_PROGRAMS[app.s.selectedProgram]?.majorCourses.some((c) => c.code === failedCode)) app.whatif = { code: failedCode, mode: 'fail' };
 		const take = url.searchParams.get('take');
 		const term = Number(url.searchParams.get('term'));
-		if (take && Number.isInteger(term) && term > 0) {
+		if (take && Number.isInteger(term) && term >= 1000 && term <= 9999) {
 			const { codes, abs, customCourseStatus, plannerPins } = applyTakeCourses(
 				take.split(','),
 				term,
@@ -227,7 +229,7 @@
 		const n = app.courses.length;
 		return app.needsProgram
 			? { text: `Imported ${n} courses from ${from}.`, tone: 'ok' as const }
-			: { text: `Imported ${n} courses as ${app.program.name}.`, tone: 'ok' as const, change: true };
+			: { text: `Imported ${n} courses as`, tone: 'ok' as const, change: true };
 	}
 
 	const fromFile = async (file: File) => fromText(await file.text(), file.name);
@@ -277,11 +279,11 @@
 	>
 		<Notice tone={message.tone} live>
 			{message.text}
+			{#if message.change}
+				<button class="textbtn change" type="button" aria-label="Change program, now {app.program.name}" onclick={() => document.getElementById('header-program')?.focus()}>{app.program.code}<Icon name="pencil" size={14} /></button>
+			{/if}
 			{#snippet action()}
-				{#if message?.change}
-					<button class="textbtn" type="button" onclick={() => document.getElementById('header-program')?.focus()}>Change program</button>
-				{/if}
-				<button class="textbtn dismiss" type="button" onclick={() => (message = null)}>Dismiss</button>
+				<button class="textbtn close" type="button" aria-label="Dismiss" onclick={() => (message = null)}><Icon name="x" /></button>
 			{/snippet}
 		</Notice>
 	</div>
@@ -331,7 +333,7 @@
 							<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>
 								{app.s.source === 'extension' ? 'Replace with newer AMIS grades' : 'Replace with AMIS grades'}
 							</button>
-							<button class="textbtn dismiss" type="button" onclick={() => (syncBannerDismissed = true)}>Dismiss</button>
+							<button class="textbtn close" type="button" aria-label="Dismiss" onclick={() => (syncBannerDismissed = true)}><Icon name="x" /></button>
 						</div>
 					{/snippet}
 				</Notice>
@@ -387,8 +389,12 @@
 		align-items: center;
 	}
 
-	.dismiss {
-		margin-left: auto;
+	.change {
+		display: inline-flex;
+		min-height: 0;
+		padding: 0 2px;
+		vertical-align: baseline;
+		white-space: nowrap;
 	}
 
 	.sync-banner {
