@@ -205,6 +205,14 @@ textarea {
 	text-underline-offset: 3px;
 }
 
+.textbtn.close {
+	min-width: 40px;
+	margin-left: auto;
+	padding: 0;
+	justify-content: center;
+	color: var(--muted);
+}
+
 /* Surfaces */
 .card {
 	background: var(--bg-elevated);
