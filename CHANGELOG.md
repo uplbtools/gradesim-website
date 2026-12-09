@@ -1,3 +1,28 @@
+# [0.46.0](https://github.com/uplbtools/gradesim-website/compare/v0.45.0...v0.46.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **about:** questions get a chevron and the answers line up under them ([#515](https://github.com/uplbtools/gradesim-website/issues/515)) ([ba021ce](https://github.com/uplbtools/gradesim-website/commit/ba021ceacdf8782d99eab9d12a0a789f3649f6f2))
+* **curriculum:** drop the known prerequisites warning ([#529](https://github.com/uplbtools/gradesim-website/issues/529)) ([f2fac68](https://github.com/uplbtools/gradesim-website/commit/f2fac6839ae48c83f44d062e308432605764c6ed))
+* **forms:** an error clears as soon as you edit the form ([#496](https://github.com/uplbtools/gradesim-website/issues/496)) ([fd48edd](https://github.com/uplbtools/gradesim-website/commit/fd48edd6d2b020c7cb36ab542771752e97b22e02))
+* **grades:** an empty Units box is refused instead of saving null units ([#521](https://github.com/uplbtools/gradesim-website/issues/521)) ([fd7c9ee](https://github.com/uplbtools/gradesim-website/commit/fd7c9ee09008c3bade19846c46d185083032a70a))
+* **grades:** term groups drop the invalid region role on details ([#511](https://github.com/uplbtools/gradesim-website/issues/511)) ([f425fd7](https://github.com/uplbtools/gradesim-website/commit/f425fd7dbc84639bc1bc82f1cfd66e367096af5b))
+* **header:** the logo link takes its name from its text ([#505](https://github.com/uplbtools/gradesim-website/issues/505)) ([47e3ce1](https://github.com/uplbtools/gradesim-website/commit/47e3ce1005da8178eb07e7fd19d243d7fe3d5bd4))
+* **honors:** every honors line uses the GWA for Latin honors ([#527](https://github.com/uplbtools/gradesim-website/issues/527)) ([2c805b9](https://github.com/uplbtools/gradesim-website/commit/2c805b9e84a9286d15ca22f95d1d60a6d2f58a5b))
+* **install:** Copy the bookmark button uses the secondary button style ([#504](https://github.com/uplbtools/gradesim-website/issues/504)) ([e37e4ef](https://github.com/uplbtools/gradesim-website/commit/e37e4ef6b188e75f7ac6c57d6e671e40363d9978))
+* **links:** a made-up what-if course or an absurd term in a link is ignored ([#517](https://github.com/uplbtools/gradesim-website/issues/517)) ([c6c29f5](https://github.com/uplbtools/gradesim-website/commit/c6c29f5037081a1afd4476b71258b2863ba53fa6))
+* **notice:** one line, the program code as its change link and an X to dismiss ([#513](https://github.com/uplbtools/gradesim-website/issues/513)) ([da69398](https://github.com/uplbtools/gradesim-website/commit/da6939844c9d5daddb701f5a28350cb94cdbf18c))
+* **planner:** bold the counts in the sems left line ([#525](https://github.com/uplbtools/gradesim-website/issues/525)) ([c760dca](https://github.com/uplbtools/gradesim-website/commit/c760dca0b0bf57d0ea4fd1e8bbfe13a7cd9c82a8))
+* **planner:** one guide line instead of a warning box and a disclaimer ([#523](https://github.com/uplbtools/gradesim-website/issues/523)) ([09a332e](https://github.com/uplbtools/gradesim-website/commit/09a332e01746dd5f308e97ed2d8258cb80cb49b7))
+* **wrapped:** the photo input uses the same button as the popup ([#519](https://github.com/uplbtools/gradesim-website/issues/519)) ([b4f27f5](https://github.com/uplbtools/gradesim-website/commit/b4f27f544d34615a7d95fb869eda7fd2fdfc796f))
+
+
+### Features
+
+* **about:** the feature tour moves to About ([#500](https://github.com/uplbtools/gradesim-website/issues/500)) ([eb68b10](https://github.com/uplbtools/gradesim-website/commit/eb68b10601bace15bdb59ed3834c2e4160a7d0d0))
+* **grades:** add a course with just its code and grade ([#498](https://github.com/uplbtools/gradesim-website/issues/498)) ([9b21d06](https://github.com/uplbtools/gradesim-website/commit/9b21d06b7a5e4af9505fedaa7bfee1156911f9b7))
+
 # [0.45.0](https://github.com/uplbtools/gradesim-website/compare/v0.44.0...v0.45.0) (2026-12-09)
 
 
