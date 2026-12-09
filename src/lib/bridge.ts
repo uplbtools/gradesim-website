@@ -126,6 +126,8 @@ export function getExtensionGrades(timeout = 3000): Promise<unknown> {
 
 /** Save planner choices back to extension storage so the popup and web app stay aligned. */
 export async function saveExtensionPlan(payload: ExtensionPlanPatch, timeout = 2000): Promise<boolean> {
-	const reply = (await ask('GRADESIM_SAVE_PLAN', timeout, timeout, payload)) as { ok?: boolean } | null;
+	// postMessage can't clone Svelte state proxies.
+	const plain = JSON.parse(JSON.stringify(payload));
+	const reply = (await ask('GRADESIM_SAVE_PLAN', timeout, timeout, plain)) as { ok?: boolean } | null;
 	return !!reply?.ok;
 }

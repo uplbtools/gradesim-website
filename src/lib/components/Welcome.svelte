@@ -106,9 +106,10 @@
 				<select
 					id="manual-program"
 					class="select"
-					value={app.s.selectedProgram}
+					value={app.needsProgram ? '' : app.s.selectedProgram}
 					onchange={(e) => app.selectProgram(e.currentTarget.value)}
 				>
+					<option value="" disabled hidden>Pick your program</option>
 					{#each groups as g (g.college)}
 						<optgroup label={g.name}>
 							{#each g.programs as p (p.code)}

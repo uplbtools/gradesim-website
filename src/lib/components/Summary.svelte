@@ -9,7 +9,7 @@
 	const g = $derived(app.gwa);
 	// Extra electives stay in the GWA but not in the one for Latin honors.
 	const surplus = $derived.by(() => {
-		const model = app.program.available ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null;
+		const model = app.program.available && !app.needsProgram ? modelFor(app.program.code, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes) : null;
 		const passed = amisCourses(app.grades).filter((r) => r.result === 'passed');
 		return model ? surplusElectives(model.courses, passed, app.s.substitutions) : [];
 	});
@@ -21,7 +21,7 @@
 			app.excluded
 		);
 	});
-	const honor = $derived(honorFor(honors.gwa, honors.totalUnits));
+	const honor = $derived(app.needsProgram ? null : honorFor(honors.gwa, honors.totalUnits));
 	const light = $derived(honor ? lightSems(app.courses) : []);
 	const standing = $derived(standingFor(app.courses));
 	const STANDING = {

@@ -100,6 +100,21 @@ test('curricula opens a checklist with a link to plan it', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Plan BS Computer Science in GradeSim' })).toHaveAttribute('href', '/?program=BSCS#planner');
 });
 
+test('with no program picked, the GWA shows and one prompt asks for the program', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByLabel('Course code').fill('CMSC 12');
+	await page.getByLabel('Grade', { exact: true }).selectOption('1.00');
+	await page.getByRole('button', { name: 'Add course' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('1.0000');
+	await expect(page.getByText(/laude range/)).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByLabel('Pick your degree program').selectOption('BSCS');
+	await expect(page.getByLabel('Pick your degree program')).toHaveCount(0);
+	await expect(page.getByLabel('Your degree program')).toHaveValue('BSCS');
+	await expect(page.getByRole('heading', { name: /^Graduate / })).toBeVisible();
+});
+
 test('manual entry: add courses by hand and the GWA shows', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
@@ -320,7 +335,17 @@ test('imports from the extension through the window bridge automatically on load
 	}, backup.toString());
 	await open(page);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
-	await expect(page.getByRole('status').first()).toContainText('from the extension');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
+	// A program picked here goes back to the extension.
+	await page.evaluate(() => {
+		window.addEventListener('message', (e) => {
+			if (e.data?.type === 'GRADESIM_SAVE_PLAN') (window as unknown as { saved: unknown }).saved = e.data.payload;
+		});
+	});
+	await page.getByRole('button', { name: 'Change program' }).click();
+	await expect(page.getByLabel('Your degree program')).toBeFocused();
+	await page.getByLabel('Your degree program').selectOption('BSSTAT');
+	await expect.poll(() => page.evaluate(() => (window as unknown as { saved?: { selectedProgram: string } }).saved?.selectedProgram)).toBe('BSSTAT');
 });
 
 test('shows an extension sync banner when grades were entered manually first', async ({ page }) => {
@@ -356,7 +381,7 @@ test('a visit from the extension popup imports the grades and opens the planner'
 		});
 	}, backup.toString());
 	await open(page, '/?from=extension&whatif=MATH%2027#planner');
-	await expect(page.getByRole('status').first()).toContainText('from the extension');
+	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses as BS Computer Science');
 	await expect(page.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByText('MATH 27 is failed on your record')).toBeVisible();
 	expect(new URL(page.url()).search).toBe('');
