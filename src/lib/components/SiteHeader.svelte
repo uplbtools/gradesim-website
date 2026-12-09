@@ -33,8 +33,9 @@
 
 		{#if onApp && app.ready && (app.hasData || app.blank)}
 			<label class="program">
+				<span class="program-label" aria-hidden="true">Program</span>
 				<span class="visually-hidden">Your degree program</span>
-				<select class="select" bind:value={app.s.selectedProgram}>
+				<select class="select" value={app.s.selectedProgram} onchange={(e) => app.selectProgram(e.currentTarget.value)}>
 					{#each groups as g (g.college)}
 						<optgroup label={g.name}>
 							{#each g.programs as p (p.code)}
@@ -116,10 +117,22 @@
 	.program {
 		order: 3;
 		flex: 1 1 100%;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.program-label {
+		flex: none;
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--muted);
 	}
 
 	.program .select {
 		font-weight: 600;
+		flex: 1 1 auto;
+		min-width: 0;
 	}
 
 	.tools {
@@ -203,7 +216,7 @@
 
 		.program {
 			order: 0;
-			flex: 0 1 340px;
+			flex: 0 1 390px;
 			min-width: 0;
 		}
 	}

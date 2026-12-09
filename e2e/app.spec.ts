@@ -41,6 +41,51 @@ test('first visit leads with the extension and offers two other ways in', async 
 	await expect(page.getByRole('button', { name: 'Enter grades by hand' })).toBeVisible();
 });
 
+test('manual entry picks a program up front and the planner lets students switch programs in place', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByLabel('Degree program').selectOption('BSCHEM');
+	await page.getByLabel('Course code').fill('CHEM 18');
+	await page.getByLabel('Grade', { exact: true }).selectOption('1.75');
+	await page.getByRole('button', { name: 'Add course' }).click();
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	const switcher = page.getByRole('combobox', { name: 'Switch degree program' });
+	await expect(switcher).toHaveValue('BSCHEM');
+	await expect(page.getByText('Showing BS Computer Science by default.')).toHaveCount(0);
+	await switcher.selectOption('BSBIO');
+	await expect(page.getByRole('combobox', { name: 'Your degree program' })).toHaveValue('BSBIO');
+});
+
+test('progress in one tab syncs live to another open tab', async ({ page, context }) => {
+	await importFixture(page);
+	const second = await context.newPage();
+	await open(second, '/#planner');
+	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCS');
+
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByRole('combobox', { name: 'Switch degree program' }).selectOption('BSCHEM');
+	await expect(second.getByRole('combobox', { name: 'Switch degree program' })).toHaveValue('BSCHEM');
+	await second.close();
+});
+
+test('planner surfaces alt courses like SOC 135, GE electives like HUM 3, and AMIS catalog autofill', async ({ page }) => {
+	await open(page, '/?program=BASOCIO#planner');
+	const sheet = page.getByTestId('planner-sheet');
+	await sheet.locator('.pl-row[data-primary][data-code="SOC 130"]').click();
+	await expect(page.getByRole('complementary', { name: 'Details for SOC 130' })).toContainText('SOC 135');
+	await expect(page.getByRole('complementary', { name: 'Details for SOC 130' })).toContainText('Attitudes and Persuasion');
+
+	const geRow = sheet.locator('.pl-row[data-primary][data-code^="GE "]').first();
+	const geCode = await geRow.getAttribute('data-code');
+	await geRow.click();
+	await expect(page.getByRole('complementary', { name: `Details for ${geCode}` })).toContainText('HUM 3');
+	await expect(page.getByRole('complementary', { name: `Details for ${geCode}` })).toContainText('Reading Film, TV, and the Internet');
+
+	await page.getByRole('button', { name: 'Add a course the checklist is missing' }).click();
+	await page.getByLabel('Course code', { exact: true }).fill('SOC 135');
+	await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Attitudes and Persuasion');
+});
+
 test('unknown URLs get the branded 404', async ({ page }) => {
 	const res = await page.goto('/does-not-exist/');
 	expect(res?.status()).toBe(404);
@@ -256,7 +301,7 @@ test('@phone mobile layout stacks the planner terms', async ({ page }) => {
 	await expect(sheet.getByRole('complementary', { name: 'Details for MATH 27' })).toBeVisible();
 });
 
-test('imports from the extension through the window bridge', async ({ page }) => {
+test('imports from the extension through the window bridge automatically on load', async ({ page }) => {
 	// Stand-in for the Firefox content script: answers the page's requests.
 	await page.addInitScript((payload) => {
 		window.addEventListener('message', (e) => {
@@ -267,9 +312,31 @@ test('imports from the extension through the window bridge', async ({ page }) =>
 		});
 	}, backup.toString());
 	await open(page);
-	await page.getByRole('button', { name: 'Import from the extension' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 	await expect(page.getByRole('status').first()).toContainText('from the extension');
+});
+
+test('shows an extension sync banner when grades were entered manually first', async ({ page }) => {
+	await page.addInitScript((payload) => {
+		window.addEventListener('message', (e) => {
+			const type = e.data?.type;
+			if (e.source !== window || (type !== 'GRADESIM_PING' && type !== 'GRADESIM_GET_GRADES')) return;
+			if (localStorage.getItem('mockExtReady') !== '1') return;
+			const reply = type === 'GRADESIM_PING' ? { hasGrades: true, fetchedAt: 1 } : JSON.parse(payload);
+			window.postMessage({ type: 'GRADESIM_REPLY', request: type, payload: reply }, location.origin);
+		});
+	}, backup.toString());
+	await open(page);
+	await page.getByRole('button', { name: 'Enter grades by hand' }).click();
+	await page.getByLabel('Course code').fill('CMSC 12');
+	await page.getByLabel('Grade', { exact: true }).selectOption('1.50');
+	await page.getByRole('button', { name: 'Add course' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('1.5000');
+	await page.evaluate(() => localStorage.setItem('mockExtReady', '1'));
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Import from the extension' })).toBeVisible();
+	await page.getByRole('button', { name: 'Import from the extension' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 });
 
 test('a visit from the extension popup imports the grades and opens the planner', async ({ page }) => {
@@ -302,7 +369,6 @@ test('newer grades from the extension load on the next visit', async ({ page }) 
 		});
 	}, backup.toString());
 	await open(page);
-	await page.getByRole('button', { name: 'Import from the extension' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 	await page.reload();
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
@@ -474,3 +540,64 @@ test('@map a wide screen shows the plan as a map with arrows, and remembers the 
 	await page.getByRole('tab', { name: 'Planner' }).click();
 	await expect(page.getByTestId('planner-sheet')).toBeVisible();
 });
+
+for (const device of ['', ' @phone']) {
+	test(`Wrapped adds a local photo to every card and its export${device}`, async ({ page }) => {
+		await importFixture(page);
+		await page.getByRole('tab', { name: 'Wrapped', exact: true }).click();
+		const image = page.locator('.wrapped img.frame');
+		await expect(image).toBeVisible();
+		const photo = await page.evaluate(() => {
+			const canvas = document.createElement('canvas');
+			canvas.width = 300;
+			canvas.height = 100;
+			const ctx = canvas.getContext('2d')!;
+			['blue', 'red', 'green'].forEach((color, i) => { ctx.fillStyle = color; ctx.fillRect(i * 100, 0, 100, 100); });
+			return canvas.toDataURL().split(',')[1];
+		});
+		await page.getByLabel('Your photo', { exact: true }).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+		await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+		const pixel = async (x: number, y: number) => image.evaluate(async (el, point) => {
+			const img = el as HTMLImageElement;
+			try { await img.decode(); } catch { return []; }
+			const canvas = document.createElement('canvas');
+			canvas.width = img.naturalWidth;
+			canvas.height = img.naturalHeight;
+			const ctx = canvas.getContext('2d')!;
+			ctx.drawImage(img, 0, 0);
+			return Array.from(ctx.getImageData(point[0], point[1], 1, 1).data);
+		}, [x, y]);
+		await expect.poll(() => pixel(294, 754)).toEqual([255, 0, 0, 255]);
+		await page.getByLabel('Your photo', { exact: true }).setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+		await expect(page.getByRole('alert')).toHaveText("This image couldn't be opened. Try a JPG or PNG.");
+		await expect.poll(() => pixel(294, 754)).toEqual([255, 0, 0, 255]);
+		const download = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Save this card' }).click();
+		const saved = await download;
+		expect(saved.suggestedFilename()).toBe('elbi-gradesim-wrapped-1.png');
+		const path = await saved.path();
+		const exported = fs.readFileSync(path!).toString('base64');
+		expect(await page.evaluate(async (data) => {
+			const img = new Image();
+			img.src = `data:image/png;base64,${data}`;
+			await img.decode();
+			const canvas = document.createElement('canvas');
+			canvas.width = img.width;
+			canvas.height = img.height;
+			const ctx = canvas.getContext('2d')!;
+			ctx.drawImage(img, 0, 0);
+			return Array.from(ctx.getImageData(294, 754, 1, 1).data);
+		}, exported)).toEqual([255, 0, 0, 255]);
+		for (const [x, y] of [[292, 775], [728, 498], [728, 498], [760, 445], [845, 425]]) {
+			await page.getByRole('button', { name: 'Next', exact: true }).click();
+			await expect.poll(() => pixel(x, y)).toEqual([255, 0, 0, 255]);
+		}
+		await page.getByLabel('Show my photo spot').uncheck();
+		await expect.poll(() => pixel(845, 425)).not.toEqual([255, 0, 0, 255]);
+		await page.getByLabel('Show my photo spot').check();
+		await expect.poll(() => pixel(845, 425)).toEqual([255, 0, 0, 255]);
+		await page.getByRole('button', { name: 'Remove photo' }).click();
+		await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(0);
+		await expect.poll(() => pixel(845, 425)).not.toEqual([255, 0, 0, 255]);
+	});
+}

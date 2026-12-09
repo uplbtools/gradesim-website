@@ -236,8 +236,9 @@ export interface IdCard {
 	show?: GwaShow;
 	/** When the grades were read from AMIS, unedited. Empty when they weren't. */
 	amis?: string;
-	/** Leave a spot for a photo the student adds in Instagram or Facebook. */
+	/** Show the optional polaroid. */
 	photo?: boolean;
+	photoImage?: HTMLImageElement;
 }
 
 export type GwaShow = 'none' | 'xx' | 'bx' | 'xc' | 'bc' | 'full';
@@ -439,12 +440,27 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 			}
 			ctx.fill();
 		});
-	const photo = new Image();
-	if (id.photo && p.frame !== 'id' && p.frame !== 'sem') {
+	const photo = id.photoImage ?? new Image();
+	if (!id.photoImage && id.photo && p.frame !== 'id' && p.frame !== 'sem') {
 		photo.src = '/frames/photo.jpg';
 		await photo.decode();
 	}
-	// A polaroid with Reann's picture placeholder, for a photo added in Instagram.
+	const drawPhoto = (w: number, h: number) => {
+		const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+		const sw = w / scale;
+		const sh = h / scale;
+		ctx.drawImage(photo, (photo.naturalWidth - sw) / 2, (photo.naturalHeight - sh) / 2, sw, sh, -w / 2, -h / 2, w, h);
+	};
+	if (id.photoImage && p.frame === 'id') at(292, 775, -0.184, () => drawPhoto(296, 318));
+	if (id.photoImage && p.frame === 'sem') {
+		ctx.save();
+		ctx.beginPath();
+		[[164, 633], [181, 631], [204, 620], [235, 615], [267, 610], [287, 605], [311, 607], [336, 600], [342, 616], [405, 799], [403, 819], [415, 846], [414, 864], [423, 881], [243, 910], [232, 888], [217, 851], [214, 832], [185, 747], [179, 685]].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+		ctx.closePath();
+		ctx.clip();
+		at(294, 754, -0.29, () => drawPhoto(204, 314));
+		ctx.restore();
+	}
 	const polaroid = (x: number, y: number, w: number, turn: number) =>
 		at(x, y, turn, () => {
 			const h = w * 1.07;
@@ -453,7 +469,7 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 			ctx.fillStyle = '#ffffff';
 			ctx.fillRect(-w / 2 - 16, -h / 2 - 16, w + 32, h + 70);
 			ctx.restore();
-			ctx.drawImage(photo, -w / 2, -h / 2, w, h);
+			drawPhoto(w, h);
 		});
 	const url = 'gradesim.uplb.tools';
 	const g = shownGwa(p.value, id.show);

@@ -1,21 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { app } from '#lib/app.svelte.ts';
+	import { programsByCollege } from '#lib/curriculum.ts';
 	import Icon from './Icon.svelte';
 	import FileButton from './FileButton.svelte';
 	import GradeEditor from './GradeEditor.svelte';
 	import Notice from './Notice.svelte';
 	import ThemedShot from './ThemedShot.svelte';
 
+	const groups = programsByCollege();
+
 	let {
 		extension,
 		manual,
 		onExtension,
+		onRetryExtension,
 		onFile,
 		onManual
 	}: {
 		extension: 'checking' | 'found' | 'empty' | 'missing';
 		manual: boolean;
 		onExtension: () => void;
+		onRetryExtension: () => void;
 		onFile: (f: File) => void;
 		onManual: () => void;
 	} = $props();
@@ -35,24 +41,47 @@
 					<p class="hint">The extension on this browser already has your grades from AMIS.</p>
 				{:else if extension === 'empty'}
 					<Notice>
-						The extension is installed but hasn't seen your grades yet. Log in to AMIS, open your grades, then reload this
-						page.
+						The extension is installed, but it hasn't read AMIS yet. Open AMIS and log in with your UP Mail, open your grades (or press Refresh in the extension), then check again.
 					</Notice>
+					<div class="empty-actions">
+						<a class="btn btn-primary" href="https://amis.uplb.edu.ph" target="_blank" rel="noopener">
+							Open AMIS <Icon name="external" size={16} />
+						</a>
+						<button class="btn btn-secondary" type="button" onclick={onRetryExtension}>Check again</button>
+					</div>
 				{:else}
-					<a class="btn btn-primary btn-lg laptop" href={resolve('install/')}>Get the extension</a>
-					<a class="btn btn-primary btn-lg phone" href="{resolve('install/')}#phone">Get my grades from AMIS</a>
-					<p class="hint phone">A phone can't install the extension, so a bookmark brings your grades over.</p>
+					<div class="start-actions">
+						<a class="btn btn-primary btn-lg laptop" href={resolve('install/')}>Get the extension</a>
+						<a class="btn btn-primary btn-lg phone" href="{resolve('install/')}#phone">Get my grades from AMIS</a>
+						<button class="btn btn-secondary btn-lg" type="button" onclick={onManual} aria-expanded={manual}>
+							<Icon name="pencil" />Enter grades by hand
+						</button>
+					</div>
+					<ol class="quick-steps laptop">
+						<li>Add the extension on Chrome, Firefox or Edge.</li>
+						<li>Log in to AMIS so it reads your grades automatically.</li>
+						<li>Come back to this tab. Your grades load on their own.</li>
+					</ol>
+					<p class="hint laptop">
+						Already see your grades in the extension? Open gradesim.uplb.tools in the same browser and profile where you added it (not inside the Facebook or Instagram app), or click Web app in the extension popup.
+					</p>
+					<p class="hint phone">On a phone, use the AMIS bookmarklet or enter your grades by hand.</p>
 				{/if}
 			</div>
 
 			<div class="other">
-				<div class="links">
-					<FileButton label="Load backup" {onFile} quiet />
-					<button class="textbtn" type="button" onclick={onManual} aria-expanded={manual}>
-						<Icon name="pencil" />Enter grades by hand
-					</button>
-				</div>
+				{#if extension === 'found' || extension === 'empty'}
+					<div class="links">
+						<button class="textbtn" type="button" onclick={onManual} aria-expanded={manual}>
+							<Icon name="pencil" />Enter grades by hand
+						</button>
+					</div>
+				{/if}
 				<p class="hint">No grades yet? <a href={resolve('curricula/')}>See your program's checklist</a>.</p>
+				<p class="hint returning">
+					Returning user with a saved file?
+					<FileButton label="Load backup" {onFile} quiet />
+				</p>
 			</div>
 
 			<p class="privacy"><Icon name="shield" />Your grades stay in this browser.</p>
@@ -71,7 +100,24 @@
 	{#if manual}
 		<section class="card manual" aria-labelledby="manual-title" {@attach (el) => el.scrollIntoView()}>
 			<h2 id="manual-title">Add your first course</h2>
-			<p class="muted">Pick the sem, then add each course. Your dashboard opens after the first one.</p>
+			<p class="muted">Pick your degree program and sem, then add each course. Your dashboard opens after the first one.</p>
+			<div class="field manual-program">
+				<label for="manual-program">Degree program</label>
+				<select
+					id="manual-program"
+					class="select"
+					value={app.s.selectedProgram}
+					onchange={(e) => app.selectProgram(e.currentTarget.value)}
+				>
+					{#each groups as g (g.college)}
+						<optgroup label={g.name}>
+							{#each g.programs as p (p.code)}
+								<option value={p.code} disabled={!p.available}>{p.available ? p.name : `${p.name}, coming soon`}</option>
+							{/each}
+						</optgroup>
+					{/each}
+				</select>
+			</div>
 			<GradeEditor />
 		</section>
 	{/if}
@@ -163,7 +209,33 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 8px;
+		gap: 12px;
+	}
+
+	.start-actions,
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		align-items: center;
+	}
+
+	.quick-steps {
+		margin: 2px 0 0;
+		padding-left: 1.25rem;
+		font-size: 0.9rem;
+		color: var(--muted);
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		max-width: 56ch;
+	}
+
+	@media (pointer: coarse) {
+		.quick-steps.laptop,
+		.hint.laptop {
+			display: none;
+		}
 	}
 
 	.waiting {
@@ -183,14 +255,32 @@
 	}
 
 	.other {
-		margin-top: 24px;
-		padding-top: 16px;
+		margin-top: 20px;
+		padding-top: 14px;
 		border-top: 1px solid var(--border);
 		max-width: 60ch;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
 	}
 
-	.other > p:first-child {
-		font-weight: 600;
+	.returning {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px;
+		font-size: 0.85rem;
+	}
+
+	.returning :global(.textbtn) {
+		min-height: 32px;
+		padding: 2px 4px;
+		font-size: 0.85rem;
+		font-weight: 500;
+		color: var(--muted);
+	}
+
+	.returning :global(.textbtn:hover) {
 		color: var(--ink);
 	}
 
@@ -198,7 +288,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 20px;
-		margin: 4px 0 4px -8px;
+		margin: 0 0 2px -8px;
+	}
+
+	.manual-program {
+		max-width: 450px;
+		margin-bottom: 14px;
 	}
 
 	@media (max-width: 479px) {

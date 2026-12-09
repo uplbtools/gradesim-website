@@ -15,6 +15,9 @@
 	let show = $state<GwaShow>('none');
 	let semShow = $state<GwaShow>('full');
 	let photo = $state(true);
+	let photoImage = $state<HTMLImageElement>();
+	let photoError = $state('');
+	let photoLoading = $state(false);
 	const shows: GwaShow[] = ['none', 'xx', 'bx', 'xc', 'bc', 'full'];
 	const amis = $derived.by(() => {
 		const s = app.s;
@@ -24,13 +27,40 @@
 	const ordinal = ['1st', '2nd', '3rd'];
 	const id = $derived.by(() => {
 		const years = new Set(app.courses.map((c) => c.ay)).size;
-		return { name: name.trim(), year: `${ordinal[years - 1] ?? `${years}th`} year`, course: app.program.code, show: p.frame === 'sem' ? semShow : show, amis, photo };
+		return { name: name.trim(), year: `${ordinal[years - 1] ?? `${years}th`} year`, course: app.program.code, show: p.frame === 'sem' ? semShow : show, amis, photo, photoImage };
 	});
 	const alt = $derived(
 		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), 'drawn on a picnic blanket']
 			.filter(Boolean)
 			.join(', ')
 	);
+
+	async function loadPhoto(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		photoError = '';
+		if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+			photoError = 'Choose an image under 10 MB.';
+			input.value = '';
+			return;
+		}
+		photoLoading = true;
+		const url = URL.createObjectURL(file);
+		try {
+			const image = new Image();
+			image.src = url;
+			await image.decode();
+			photoImage = image;
+			photo = true;
+		} catch {
+			photoError = "This image couldn't be opened. Try a JPG or PNG.";
+		} finally {
+			URL.revokeObjectURL(url);
+			input.value = '';
+			photoLoading = false;
+		}
+	}
 
 	async function card() {
 		const canvas = document.createElement('canvas');
@@ -110,7 +140,7 @@
 		<span class="count" aria-hidden="true">{i + 1} of {panels.length}</span>
 		<button class="btn btn-secondary" type="button" onclick={() => i++} disabled={i >= panels.length - 1}>Next<Icon name="right" /></button>
 	</div>
-	<button class="btn btn-primary save" type="button" onclick={save} disabled={busy}><Icon name="download" />{busy ? 'Making your image' : 'Save this card'}</button>
+	<button class="btn btn-primary save" type="button" onclick={save} disabled={busy || photoLoading}><Icon name="download" />{busy ? 'Making your image' : 'Save this card'}</button>
 
 	{#if p.frame}
 		<div class="opts">
@@ -126,14 +156,15 @@
 				<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
 				{@render gwaPick(show, (v) => (show = v))}
 			{/if}
-			{#if p.frame === 'id' || p.frame === 'sem'}
-				<p class="muted">Add your photo over the picture in Instagram or Facebook.</p>
-			{:else if p.frame}
-				<div>
-					<label class="check"><input type="checkbox" bind:checked={photo} />Leave a spot for my photo</label>
-					{#if photo}<p class="muted photo-hint">Add your photo over the picture in Instagram or Facebook.</p>{/if}
-				</div>
+			{#if p.frame !== 'id' && p.frame !== 'sem'}
+				<label class="check"><input type="checkbox" bind:checked={photo} />Show my photo spot</label>
 			{/if}
+			<label class="field">Your photo
+				<input class="input" type="file" accept="image/*" onchange={loadPhoto} disabled={photoLoading} />
+			</label>
+			{#if photoImage}<button class="btn btn-secondary" type="button" disabled={photoLoading} onclick={() => { photoImage = undefined; photoError = '';  }}>Remove photo</button>{/if}
+			{#if photoError}<p role="alert">{photoError}</p>{/if}
+			<p class="muted" role="status">{photoLoading ? 'Opening your photo' : 'Your photo stays in this tab. It’s included when you save the card.'}</p>
 			{#if p.frame && !amis}
 				<p class="muted">Get your grades through the extension to add the From AMIS mark.</p>
 			{/if}
@@ -171,9 +202,6 @@
 		box-shadow: var(--shadow-md);
 	}
 
-	.photo-hint {
-		margin: -6px 0 0 28px;
-	}
 
 	.frame {
 		width: 100%;
