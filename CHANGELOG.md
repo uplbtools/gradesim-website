@@ -1,3 +1,10 @@
+# [0.52.0](https://github.com/uplbtools/gradesim-website/compare/v0.51.1...v0.52.0) (2026-12-10)
+
+
+### Features
+
+* **planner:** show units left out of the total ([#581](https://github.com/uplbtools/gradesim-website/issues/581)) ([85a8b78](https://github.com/uplbtools/gradesim-website/commit/85a8b78407f6ba479b044426aea33784af2fdc44))
+
 ## [0.51.1](https://github.com/uplbtools/gradesim-website/compare/v0.51.0...v0.51.1) (2026-12-10)
 
 
