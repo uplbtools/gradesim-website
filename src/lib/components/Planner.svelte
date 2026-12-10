@@ -25,6 +25,7 @@
 		planTrack,
 		restricted,
 		roomTbaLink,
+		semOfAbs,
 		shiftEstimate,
 		STATUS,
 		summary,
@@ -39,7 +40,7 @@
 	} from '#lib/planner.ts';
 	import { fixIssue, fixText, type ChecklistFix } from '#lib/fix.ts';
 	import { amisCourses, unlistedCourses } from '#lib/requirements.ts';
-	import { preGroups, STANDING_FRACTION, type PlanCourse } from '#lib/scheduler.ts';
+	import { offeredIn, preGroups, STANDING_FRACTION, type PlanCourse } from '#lib/scheduler.ts';
 	import { buildPlannerSheets, writeXlsx } from '#lib/xlsx.ts';
 	import CourseCheck from './CourseCheck.svelte';
 	import FixForm from './FixForm.svelte';
@@ -520,7 +521,7 @@
 				{@const pin = app.s.plannerPins[code]}
 				<label class="field pl-move">Move to
 					<select class="select" value={at} onchange={(e) => moveTo(code, +e.currentTarget.value)}>
-						{#each moveChoices.includes(at) ? moveChoices : [at, ...moveChoices].sort((a, b) => a - b) as abs (abs)}
+						{#each [...new Set([at, ...moveChoices.filter((abs) => app.s.plannerPetitions[code] || offeredIn(c, semOfAbs(abs)))])].sort((a, b) => a - b) as abs (abs)}
 							<option value={abs}>{termNameOfAbs(abs)}</option>
 						{/each}
 					</select>

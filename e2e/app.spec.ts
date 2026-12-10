@@ -769,3 +769,15 @@ test('a course moves to the sem the student picks', async ({ page }) => {
 	await move.selectOption(later!);
 	await expect(page.getByLabel('Move to')).toHaveValue(later!);
 });
+
+test('an extra HK 12 moves to midyear when midyear is on', async ({ page }) => {
+	await importFixture(page);
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByText('Plan settings', { exact: true }).click();
+	await page.getByRole('checkbox', { name: /Take classes in midyear/ }).check();
+	await page.getByTestId('planner-sheet').locator('.pl-row[data-code="HK 12 (2)"]').click();
+	const move = page.getByLabel('Move to');
+	const midyear = await move.locator('option', { hasText: 'Midyear' }).first().getAttribute('value');
+	await move.selectOption(midyear!);
+	await expect(page.getByLabel('Move to')).toHaveValue(midyear!);
+});
