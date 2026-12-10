@@ -13,7 +13,7 @@ import {
 	UPLB_PROGRAMS,
 	type Program
 } from './curriculum.ts';
-import { ayOfAbs, gradeText, termKeyToAbs, type GradesData } from './grades.ts';
+import { ayOfAbs, gradeText, termKeyToAbs, termNameOfAbs, type GradesData, type GwaResult } from './grades.ts';
 import {
 	amisCourses,
 	fillRequirementSlots,
@@ -754,6 +754,50 @@ export function whatIfMessage(v: View): string {
 	return slip > 0
 		? `${verb} moves graduation to ${absLabel(v.startAbs + after.gradTermIndex)}, ${termsText(slip)} later.${pushed.length ? ` Also pushed later are ${list}.` : ''}`
 		: `${verb} doesn't move graduation.${pushed.length ? ` It shifts ${list}.` : ' Nothing else shifts.'}`;
+}
+
+/** What shifting to another program would do to graduation, and which passed courses it would take. */
+export function shiftEstimate(v: View, code: string, g: Pick<GwaResult, 'gwa' | 'passedUnits'>, now = new Date()) {
+	const model = modelFor(code);
+	if (!model) return null;
+	const to = compute(model, { ...v.input, substitutions: {}, customCourseStatus: {}, plannerPins: {}, plannerPetitions: {}, whatif: null }, now);
+	const [a, b] = [v.now.result.gradTermIndex, to.now.result.gradTermIndex];
+	const [from, name] = [v.model.program, model.program.name];
+	const years = (p: Program) => Math.max(...p.majorCourses.map((c) => c.year ?? 0));
+	const when = (i: number) => termNameOfAbs(v.startAbs + i);
+	let line = `GradeSim can't place a graduation sem for ${name} yet.`;
+	let timeline = null;
+	let takes = '';
+	if (a >= 0 && b >= 0) {
+		const n = termsLate(v, Math.min(a, b), Math.max(a, b));
+		const diff = n === 0 ? 'Same sem' : `${termsText(n)} ${b > a ? 'later' : 'earlier'}`;
+		line = `If you stay in ${from.name}, you graduate ${when(a)}. If you shift to ${name}, you graduate ${when(b)}, ${n === 0 ? 'the same sem' : diff}.`;
+		const row = (label: string, i: number) => ({ label, when: when(i), sems: termsLate(v, -1, i), extra: i > Math.min(a, b) ? n : 0 });
+		timeline = { rows: [row(`Stay in ${from.name}`, a), row(`Shift to ${name}`, b)], diff, start: termNameOfAbs(v.startAbs) };
+		if (years(model.program) > years(from)) takes = `${name} takes ${years(model.program)} years.`;
+	}
+
+	const passed = to.hist.attempts.filter((x) => x.result === 'passed');
+	const key = (x: Attempt) => `${x.code}:${x.abs}`;
+	const slotOf = new Map(Object.entries(to.hist.byCurr).flatMap(([slot, xs]) => xs.map((x) => [key(x), model.byCode.get(slot)] as const)));
+	const chips = [...new Set(passed.map((x) => x.code))].map((c) => {
+		const hit = passed.find((x) => x.code === c && slotOf.has(key(x)));
+		const state: 'slot' | 'elective' | 'none' = !hit ? 'none' : slotOf.get(key(hit))?.genericRequirement === 'elective' ? 'elective' : 'slot';
+		return { code: c, state };
+	});
+	const counted = passed.filter((x) => slotOf.has(key(x)));
+	const count = `${chips.filter((c) => c.state !== 'none').length} of ${chips.length} passed courses count (${unitsText(counted.reduce((s, x) => s + x.units, 0))})`;
+
+	const cutoff = code === 'BSCS' ? 1.75 : 2.5;
+	const rules = [
+		{ ok: g.passedUnits >= 30, label: '30 earned units', have: unitsText(g.passedUnits) },
+		{ ok: g.gwa <= cutoff, label: `GWA ${code === 'BSCS' ? 'about ' : ''}${cutoff.toFixed(2)} or better`, have: g.gwa.toFixed(4) }
+	];
+	if (code === 'BSACCT') rules.push({ ok: false, label: "Doesn't take shiftees", have: '' });
+	let note = `Meeting these doesn't guarantee a slot. Ask the college's OCS for its rules.`;
+	if (from.college === 'CEAT' || from.college === 'CFNR')
+		note += ` ${from.college} may hold you for two years before you shift out. Waitlisted, DPWAS and reconsideration admits can't shift out.`;
+	return { line, timeline, takes, count, chips, rules, note };
 }
 
 /* ---------- Save, load and export ---------- */
