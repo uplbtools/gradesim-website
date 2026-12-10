@@ -14,6 +14,7 @@
 	let name = $state('');
 	let show = $state<GwaShow>('none');
 	let semShow = $state<GwaShow>('full');
+	let lunch = $state(false);
 	let photo = $state(true);
 	let photoImage = $state<HTMLImageElement>();
 	let photoError = $state('');
@@ -27,7 +28,7 @@
 	const ordinal = ['1st', '2nd', '3rd'];
 	const id = $derived.by(() => {
 		const years = new Set(app.courses.map((c) => c.ay)).size;
-		return { name: name.trim(), year: `${ordinal[years - 1] ?? `${years}th`} year`, course: app.needsProgram ? '' : app.program.code, show: p.frame === 'sem' ? semShow : show, amis, photo, photoImage };
+		return { name: name.trim(), year: `${ordinal[years - 1] ?? `${years}th`} year`, course: app.needsProgram ? '' : app.program.code, show: p.frame === 'sem' ? semShow : show, amis, photo, photoImage, lunch };
 	});
 	const alt = $derived(
 		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), 'drawn on a picnic blanket']
@@ -148,6 +149,12 @@
 				<label class="field">Sem
 					<select class="input" value={pick ?? sems.length - 1} onchange={(e) => (pick = Number(e.currentTarget.value))}>
 						{#each sems as s, k (s.name)}<option value={k}>{s.name}</option>{/each}
+					</select>
+				</label>
+				<label class="field">Card
+					<select class="input" bind:value={lunch}>
+						<option value={false}>Tin</option>
+						<option value={true}>Lunch tray</option>
 					</select>
 				</label>
 				<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>

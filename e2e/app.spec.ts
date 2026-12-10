@@ -583,6 +583,27 @@ test('every Wrapped card is drawn on the picnic art, this sem comes first with i
 	}
 });
 
+test('the sem card can be drawn on the lunch tray', async ({ page }) => {
+	await importFixture(page);
+	await page.getByRole('tab', { name: 'Wrapped', exact: true }).click();
+	const image = page.locator('.wrapped img.frame');
+	await expect(image).toBeVisible();
+	const before = await image.getAttribute('src');
+	await page.getByRole('combobox', { name: /^Card/ }).selectOption('Lunch tray');
+	await expect(image).not.toHaveAttribute('src', before!);
+	const pixel = await image.evaluate(async (el) => {
+		const img = el as HTMLImageElement;
+		await img.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = img.naturalWidth;
+		canvas.height = img.naturalHeight;
+		const ctx = canvas.getContext('2d')!;
+		ctx.drawImage(img, 0, 0);
+		return Array.from(ctx.getImageData(700, 380, 1, 1).data.slice(0, 3));
+	});
+	expect(Math.min(...pixel)).toBeGreaterThan(220);
+});
+
 test('course contributions use the year level the student picks', async ({ page }) => {
 	let submitted = '';
 	await page.route('https://docs.google.com/forms/**', (route) => {
