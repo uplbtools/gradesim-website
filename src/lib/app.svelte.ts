@@ -3,7 +3,7 @@
 
 import type { ChecklistFix } from './fix.ts';
 import { DEFAULT_PROGRAM, normalizeCourseCode, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
-import { calculateGWA, parseAMISData, type GradesData } from './grades.ts';
+import { calculateGWA, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
 import type { GradesPatch } from './importers.ts';
 import { amisCourses, applyRemovals, surplusElectives } from './requirements.ts';
 import { modelFor, planTrack, type CourseStatus, type PlannerOptions, type PlannerInput, type PlanFile } from './planner.ts';
@@ -67,6 +67,7 @@ function parseSaved(raw: string | null): Saved {
 		const s = raw ? JSON.parse(raw) : null;
 		if (s && s.version === 1) {
 			const merged = { ...blank(), ...s };
+			merged.gradesData = mergeTermKeys(merged.gradesData);
 			if (!UPLB_PROGRAMS[merged.selectedProgram]) merged.selectedProgram = DEFAULT_PROGRAM;
 			// Marks saved on the old HK 1 to HK 4 slots move to HK 11 and HK 12.
 			for (const k of ['customCourseStatus', 'plannerPins', 'plannerPetitions'] as const) {
@@ -162,7 +163,7 @@ class AppState {
 		} catch {
 			/* storage blocked */
 		}
-		this.s.gradesData = patch.gradesData;
+		this.s.gradesData = mergeTermKeys(patch.gradesData);
 		this.s.source = source;
 		this.s.fetchedAt = patch.fetchedAt ?? null;
 		this.s.handEdited = false;

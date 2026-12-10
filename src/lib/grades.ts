@@ -35,8 +35,8 @@ export type SemNo = 1 | 2 | 3;
 /**
  * Absolute term number: academic year start * 3 + (0 = 1st sem, 1 = 2nd,
  * 2 = midyear). AMIS term ids are 1, a two digit year, then the term (1251
- * is AY 2025-26 1st sem and 1303 is the AY 2030-31 midyear). Terms added by
- * hand use "<year>-<term>" (2019-1).
+ * is AY 2025-26 1st sem and 1303 is the AY 2030-31 midyear). Older hand-added
+ * terms used "<year>-<term>" (2019-1).
  */
 export function termKeyToAbs(key: string | number): number | null {
 	let m = String(key).match(/^1(\d\d)([123])$/);
@@ -47,7 +47,20 @@ export function termKeyToAbs(key: string | number): number | null {
 }
 
 export function manualTermKey(ayStart: number, sem: SemNo): string {
-	return `${ayStart}-${sem}`;
+	return `1${String(ayStart % 100).padStart(2, '0')}${sem}`;
+}
+
+/** Re-keys hand-added "2026-1" terms to their AMIS id and merges them with the AMIS term of the same sem. */
+export function mergeTermKeys(data: GradesData | null): GradesData | null {
+	if (!data?.student_grades) return data;
+	const student_grades: Record<string, AmisTerm> = {};
+	for (const [k, t] of Object.entries(data.student_grades)) {
+		const m = k.match(/^(\d{4})-([123])$/);
+		const key = m ? manualTermKey(Number(m[1]), Number(m[2]) as SemNo) : k;
+		const prev = student_grades[key];
+		student_grades[key] = prev ? { ...(key === k ? t : prev), values: [...prev.values, ...t.values] } : t;
+	}
+	return { ...data, student_grades };
 }
 
 const SEM_NAMES = ['1st sem', '2nd sem', 'Midyear'];
