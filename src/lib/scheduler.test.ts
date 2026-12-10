@@ -300,3 +300,10 @@ test('scheduler: a moved course goes first in its term', () => {
 	eq(scheduleEarliest({ courses, startSem: '1' }).assignedTerm.Z, 1);
 	eq(scheduleEarliest({ courses, startSem: '1', prefer: { Z: 0 } }).assignedTerm.Z, 0);
 });
+
+test('scheduler: a second HK 12 slot keeps HK 12 offerings', () => {
+	const hk = { code: 'HK 12 (2)', title: 'HK', units: 2, prereqs: [], genericRequirement: 'hk' } as never;
+	const [out] = enrichCourses([hk], { 'HK 12': { title: 'HK', units: 2, offered: { 1: 4, 2: 4, 3: 2 } } } as never);
+	eq(out.code, 'HK 12 (2)');
+	ok(offeredIn(out, 'midyear'));
+});
