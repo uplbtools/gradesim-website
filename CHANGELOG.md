@@ -1,3 +1,11 @@
+# [0.49.0](https://github.com/uplbtools/gradesim-website/compare/v0.48.0...v0.49.0) (2026-12-10)
+
+
+### Features
+
+* **planner:** draw the shift what-if as a timeline, course chips and a rules checklist ([#565](https://github.com/uplbtools/gradesim-website/issues/565)) ([2ef8991](https://github.com/uplbtools/gradesim-website/commit/2ef899152e6fb2eb547e7cdd4822e773e2362804))
+* **planner:** shift what-if for another program ([#563](https://github.com/uplbtools/gradesim-website/issues/563)) ([73c19a7](https://github.com/uplbtools/gradesim-website/commit/73c19a770aceb4207f63ca5ccf4cfe1d95f81b31))
+
 # [0.48.0](https://github.com/uplbtools/gradesim-website/compare/v0.47.4...v0.48.0) (2026-12-10)
 
 
