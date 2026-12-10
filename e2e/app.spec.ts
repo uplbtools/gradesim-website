@@ -748,3 +748,14 @@ test('page counts carry a path and nothing after it', async ({ page }) => {
 	expect(sent.paths).toContain('/');
 	expect(sent.paths).toContain('/tab/grades/');
 });
+
+test('shifting draws both grad sems, the passed courses it takes and the rules against your numbers', async ({ page }) => {
+	await importFixture(page);
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByText('Thinking of shifting?').click();
+	await page.getByLabel('Shift to').selectOption('BSBIO');
+	await expect(page.getByRole('img', { name: /If you shift to BS Biology, you graduate/ })).toBeVisible();
+	await expect(page.getByText('13 of 13 passed courses count (38 units)')).toBeVisible();
+	await expect(page.getByText('You have 30 units')).toBeVisible();
+	await expect(page.getByText('You have 1.9773')).toBeVisible();
+});

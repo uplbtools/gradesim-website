@@ -205,12 +205,21 @@ test('applyTakeCourses maps checklist courses, aliases, and GE slots while ignor
 
 test('shifting reads the grad sem and the passed courses the new checklist takes', () => {
 	const v = compute(model, input(), now);
-	const bio = shiftEstimate(v, 'BSBIO', 2.6, now)!;
+	const g = (gwa: number) => ({ gwa, passedUnits: 38 });
+	const bio = shiftEstimate(v, 'BSBIO', g(2.6), now)!;
 	expect(bio.line).toBe('If you stay in BS Computer Science, you graduate 1st sem AY 2027-28. If you shift to BS Biology, you graduate 2nd sem AY 2027-28, 1 sem later.');
-	expect(bio.credit).toBe('13 of your 13 passed courses (38 units) count toward BS Biology, 6 of them as electives.');
-	expect(bio.notes.at(-1)).toBe('Your GWA is 2.6000, which misses the 2.50 cutoff.');
-	expect(shiftEstimate(v, 'BSMATH', 1.9, now)!.credit).toBe("10 of your 13 passed courses (29 units) count toward BS Mathematics, 2 of them as electives. The ones that don't count are CMSC 56, CMSC 22, CMSC 57.");
-	expect(shiftEstimate(v, 'BSACCT', 1.9, now)!.notes).toContain("BS Accountancy doesn't take shiftees.");
-	expect(shiftEstimate(v, 'BSCS', 1.9, now)!.line).toMatch(/, the same sem\.$/);
-	expect(shiftEstimate(v, 'DVM', 1.9, now)!.line).toMatch(/ Doctor of Veterinary Medicine takes 6 years\.$/);
+	expect(bio.timeline!.rows.map((r) => [r.sems, r.extra])).toEqual([[6, 0], [7, 1]]);
+	expect(bio.timeline!.diff).toBe('1 sem later');
+	expect(bio.count).toBe('13 of 13 passed courses count (38 units)');
+	expect(bio.chips.filter((c) => c.state === 'elective')).toHaveLength(6);
+	expect(bio.rules.map((r) => r.ok)).toEqual([true, false]);
+	const math = shiftEstimate(v, 'BSMATH', g(1.9), now)!;
+	expect(math.count).toBe('10 of 13 passed courses count (29 units)');
+	expect(math.chips.filter((c) => c.state === 'none').map((c) => c.code)).toEqual(['CMSC 56', 'CMSC 22', 'CMSC 57']);
+	expect(shiftEstimate(v, 'BSACCT', g(1.9), now)!.rules.at(-1)).toEqual({ ok: false, label: "Doesn't take shiftees", have: '' });
+	expect(shiftEstimate(v, 'BSCS', g(1.9), now)!.line).toMatch(/, the same sem\.$/);
+	expect(shiftEstimate(v, 'BSCS', g(1.9), now)!.timeline!.diff).toBe('Same sem');
+	const dvm = shiftEstimate(v, 'DVM', g(1.9), now)!;
+	expect(dvm.takes).toBe('Doctor of Veterinary Medicine takes 6 years.');
+	expect(dvm.timeline!.rows[1].extra).toBeGreaterThan(0);
 });

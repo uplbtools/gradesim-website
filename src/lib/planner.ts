@@ -13,7 +13,7 @@ import {
 	UPLB_PROGRAMS,
 	type Program
 } from './curriculum.ts';
-import { ayOfAbs, gradeText, termKeyToAbs, termNameOfAbs, type GradesData } from './grades.ts';
+import { ayOfAbs, gradeText, termKeyToAbs, termNameOfAbs, type GradesData, type GwaResult } from './grades.ts';
 import {
 	amisCourses,
 	fillRequirementSlots,
@@ -757,7 +757,7 @@ export function whatIfMessage(v: View): string {
 }
 
 /** What shifting to another program would do to graduation, and which passed courses it would take. */
-export function shiftEstimate(v: View, code: string, gwa: number, now = new Date()) {
+export function shiftEstimate(v: View, code: string, g: Pick<GwaResult, 'gwa' | 'passedUnits'>, now = new Date()) {
 	const model = modelFor(code);
 	if (!model) return null;
 	const to = compute(model, { ...v.input, substitutions: {}, customCourseStatus: {}, plannerPins: {}, plannerPetitions: {}, whatif: null }, now);
@@ -766,34 +766,38 @@ export function shiftEstimate(v: View, code: string, gwa: number, now = new Date
 	const years = (p: Program) => Math.max(...p.majorCourses.map((c) => c.year ?? 0));
 	const when = (i: number) => termNameOfAbs(v.startAbs + i);
 	let line = `GradeSim can't place a graduation sem for ${name} yet.`;
+	let timeline = null;
+	let takes = '';
 	if (a >= 0 && b >= 0) {
 		const n = termsLate(v, Math.min(a, b), Math.max(a, b));
-		const gap = n === 0 ? ', the same sem' : `, ${termsText(n)} ${b > a ? 'later' : 'earlier'}`;
-		line = `If you stay in ${from.name}, you graduate ${when(a)}. If you shift to ${name}, you graduate ${when(b)}${gap}.`;
-		if (years(model.program) > years(from)) line += ` ${name} takes ${years(model.program)} years.`;
+		const diff = n === 0 ? 'Same sem' : `${termsText(n)} ${b > a ? 'later' : 'earlier'}`;
+		line = `If you stay in ${from.name}, you graduate ${when(a)}. If you shift to ${name}, you graduate ${when(b)}, ${n === 0 ? 'the same sem' : diff}.`;
+		const row = (label: string, i: number) => ({ label, when: when(i), sems: termsLate(v, -1, i), extra: i > Math.min(a, b) ? n : 0 });
+		timeline = { rows: [row(`Stay in ${from.name}`, a), row(`Shift to ${name}`, b)], diff, start: termNameOfAbs(v.startAbs) };
+		if (years(model.program) > years(from)) takes = `${name} takes ${years(model.program)} years.`;
 	}
 
 	const passed = to.hist.attempts.filter((x) => x.result === 'passed');
 	const key = (x: Attempt) => `${x.code}:${x.abs}`;
 	const slotOf = new Map(Object.entries(to.hist.byCurr).flatMap(([slot, xs]) => xs.map((x) => [key(x), model.byCode.get(slot)] as const)));
+	const chips = [...new Set(passed.map((x) => x.code))].map((c) => {
+		const hit = passed.find((x) => x.code === c && slotOf.has(key(x)));
+		const state: 'slot' | 'elective' | 'none' = !hit ? 'none' : slotOf.get(key(hit))?.genericRequirement === 'elective' ? 'elective' : 'slot';
+		return { code: c, state };
+	});
 	const counted = passed.filter((x) => slotOf.has(key(x)));
-	const electives = counted.filter((x) => slotOf.get(key(x))?.genericRequirement === 'elective').length;
-	const skipped = [...new Set(passed.filter((x) => !slotOf.has(key(x))).map((x) => x.code))];
-	const credit =
-		`${counted.length} of your ${passed.length} passed courses (${unitsText(counted.reduce((s, x) => s + x.units, 0))}) count toward ${name}` +
-		(electives ? `, ${electives} of them as electives.` : '.') +
-		(skipped.length ? ` The ones that don't count are ${skipped.join(', ')}.` : '');
+	const count = `${chips.filter((c) => c.state !== 'none').length} of ${chips.length} passed courses count (${unitsText(counted.reduce((s, x) => s + x.units, 0))})`;
 
 	const cutoff = code === 'BSCS' ? 1.75 : 2.5;
-	const notes = [
-		`You need 30 earned units to apply, and most colleges want a GWA of 2.50 or better. Slots aren't guaranteed, and shifting opens every sem. Each college sets its own rules, so ask its Office of the College Secretary (OCS).`
+	const rules = [
+		{ ok: g.passedUnits >= 30, label: '30 earned units', have: unitsText(g.passedUnits) },
+		{ ok: g.gwa <= cutoff, label: `GWA ${code === 'BSCS' ? 'about ' : ''}${cutoff.toFixed(2)} or better`, have: g.gwa.toFixed(4) }
 	];
+	if (code === 'BSACCT') rules.push({ ok: false, label: "Doesn't take shiftees", have: '' });
+	let note = `Meeting these doesn't guarantee a slot. Ask the college's OCS for its rules.`;
 	if (from.college === 'CEAT' || from.college === 'CFNR')
-		notes.push(`${from.college} can make you stay up to two years before you shift out, and waitlisted, DPWAS and reconsideration admits can't shift out. Check with the ${from.college} OCS.`);
-	if (code === 'BSCS') notes.push('BS Computer Science wants a GWA of about 1.75 or better.');
-	if (code === 'BSACCT') notes.push("BS Accountancy doesn't take shiftees.");
-	if (gwa > cutoff) notes.push(`Your GWA is ${gwa.toFixed(4)}, which misses the ${cutoff.toFixed(2)} cutoff.`);
-	return { line, credit, notes };
+		note += ` ${from.college} may hold you for two years before you shift out. Waitlisted, DPWAS and reconsideration admits can't shift out.`;
+	return { line, timeline, takes, count, chips, rules, note };
 }
 
 /* ---------- Save, load and export ---------- */
