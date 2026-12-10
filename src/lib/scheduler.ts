@@ -490,6 +490,8 @@ export interface ScheduleOptions {
 	passed?: Iterable<string>;
 	/** {CODE: minTermIndex}: retakes, delays, pins. */
 	notBefore?: Record<string, number>;
+	/** {CODE: termIndex} the student moved it to. It goes first in that term. */
+	prefer?: Record<string, number>;
 	/** {termIndex: units} taken by failed attempts. */
 	reserved?: Record<number, number>;
 	unitCaps?: Partial<Record<Sem, number>>;
@@ -522,6 +524,7 @@ function schedulePass(opts: ScheduleOptions, semBound: Set<number>): ScheduleRes
 	const courses = plannableCourses(opts.courses);
 	const passed = new Set(Array.from(opts.passed || []).map(normCode));
 	const notBefore = opts.notBefore || {};
+	const prefer = opts.prefer || {};
 	const reserved = opts.reserved || {};
 	const unitCaps = opts.unitCaps || DEFAULT_UNIT_CAPS;
 	const startSem = opts.startSem || '1';
@@ -638,7 +641,9 @@ function schedulePass(opts: ScheduleOptions, semBound: Set<number>): ScheduleRes
 
 		const otherSem: Sem = sem === '1' ? '2' : '1';
 		const later = (code: string) => (offeredIn(byCode.get(code)!, otherSem) ? 1 : 0);
+		const moved = (code: string) => (prefer[code] === t ? 0 : 1);
 		candidates.sort((a, b) => {
+			if (moved(a) !== moved(b)) return moved(a) - moved(b);
 			const diff = chainLength(b, new Set()) - chainLength(a, new Set());
 			if (semBound.has(t)) return later(a) - later(b) || diff || slotOf(a) - slotOf(b) || unitsOf(b) - unitsOf(a);
 			return diff || later(a) - later(b) || slotOf(a) - slotOf(b) || unitsOf(b) - unitsOf(a);

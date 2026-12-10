@@ -759,3 +759,13 @@ test('shifting draws both grad sems, the passed courses it takes and the rules a
 	await expect(page.getByText('You have 30 units')).toBeVisible();
 	await expect(page.getByText('You have 1.9773')).toBeVisible();
 });
+
+test('a course moves to the sem the student picks', async ({ page }) => {
+	await importFixture(page);
+	await page.getByRole('tab', { name: 'Planner' }).click();
+	await page.getByTestId('planner-sheet').locator('.pl-row[data-code="CMSC 141"]').click();
+	const move = page.getByLabel('Move to');
+	const later = await move.locator('option:checked + option').getAttribute('value');
+	await move.selectOption(later!);
+	await expect(page.getByLabel('Move to')).toHaveValue(later!);
+});

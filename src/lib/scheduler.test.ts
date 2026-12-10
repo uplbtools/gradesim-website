@@ -293,3 +293,10 @@ const C = (code: string, units: number, sem?: string, prereqs: string[] = []): P
 	eq(ahead.assignedTerm.LAB, 0);
 	eq(ahead.gradTermIndex, 3);
 });
+
+test('scheduler: a moved course goes first in its term', () => {
+	const C = (code: string): PlanCourse => ({ code, title: code, units: 9, prereqs: [] });
+	const courses = [C('A'), C('B'), C('Z')];
+	eq(scheduleEarliest({ courses, startSem: '1' }).assignedTerm.Z, 1);
+	eq(scheduleEarliest({ courses, startSem: '1', prefer: { Z: 0 } }).assignedTerm.Z, 0);
+});
