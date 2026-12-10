@@ -428,7 +428,7 @@ export function enrichCourses(
 			code = `${course.code} (${n})`;
 		}
 		seen.add(code);
-		const c = cat[course.code] || null;
+		const c = cat[course.code.replace(/^(HK 12) \(\d+\)$/, '$1')] || null;
 		const hasReq = !!(c && (c.pre || c.co || c.coi || c.standing));
 		const title = course.title || (c && c.title) || course.code;
 		const pre = hasReq && c ? c.pre || [] : (course.prereqs || []).map((p) => [extractCode(p) || normCode(p)]);
