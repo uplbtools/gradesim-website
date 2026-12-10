@@ -134,6 +134,14 @@
 		color: var(--ink);
 	}
 
+	@media (pointer: coarse) {
+		.next a {
+			display: inline-block;
+			padding: 12px 0;
+			margin: -12px 0;
+		}
+	}
+
 	.sub {
 		margin-top: 4px;
 		max-width: 60ch;
