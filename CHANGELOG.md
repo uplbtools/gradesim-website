@@ -1,3 +1,10 @@
+## [0.47.1](https://github.com/uplbtools/gradesim-website/compare/v0.47.0...v0.47.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **a11y:** the blank planner has a page heading ([#543](https://github.com/uplbtools/gradesim-website/issues/543)) ([5d70a25](https://github.com/uplbtools/gradesim-website/commit/5d70a2575c57608fc835d9fbe0f55da8eaa652c3))
+
 # [0.47.0](https://github.com/uplbtools/gradesim-website/compare/v0.46.1...v0.47.0) (2026-12-10)
 
 
