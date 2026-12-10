@@ -244,7 +244,7 @@ test('a checklist fix changes the plan and is listed for sending', async ({ page
 test('the planner says what is left', async ({ page }) => {
 	await importFixture(page);
 	await page.getByRole('tab', { name: 'Planner' }).click();
-	await expect(page.getByText(/^\d+ sems(, \d+ midyears?)? and \d+ units left\.$/)).toBeVisible();
+	await expect(page.getByText(/^\d+ sems(, \d+ midyears?)? and \d+ of \d+ units left\.$/)).toBeVisible();
 });
 
 test('theme toggle cycles and persists', async ({ page }) => {
