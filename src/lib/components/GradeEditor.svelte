@@ -33,6 +33,10 @@
 	const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
 
 	const known = $derived(byCode.get(norm(code)));
+	const sorted = $derived.by(() => {
+		const mine = new Set(app.program.majorCourses.map((c) => norm(c.code)));
+		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
+	});
 
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
@@ -121,7 +125,7 @@
 		<button class="btn btn-primary add" type="submit"><Icon name="check" />Save course</button>
 	</div>
 	<datalist id="course-codes">
-		{#each all as o (o.code)}
+		{#each sorted as o (o.code)}
 			<option value={o.code}>{o.title}</option>
 		{/each}
 	</datalist>
