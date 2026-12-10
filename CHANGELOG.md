@@ -1,3 +1,10 @@
+## [0.51.1](https://github.com/uplbtools/gradesim-website/compare/v0.51.0...v0.51.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **planner:** extra HK 12 slots can move to midyear ([#577](https://github.com/uplbtools/gradesim-website/issues/577)) ([30e2196](https://github.com/uplbtools/gradesim-website/commit/30e2196ad4473ab5e61c1ec386221573a40b5f56))
+
 # [0.51.0](https://github.com/uplbtools/gradesim-website/compare/v0.50.0...v0.51.0) (2026-12-10)
 
 
