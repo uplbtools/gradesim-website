@@ -1,3 +1,10 @@
+## [0.47.3](https://github.com/uplbtools/gradesim-website/compare/v0.47.2...v0.47.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **header:** show by UPLB Tools on phones ([#551](https://github.com/uplbtools/gradesim-website/issues/551)) ([cdfb77d](https://github.com/uplbtools/gradesim-website/commit/cdfb77da37207c86d0ea4f37287a4e04661b6726))
+
 ## [0.47.2](https://github.com/uplbtools/gradesim-website/compare/v0.47.1...v0.47.2) (2026-12-10)
 
 
