@@ -1,3 +1,10 @@
+## [0.46.1](https://github.com/uplbtools/gradesim-website/compare/v0.46.0...v0.46.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **planner:** say how to place a course marked passed with no grade ([#533](https://github.com/uplbtools/gradesim-website/issues/533)) ([e892e30](https://github.com/uplbtools/gradesim-website/commit/e892e30126d28d39756fed1c2b60f8ce43ad6cb8))
+
 # [0.46.0](https://github.com/uplbtools/gradesim-website/compare/v0.45.0...v0.46.0) (2026-12-09)
 
 
