@@ -425,6 +425,12 @@ test('a visit from the extension popup imports the grades and opens the planner'
 	expect(new URL(page.url()).search).toBe('');
 });
 
+test('a checklist link with a what-if fails the course in that program', async ({ page }) => {
+	await open(page, '/?program=BSCHEM&whatif=CHEM%2019#planner');
+	await expect(page.getByText('Failing CHEM 19')).toBeVisible();
+	expect(new URL(page.url()).search).toBe('');
+});
+
 test('a deep link with a made-up course or term changes nothing', async ({ page }) => {
 	await importFixture(page);
 	await open(page, '/?whatif=NOPE%20999#planner');
