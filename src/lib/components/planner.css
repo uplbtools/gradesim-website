@@ -1193,3 +1193,8 @@ button.pl-link:hover {
 .pl-fixline {
   margin-left: -8px;
 }
+
+.pl-move {
+  max-width: 16rem;
+  margin-top: 10px;
+}

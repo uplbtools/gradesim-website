@@ -363,7 +363,14 @@ export function compute(model: Model, input: PlannerInput, now = new Date()) {
 		}
 	}
 	const capAt = (abs: number) => termCaps[abs - startAbs] ?? unitCaps['1'];
+	const pinNotBefore: Record<string, number> = {};
+	const prefer: Record<string, number> = {};
+	Object.entries(input.plannerPins).forEach(([code, abs]) => {
+		if (abs > startAbs) pinNotBefore[code] = abs - startAbs;
+		if (abs >= startAbs) prefer[code] = abs - startAbs;
+	});
 	const baseOpts = {
+		prefer,
 		courses: model.courses.map((c) => ({ ...c, petition: !!input.plannerPetitions[c.code] })),
 		startSem: semOfAbs(startAbs),
 		unitCaps,
@@ -372,10 +379,6 @@ export function compute(model: Model, input: PlannerInput, now = new Date()) {
 		skip: new Set((opts.skip ?? []).map((abs) => abs - startAbs)),
 		totalUnits: Number(model.program.totalUnitsRequired) || undefined
 	};
-	const pinNotBefore: Record<string, number> = {};
-	Object.entries(input.plannerPins).forEach(([code, abs]) => {
-		if (abs > startAbs) pinNotBefore[code] = abs - startAbs;
-	});
 
 	// Run with a subset of failures in effect.
 	const takingNow = startAbs === nowAbs ? model.courses.filter((c) => !info[c.code].tries.length && info[c.code].status === 'inprogress') : [];
