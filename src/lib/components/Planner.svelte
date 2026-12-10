@@ -6,7 +6,7 @@
 	import { parseImport } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import {
 		absLabel,
 		amisTerm,
@@ -25,6 +25,7 @@
 		planTrack,
 		restricted,
 		roomTbaLink,
+		shiftEstimate,
 		STATUS,
 		summary,
 		termsLate,
@@ -145,6 +146,10 @@
 	});
 
 	const wiResult = $derived(app.whatif && view ? whatIfMessage(view) : '');
+
+	const colleges = programsByCollege();
+	let shiftTo = $state('');
+	const shift = $derived(shiftTo && view ? shiftEstimate(view, shiftTo, app.gwa.gwa) : null);
 
 	// Academic years, each with its terms. Named courses come first, then the GE, HK, NSTP and elective slots.
 	const years = $derived.by(() => {
@@ -797,6 +802,32 @@
 		</div>
 
 		<p class="pl-result" aria-live="polite">{#if wiResult}{wiResult} <button class="textbtn" type="button" onclick={clearWhatif}>Clear</button>{/if}</p>
+
+		{#if !embedded && app.shared == null && app.hasData}
+			<details class="pl-shift" open={!!shiftTo}>
+				<summary class="textbtn">Thinking of shifting?</summary>
+				<label>
+					Shift to
+					<select class="select" bind:value={shiftTo}>
+						<option value="">Pick a program</option>
+						{#each colleges as g (g.college)}
+							<optgroup label={g.name}>
+								{#each g.programs.filter((p) => p.available && p.code !== app.program.code) as p (p.code)}
+									<option value={p.code}>{p.name}</option>
+								{/each}
+							</optgroup>
+						{/each}
+					</select>
+				</label>
+				{#if shift}
+					<p class="pl-result">{shift.line}</p>
+					<p class="pl-result">{shift.credit}</p>
+					{#each shift.notes as n (n)}<p class="pl-muted">{n}</p>{/each}
+					<p class="pl-muted">This is an estimate. It assumes you get a slot, and it only counts the courses in your AMIS grades.</p>
+					<button type="button" class="textbtn" onclick={() => { app.selectProgram(shiftTo); shiftTo = ''; }}>Plan in {UPLB_PROGRAMS[shiftTo].name}</button>
+				{/if}
+			</details>
+		{/if}
 
 		{#if app.fixes.length}
 			<section class="pl-fixes" aria-label="Your fixes to this checklist">
