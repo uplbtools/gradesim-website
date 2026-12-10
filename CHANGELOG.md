@@ -1,3 +1,10 @@
+## [0.47.4](https://github.com/uplbtools/gradesim-website/compare/v0.47.3...v0.47.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **grades:** hand-added courses join the AMIS term of the same sem ([#555](https://github.com/uplbtools/gradesim-website/issues/555)) ([67c1980](https://github.com/uplbtools/gradesim-website/commit/67c1980622050c3f39fcd5e1fec997ba2fd48efe))
+
 ## [0.47.3](https://github.com/uplbtools/gradesim-website/compare/v0.47.2...v0.47.3) (2026-12-10)
 
 
