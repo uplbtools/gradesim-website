@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { detectTrack, getProgramDataQuality } from '#lib/curriculum.ts';
-	import { HONORS } from '#lib/grades.ts';
+	import { detectTrack, getProgramDataQuality, isNonGwaCourseCode } from '#lib/curriculum.ts';
+	import { HONORS, honorFor } from '#lib/grades.ts';
 	import { modelFor, planTrack, unitsText } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
@@ -90,6 +90,23 @@
 		} as const;
 	});
 
+	const tryRows = $derived(left ? left.left.filter((c) => !isNonGwaCourseCode(c.code) && Number(c.units) > 0) : []);
+	let tried = $state<Record<string, string>>({});
+	const tryGrades = ['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '5.00'];
+	const projected = $derived.by(() => {
+		let sum = g.gwa * g.totalUnits;
+		let units = g.totalUnits;
+		let n = 0;
+		for (const c of tryRows) {
+			const v = parseFloat(tried[c.code]);
+			if (!v) continue;
+			sum += v * Number(c.units);
+			units += Number(c.units);
+			n++;
+		}
+		return n ? { gwa: sum / units, n, honor: honorFor(sum / units, units) } : null;
+	});
+
 	function seeCost(code: string) {
 		app.whatif = { code, mode: 'fail' };
 		location.hash = 'planner';
@@ -151,6 +168,30 @@
 				{/snippet}
 			</Notice>
 			</div>
+			{#if tryRows.length}
+				<details class="track try">
+					<summary><Icon name="chevron" size={16} />Try grades on what's left</summary>
+					{#if projected}
+						<p class="tried" data-testid="projected">
+							Your GWA would be <strong>{projected.gwa.toFixed(4)}</strong>{projected.honor ? `, ${projected.honor.name.toLowerCase()}` : ', no Latin honor'}.
+							<span class="muted small">{projected.n} of {tryRows.length} courses have a grade.</span>
+						</p>
+					{:else}
+						<p class="muted small">Pick a grade for any course and see your GWA.</p>
+					{/if}
+					<ul class="trylist">
+						{#each tryRows as c (c.code)}
+							<li>
+								<label for="try-{c.code}"><strong>{c.code}</strong> <span class="muted small">{unitsText(Number(c.units))}</span></label>
+								<select id="try-{c.code}" class="select" bind:value={tried[c.code]}>
+									<option value="">No grade</option>
+									{#each tryGrades as v (v)}<option value={v}>{v}</option>{/each}
+								</select>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
 		{/if}
 	</section>
 
@@ -379,6 +420,33 @@
 		.track summary > :global(.icon) {
 			transition: none;
 		}
+	}
+
+	.try {
+		margin-top: 4px;
+	}
+
+	.tried {
+		margin: 4px 0 10px;
+	}
+
+	.trylist {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 6px;
+	}
+
+	.trylist li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.trylist .select {
+		width: 8.5em;
 	}
 
 	.pool {
