@@ -257,6 +257,27 @@
   margin-top: 0;
 }
 
+.pl-shift {
+  max-width: 70ch;
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+}
+
+.pl-shift p {
+  margin: 0 0 10px;
+}
+
+.pl-shift .textbtn {
+  padding-left: 0;
+}
+
+.pl-shift label {
+  display: grid;
+  gap: 4px;
+  max-width: 340px;
+  margin: 8px 0 12px;
+}
+
 .pl-term-warn {
   margin: 2px 0 8px 30px;
   color: var(--warn);
