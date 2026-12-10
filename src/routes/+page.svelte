@@ -295,6 +295,7 @@
 	</div>
 {:else if !app.hasData}
 	<div class="dash wrap">
+		<h1 class="visually-hidden">Your plan</h1>
 		{#if extension === 'found' && app.shared == null}
 			<div class="sync-banner">
 				<Notice tone="ok">
