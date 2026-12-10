@@ -1,3 +1,15 @@
+# [0.47.0](https://github.com/uplbtools/gradesim-website/compare/v0.46.1...v0.47.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* **grades:** Set a target and See your plan are easier to tap on phones ([#539](https://github.com/uplbtools/gradesim-website/issues/539)) ([2151885](https://github.com/uplbtools/gradesim-website/commit/2151885680129cc4b08be7ec8713cc1bfd5af5d6))
+
+
+### Features
+
+* **target:** try grades on the courses left ([#537](https://github.com/uplbtools/gradesim-website/issues/537)) ([7b3b820](https://github.com/uplbtools/gradesim-website/commit/7b3b820d7d67dd2dd6ab0b7514c6426d517a7505))
+
 ## [0.46.1](https://github.com/uplbtools/gradesim-website/compare/v0.46.0...v0.46.1) (2026-12-10)
 
 
