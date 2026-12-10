@@ -1,3 +1,10 @@
+# [0.48.0](https://github.com/uplbtools/gradesim-website/compare/v0.47.4...v0.48.0) (2026-12-10)
+
+
+### Features
+
+* **wrapped:** lunch tray card for the sem ([#559](https://github.com/uplbtools/gradesim-website/issues/559)) ([6edb3bd](https://github.com/uplbtools/gradesim-website/commit/6edb3bd1b82eab5b9a4c4ee41dd7043633fe7e53))
+
 ## [0.47.4](https://github.com/uplbtools/gradesim-website/compare/v0.47.3...v0.47.4) (2026-12-10)
 
 
