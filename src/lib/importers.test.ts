@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import backup from './fixtures/backup.json';
 import { addCourse, makeBackup, parseImport, removeCourse, setGrade } from './importers.ts';
-import { parseAMISData, type GradesData } from './grades.ts';
+import { groupCourses, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
 import { makePlanFile } from './planner.ts';
 
 test('reads the extension JSON backup', () => {
@@ -74,12 +74,23 @@ test('manual entry builds the same AMIS shape', () => {
 	let d = addCourse(null, 2025, 1, { code: 'cmsc  12', title: '', units: 3, grade: '1.50' }, 'm-1');
 	d = addCourse(d, 2025, 1, { code: 'MATH 27', title: 'Calculus', units: 3, grade: '' }, 'm-2');
 	d = addCourse(d, 2024, 2, { code: 'ARTS 1', title: 'Arts', units: 3, grade: '2.00' }, 'm-3');
-	expect(Object.keys(d.student_grades).sort()).toEqual(['2024-2', '2025-1']);
+	expect(Object.keys(d.student_grades).sort()).toEqual(['1242', '1251']);
 	const parsed = parseAMISData(d);
 	expect(parsed[0]).toMatchObject({ code: 'CMSC 12', title: 'CMSC 12', grade: '1.50', termLabel: '1st sem AY 2025-26' });
 	expect(parsed.find((c) => c.code === 'MATH 27')!.grade).toBe('');
-	d = setGrade(d, '2025-1', 'm-2', '2.25');
+	d = setGrade(d, '1251', 'm-2', '2.25');
 	expect(parseAMISData(d).find((c) => c.code === 'MATH 27')!.grade).toBe('2.25');
-	d = removeCourse(d, '2024-2', 'm-3');
-	expect(d.student_grades['2024-2']).toBeUndefined();
+	d = removeCourse(d, '1242', 'm-3');
+	expect(d.student_grades['1242']).toBeUndefined();
+});
+
+test('a hand-added sem lands in the AMIS term, old keys merge on load', () => {
+	const amis = { student_grades: { '1261': { term: '1st Semester', values: [{ id: 'a', grade: '2.25', unit_taken: '3', course: { course_code: 'CMSC 150', title: 'Numerical' } }] } } };
+	const added = addCourse(amis, 2026, 1, { code: 'CMSC 100', title: '', units: 1, grade: '2.00' }, 'm-1');
+	expect(Object.keys(added.student_grades)).toEqual(['1261']);
+	const old = { student_grades: { '2026-1': { values: [{ id: 'm-1', grade: '2.00', unit_taken: '1', course: { course_code: 'CMSC 100', title: 'CMSC 100' } }] }, ...amis.student_grades } };
+	const merged = mergeTermKeys(old)!;
+	expect(Object.keys(merged.student_grades)).toEqual(['1261']);
+	expect(merged.student_grades['1261'].term).toBe('1st Semester');
+	expect(groupCourses(parseAMISData(merged), 'term')).toHaveLength(1);
 });
