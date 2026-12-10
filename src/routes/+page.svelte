@@ -101,7 +101,6 @@
 		const fromPopup = url.searchParams.get('from') === 'extension';
 		const failed = url.searchParams.get('whatif');
 		const failedCode = failed?.toUpperCase().replace(/\s+/g, ' ').trim();
-		if (failedCode && UPLB_PROGRAMS[app.s.selectedProgram]?.majorCourses.some((c) => c.code === failedCode)) app.whatif = { code: failedCode, mode: 'fail' };
 		const take = url.searchParams.get('take');
 		const term = Number(url.searchParams.get('term'));
 		if (take && Number.isInteger(term) && term >= 1000 && term <= 9999) {
@@ -121,6 +120,7 @@
 			app.selectProgram(program);
 			app.blank = true;
 		} else if (!app.hasData && tab === 'planner' && !fromPopup) app.blank = true;
+		if (failedCode && UPLB_PROGRAMS[app.s.selectedProgram]?.majorCourses.some((c) => c.code === failedCode)) app.whatif = { code: failedCode, mode: 'fail' };
 		if (url.search) {
 			['program', 'from', 'whatif', 'take', 'term'].forEach((k) => url.searchParams.delete(k));
 			history.replaceState(history.state, '', url.pathname + url.search + url.hash);
