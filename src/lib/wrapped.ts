@@ -238,6 +238,8 @@ export interface IdCard {
 	amis?: string;
 	/** Show the optional polaroid. */
 	photo?: boolean;
+	/** Draw the sem card on the lunch tray instead of the tin. */
+	lunch?: boolean;
 	photoImage?: HTMLImageElement;
 }
 
@@ -392,8 +394,9 @@ const SOFT = '#4a3f3c';
 const RED = '#7b1113';
 
 async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, id: IdCard) {
+	const lunch = p.frame === 'sem' && id.lunch;
 	const img = new Image();
-	img.src = `/frames/${FRAMES[p.frame!]}.jpg`;
+	img.src = `/frames/${lunch ? 'lunch' : FRAMES[p.frame!]}.jpg`;
 	await img.decode();
 	ctx.drawImage(img, 0, 0, 1080, 1920);
 	ctx.textAlign = 'center';
@@ -455,10 +458,12 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 	if (id.photoImage && p.frame === 'sem') {
 		ctx.save();
 		ctx.beginPath();
-		[[164, 633], [181, 631], [204, 620], [235, 615], [267, 610], [287, 605], [311, 607], [336, 600], [342, 616], [405, 799], [403, 819], [415, 846], [414, 864], [423, 881], [243, 910], [232, 888], [217, 851], [214, 832], [185, 747], [179, 685]].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+		if (lunch) ctx.arc(203, 1057, 80, 0, Math.PI * 2);
+		else [[164, 633], [181, 631], [204, 620], [235, 615], [267, 610], [287, 605], [311, 607], [336, 600], [342, 616], [405, 799], [403, 819], [415, 846], [414, 864], [423, 881], [243, 910], [232, 888], [217, 851], [214, 832], [185, 747], [179, 685]].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
 		ctx.closePath();
 		ctx.clip();
-		at(294, 754, -0.29, () => drawPhoto(204, 314));
+		if (lunch) at(203, 1057, 0, () => drawPhoto(170, 170));
+		else at(294, 754, -0.29, () => drawPhoto(204, 314));
 		ctx.restore();
 	}
 	const polaroid = (x: number, y: number, w: number, turn: number) =>
@@ -517,14 +522,30 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 	// Reann's SEM STATS page. The strips and boxes are tilted, so each value turns with its line.
 	if (p.frame === 'sem') {
 		const [term, ay] = (p.subtitle ?? '').split(' AY ');
+		const when = ay ? `${term} ${ay}` : term;
 		ctx.textAlign = 'left';
 		(
-			[
-				[id.name, 548, 612, 245],
-				[ay ? `${term} ${ay}` : term, 552, 713, 265],
-				[id.course, 608, 793, 205]
-			] as const
-		).forEach(([t, x, y, max]) => at(x, y, -0.13, () => text(t, 700, 38, INK, 0, max)));
+			(lunch
+				? [[id.name, 492, 947, 155], [when, 510, 1011, 148], [id.course, 513, 1076, 150]]
+				: [[id.name, 548, 612, 245], [when, 552, 713, 265], [id.course, 608, 793, 205]]) as [string, number, number, number][]
+		).forEach(([t, x, y, max]) => at(x, y, lunch ? -0.1 : -0.13, () => text(t, 700, lunch ? 28 : 38, lunch ? '#ffffff' : INK, 0, max)));
+		ctx.textAlign = 'center';
+		if (lunch) {
+			at(837, 1042, 0.05, () => text(String(p.units ?? ''), 800, 40, '#e3283b', 0, 90));
+			at(755, 1427, 0, () => text(p.title, 800, 30, /Scholar$/.test(p.title) ? RED : INK, 0, 190));
+			at(286, 1400, 0, () => {
+				if (!g) return star(0, -24, 34, 0);
+				text(g, 800, 56, '#6b3d12', 5, 175, 4);
+				ctx.lineJoin = 'round';
+				ctx.lineWidth = 10;
+				ctx.strokeStyle = '#6b3d12';
+				ctx.strokeText(g, 4, 5, 175);
+				ctx.strokeStyle = '#ffffff';
+				ctx.strokeText(g, 0, 0, 175);
+				text(g, 800, 56, '#b6671b', 0, 175);
+			});
+			return;
+		}
 		ctx.textAlign = 'center';
 		at(411, 1273, -0.203, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
 		at(514, 1399, -0.203, () => text(p.title, 800, 36, /Scholar$/.test(p.title) ? RED : INK, 0, 245));
