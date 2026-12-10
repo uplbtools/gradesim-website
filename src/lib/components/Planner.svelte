@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { app, download } from '#lib/app.svelte.ts';
-	import { formatGrade, groupGWA, substituteOptions, termKeyToAbs } from '#lib/grades.ts';
+	import { formatGrade, groupGWA, substituteOptions, termKeyToAbs, termNameOfAbs } from '#lib/grades.ts';
 	import { parseImport } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
@@ -287,7 +287,21 @@
 		focusCard(code);
 	}
 
-	function act(name: 'passed' | 'failed' | 'inprogress' | 'undo' | 'later', code: string) {
+	const moveChoices = $derived.by(() => {
+		if (!view) return [];
+		const out: number[] = [];
+		const end = view.startAbs + Math.max(view.now.result.gradTermIndex, 0) + 3;
+		for (let abs = view.startAbs; abs <= end; abs++) if (abs % 3 !== 2 || view.input.plannerOptions.midyear) out.push(abs);
+		return out;
+	});
+
+	function moveTo(code: string, abs: number) {
+		app.s.plannerPins = { ...app.s.plannerPins, [code]: abs };
+		acted = code;
+		focusCard(code);
+	}
+
+	function act(name: 'passed' | 'failed' | 'inprogress' | 'undo', code: string) {
 		if (!view) return;
 		if (name === 'passed' || name === 'failed' || name === 'inprogress') {
 			const next = { ...app.s.customCourseStatus };
@@ -295,9 +309,6 @@
 			else next[code] = name;
 			app.s.customCourseStatus = next;
 			status = name === 'inprogress' ? `${code} marked as taking now` : `${code} marked ${name}`;
-		} else if (name === 'later') {
-			const t = view.now.result.assignedTerm[code];
-			app.s.plannerPins = { ...app.s.plannerPins, [code]: view.startAbs + t + 1 };
 		} else {
 			const marks = { ...app.s.customCourseStatus };
 			const pins = { ...app.s.plannerPins };
@@ -498,12 +509,23 @@
 				{#if i.status !== 'passed' && !passBlock}<button type="button" class="btn btn-secondary" onclick={() => act('passed', code)}><Icon name="check" />Mark passed</button>{/if}
 				{#if i.status !== 'failed' && !failBlock}<button type="button" class="btn btn-secondary" onclick={() => act('failed', code)}><Icon name="x" />{past || i.status === 'inprogress' ? 'Mark failed' : 'If I fail it'}</button>{/if}
 			</div>
-			{#if i.override || app.s.plannerPins[code] != null || t !== undefined || canTake}
+			{#if i.override || app.s.plannerPins[code] != null || canTake}
 				<div class="pl-links">
 					{#if canTake}<button type="button" class="textbtn" onclick={() => act('inprogress', code)}>I'm taking it now</button>{/if}
 					{#if i.override || app.s.plannerPins[code] != null}<button type="button" class="textbtn" onclick={() => act('undo', code)}>{credited ? 'Unmark passed' : 'Undo my changes'}</button>{/if}
-					{#if t !== undefined}<button type="button" class="textbtn" onclick={() => act('later', code)}>Can't get a slot</button>{/if}
 				</div>
+			{/if}
+			{#if t !== undefined && i.status !== 'passed' && i.status !== 'inprogress'}
+				{@const at = view.startAbs + t}
+				{@const pin = app.s.plannerPins[code]}
+				<label class="field pl-move">Move to
+					<select class="select" value={at} onchange={(e) => moveTo(code, +e.currentTarget.value)}>
+						{#each moveChoices.includes(at) ? moveChoices : [at, ...moveChoices].sort((a, b) => a - b) as abs (abs)}
+							<option value={abs}>{termNameOfAbs(abs)}</option>
+						{/each}
+					</select>
+				</label>
+				{#if pin != null && pin !== at}<p class="pl-muted">{code} can't go in {termNameOfAbs(pin)}, so it stays in {termNameOfAbs(at)}.</p>{/if}
 			{/if}
 			{#if credited}<p class="pl-muted">You marked {code} passed, and GradeSim has no grade for it. <a href="#grades">Add its grade</a> to put it in the right sem.</p>{/if}
 			{#if failBlock}<p class="pl-muted">{failBlock.code} is passed, so {code} can't be marked failed.</p>{/if}
