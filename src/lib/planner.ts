@@ -692,7 +692,7 @@ export function columnFacts(column: Column, v: View) {
 	let sub: string;
 	if (column.abs === -1) {
 		name = 'Credited';
-		sub = 'No sem on record';
+		sub = 'Marked passed, no grade';
 	} else if (column.abs === Infinity) {
 		name = "Can't place";
 		sub = 'Check prerequisites';

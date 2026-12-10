@@ -420,6 +420,7 @@
 		{@const slip = c.genericRequirement === 'elective' && view.slips[code] > 0 ? undefined : view.slips[code]}
 		{@const deps = model.graph.edges.filter((e) => e.from === code).map((e) => e.to)}
 		{@const past = i.tries.length > 0}
+		{@const credited = !past && i.status === 'passed' && i.override === 'passed'}
 		{@const fix = app.fixes.find((f) => f.code === code)}
 		{@const offer = offeringLabel(c)}
 		{@const canCredit = !c.genericRequirement && (app.s.substitutions[code] || (i.status !== 'passed' && subOptions.length))}
@@ -495,10 +496,11 @@
 			{#if i.override || app.s.plannerPins[code] != null || t !== undefined || canTake}
 				<div class="pl-links">
 					{#if canTake}<button type="button" class="textbtn" onclick={() => act('inprogress', code)}>I'm taking it now</button>{/if}
-					{#if i.override || app.s.plannerPins[code] != null}<button type="button" class="textbtn" onclick={() => act('undo', code)}>Undo my changes</button>{/if}
+					{#if i.override || app.s.plannerPins[code] != null}<button type="button" class="textbtn" onclick={() => act('undo', code)}>{credited ? 'Unmark passed' : 'Undo my changes'}</button>{/if}
 					{#if t !== undefined}<button type="button" class="textbtn" onclick={() => act('later', code)}>Can't get a slot</button>{/if}
 				</div>
 			{/if}
+			{#if credited}<p class="pl-muted">You marked {code} passed, and GradeSim has no grade for it. <a href="#grades">Add its grade</a> to put it in the right sem.</p>{/if}
 			{#if failBlock}<p class="pl-muted">{failBlock.code} is passed, so {code} can't be marked failed.</p>{/if}
 			{#if passBlock}<p class="pl-muted">{passBlock.pre} is failed, so {code} can't be marked passed.</p>{/if}
 			{#if acted === code && sum}<p><strong>{sum.headline}.{sum.deltaText ? ` ${sum.deltaText}.` : ''}</strong></p>{/if}
@@ -653,7 +655,7 @@
 							{#if term.column.abs === view.startAbs && spare.length}
 								<details class="pl-term pl-also">
 									<summary><Icon name="chevron" size={16} />You can also take {spare.length} other course{spare.length === 1 ? '' : 's'}</summary>
-									<p class="pl-muted">Their prerequisites are done, so swap one in if a section is full.</p>
+									<p class="pl-muted">You can take these next sem too. Pick one if a class you planned is full.</p>
 									<ul class="pl-rows nograde">
 										{#each spare as code (code)}
 											{@const c = model.byCode.get(code)!}
