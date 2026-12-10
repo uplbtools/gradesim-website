@@ -1,3 +1,10 @@
+## [0.47.2](https://github.com/uplbtools/gradesim-website/compare/v0.47.1...v0.47.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **planner:** a what-if link checks the program from the same link ([#547](https://github.com/uplbtools/gradesim-website/issues/547)) ([9353993](https://github.com/uplbtools/gradesim-website/commit/9353993a3902c6556af909f2a5fc06b5deb15f00))
+
 ## [0.47.1](https://github.com/uplbtools/gradesim-website/compare/v0.47.0...v0.47.1) (2026-12-10)
 
 
