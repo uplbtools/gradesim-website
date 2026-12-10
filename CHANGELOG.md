@@ -1,3 +1,10 @@
+# [0.50.0](https://github.com/uplbtools/gradesim-website/compare/v0.49.0...v0.50.0) (2026-12-10)
+
+
+### Features
+
+* **grades:** list your program's courses first in Add a course ([#569](https://github.com/uplbtools/gradesim-website/issues/569)) ([9d0a586](https://github.com/uplbtools/gradesim-website/commit/9d0a586300813e3d0c6db401b2e359c817d82738))
+
 # [0.49.0](https://github.com/uplbtools/gradesim-website/compare/v0.48.0...v0.49.0) (2026-12-10)
 
 
