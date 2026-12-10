@@ -59,6 +59,7 @@ test('a failed course comes back as a retake after its failed attempt', () => {
 	expect(failedCol.cards.find((c) => c.code === 'MATH 27')!.status).toBe('failed');
 	expect(primary['CMSC 12'].status).toBe('passed');
 	expect(summary(v).headline).toMatch(/^Graduate /);
+	expect(summary(v).sub).toContain(`${v.left.units} of ${v.left.courses.reduce((n, c) => n + (Number(c.units) || 0), 0)} units left`);
 });
 
 test('marking the failed course passed removes the retake and can only help', () => {

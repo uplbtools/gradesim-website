@@ -485,7 +485,9 @@ export function summary(v: View) {
 	const mids = r.plan.filter((p) => p.courses.length && (v.startAbs + p.termIndex) % 3 === 2).length;
 	const sems = r.plan.filter((p) => p.courses.length).length - mids;
 	const nowTaking = Object.values(v.info).some((i) => i.status === 'inprogress');
-	const left = gradAbs != null ? `${termsText(sems)}${mids ? `, ${mids} midyear${mids === 1 ? '' : 's'}` : ''} and ${unitsText(v.left.units)}` : unitsText(v.left.units);
+	const total = v.left.courses.reduce((n, c) => n + (Number(c.units) || 0), 0);
+	const units = `${v.left.units} of ${unitsText(total)}`;
+	const left = gradAbs != null ? `${termsText(sems)}${mids ? `, ${mids} midyear${mids === 1 ? '' : 's'}` : ''} and ${units}` : units;
 	const sub = `${left} left${nowTaking ? ', counting this sem' : ''}.`;
 
 	const showCosts = v.costs.length > 1;
