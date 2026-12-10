@@ -27,8 +27,10 @@
 	<div class="bar">
 		<a class="brand" href={resolve('/')}>
 			<img src="/plumbob.svg" alt="" width="20" height="30" />
-			<span class="name">Elbi GradeSim</span>
-			<span class="by">by UPLB Tools</span>
+			<span class="words">
+				<span class="name">Elbi GradeSim</span>
+				<span class="by">by UPLB Tools</span>
+			</span>
 		</a>
 
 		{#if onApp && app.ready && (app.hasData || app.blank) && !app.needsProgram}
@@ -107,6 +109,12 @@
 		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: 1.15rem;
+	}
+
+	.words {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
 	}
 
 	.by {
@@ -197,7 +205,13 @@
 	}
 
 	@media (max-width: 479px) {
-		.by,
+		.words {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0;
+			line-height: 1.2;
+		}
+
 		.menu-word {
 			display: none;
 		}
