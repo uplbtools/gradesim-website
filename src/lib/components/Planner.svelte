@@ -149,7 +149,7 @@
 
 	const colleges = programsByCollege();
 	let shiftTo = $state('');
-	const shift = $derived(shiftTo && view ? shiftEstimate(view, shiftTo, app.gwa.gwa) : null);
+	const shift = $derived(shiftTo && view ? shiftEstimate(view, shiftTo, app.gwa) : null);
 
 	// Academic years, each with its terms. Named courses come first, then the GE, HK, NSTP and elective slots.
 	const years = $derived.by(() => {
@@ -820,10 +820,44 @@
 					</select>
 				</label>
 				{#if shift}
-					<p class="pl-result">{shift.line}</p>
-					<p class="pl-result">{shift.credit}</p>
-					{#each shift.notes as n (n)}<p class="pl-muted">{n}</p>{/each}
-					<p class="pl-muted">This is an estimate. It assumes you get a slot, and it only counts the courses in your AMIS grades.</p>
+					{#if shift.timeline}
+						{@const t = shift.timeline}
+						{@const max = Math.max(...t.rows.map((r) => r.sems))}
+						<div class="sh-time" role="img" aria-label={shift.line}>
+							{#each t.rows as r (r.label)}
+								<div class="sh-row">
+									<span class="sh-name">{r.label}</span>
+									<span class="sh-when">{r.when}</span>
+									<span class="sh-bar" style:grid-template-columns="repeat({max}, 1fr)">
+										{#each [...Array(r.sems).keys()] as k (k)}<span class:diff={k >= r.sems - r.extra}></span>{/each}
+									</span>
+								</div>
+							{/each}
+							<span class="sh-diff"><Icon name="clock" size={14} />{t.diff}</span>
+							<span class="sh-axis"><span>{t.start}</span><span>{max} sems</span></span>
+						</div>
+						{#if shift.takes}<p class="pl-muted">{shift.takes}</p>{/if}
+					{:else}
+						<p class="pl-result">{shift.line}</p>
+					{/if}
+					<p class="sh-head">{shift.count}</p>
+					<ul class="sh-chips">
+						{#each shift.chips as c (c.code)}
+							<li class="sh-chip {c.state}">{c.code}<span class="visually-hidden">{c.state === 'slot' ? ', counts' : c.state === 'elective' ? ', counts as an elective' : ", doesn't count"}</span></li>
+						{/each}
+					</ul>
+					<p class="sh-legend"><span class="sh-chip slot">Required</span><span class="sh-chip elective">Elective</span><span class="sh-chip none">Doesn't count</span></p>
+					<ul class="sh-rules">
+						{#each shift.rules as r (r.label)}
+							<li class={r.ok ? 'ok' : 'bad'}>
+								<Icon name={r.ok ? 'check' : 'x'} size={16} />
+								<span>{r.label}</span>
+								{#if r.have}<span class="sh-have">You have {r.have}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+					<p class="pl-muted">{shift.note}</p>
+					<p class="sh-foot pl-muted">This is an estimate from your AMIS grades.</p>
 					<button type="button" class="textbtn" onclick={() => { app.selectProgram(shiftTo); shiftTo = ''; }}>Plan in {UPLB_PROGRAMS[shiftTo].name}</button>
 				{/if}
 			</details>
