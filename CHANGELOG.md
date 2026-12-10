@@ -1,3 +1,10 @@
+# [0.51.0](https://github.com/uplbtools/gradesim-website/compare/v0.50.0...v0.51.0) (2026-12-10)
+
+
+### Features
+
+* **planner:** move a course to the sem you pick ([#573](https://github.com/uplbtools/gradesim-website/issues/573)) ([b0517b7](https://github.com/uplbtools/gradesim-website/commit/b0517b71497e16c6d2b6907b79c97b1a8297aa81))
+
 # [0.50.0](https://github.com/uplbtools/gradesim-website/compare/v0.49.0...v0.50.0) (2026-12-10)
 
 
