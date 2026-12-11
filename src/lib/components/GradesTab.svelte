@@ -37,7 +37,7 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
-	let sharing = $state(false);
+	let sharing = $state(true);
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
@@ -95,7 +95,10 @@
 </script>
 
 <div class="grades">
-	<Summary />
+	<div class="home-summary">
+		<Summary />
+		{#if sharing && app.gwa.gwa > 0}<SimpleGwaCard onClose={() => (sharing = false)} />{/if}
+	</div>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
 	<div class="toolbar">
 		<div class="seg" role="group" aria-label="Group courses">
@@ -111,9 +114,6 @@
 			</button>
 		{/if}
 	</div>
-	{#if sharing && app.gwa.gwa > 0}
-		<SimpleGwaCard onClose={() => (sharing = false)} />
-	{/if}
 
 	{#if editing}
 		<section class="card" aria-labelledby="add-title">
@@ -270,6 +270,9 @@
 		flex-direction: column;
 		gap: 16px;
 	}
+
+	.home-summary { display: grid; gap: 16px; }
+	@media (min-width: 900px) { .home-summary { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 
 	.toolbar {
 		display: flex;

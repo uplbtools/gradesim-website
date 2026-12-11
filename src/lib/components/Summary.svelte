@@ -77,7 +77,7 @@
 	{#if need}<p class="next" data-testid="honors-need">{need} <a href="#whatif">Set a target</a></p>{/if}
 	{#if grad}<p class="next" data-testid="grad-line">{grad}. <a href="#planner">See your plan</a></p>{/if}
 	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
+		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. This estimate is unofficial. Check it with the OUR.
 	</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
