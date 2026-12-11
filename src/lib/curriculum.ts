@@ -31,6 +31,8 @@ export interface Specialization {
 	majorCourses?: ChecklistCourse[];
 }
 
+export type SpecializationLabel = 'Major' | 'Specialization' | 'Track' | 'Stream';
+
 export interface Program {
 	code: string;
 	name: string;
@@ -41,6 +43,8 @@ export interface Program {
 	geCoursesRequired?: number;
 	hkCoursesRequired?: number;
 	nstpCoursesRequired?: number;
+	specializationLabel?: SpecializationLabel;
+	specializationWhen?: string;
 	tracks?: Record<string, Track> | null;
 	defaultTrack?: string;
 	specializations?: Record<string, Specialization>;
@@ -230,6 +234,61 @@ export function freeElectiveCourses(program: WithTracks | null | undefined, trac
 /** A known specialization key for the program, else null. */
 export function resolveSpecialization(program: Pick<Program, 'specializations'> | null | undefined, key?: string | null): string | null {
 	return key && program?.specializations?.[key] ? key : null;
+}
+
+export function specializationLabel(program: Pick<Program, 'specializationLabel'> | null | undefined): string {
+	return program?.specializationLabel || 'Specialization';
+}
+
+export function activeProgramCourses(
+	program: Pick<Program, 'majorCourses' | 'specializations'> | null | undefined,
+	key?: string | null
+): ChecklistCourse[] {
+	return applySpecialization(program?.majorCourses || [], program, key);
+}
+
+export function detectSpecialization(
+	program: Pick<Program, 'majorCourses' | 'specializations'> | null | undefined,
+	rows: { code?: string; result?: string }[] | null | undefined
+): string | null {
+	const specs = program?.specializations;
+	if (!specs) return null;
+	const base = new Set((program.majorCourses || []).map((c) => normalizeCourseCode(c.code)));
+	const counts = new Map<string, number>();
+	const byKey: [string, Set<string>][] = [];
+	for (const [key, spec] of Object.entries(specs)) {
+		const codes = new Set(
+			[
+				...(spec.pools || []).flatMap((p) => p.courses),
+				...(spec.courses || []).map((c) => c.code),
+				...(spec.majorCourses || []).map((c) => c.code).filter((c) => !base.has(normalizeCourseCode(c)))
+			].map(normalizeCourseCode)
+		);
+		for (const c of codes) counts.set(c, (counts.get(c) || 0) + 1);
+		byKey.push([key, codes]);
+	}
+	const taken = new Set(
+		(rows || [])
+			.filter((r) => r && r.code && r.result !== 'failed' && r.result !== 'dropped')
+			.map((r) => normalizeCourseCode(r.code!))
+	);
+	let bestKey: string | null = null;
+	let bestScore = 0;
+	let tied = false;
+	for (const [key, codes] of byKey) {
+		let score = 0;
+		for (const c of codes) {
+			if (counts.get(c) === 1 && taken.has(c)) score++;
+		}
+		if (score > bestScore) {
+			bestKey = key;
+			bestScore = score;
+			tied = false;
+		} else if (score > 0 && score === bestScore) {
+			tied = true;
+		}
+	}
+	return bestScore > 0 && !tied ? bestKey : null;
 }
 
 /**

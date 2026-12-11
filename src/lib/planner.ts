@@ -805,6 +805,46 @@ export function shiftEstimate(v: View, code: string, g: Pick<GwaResult, 'gwa' | 
 	return { line, timeline, takes, count, chips, rules, note };
 }
 
+export interface MajorComparison {
+	key: string;
+	name: string;
+	gradLabel: string;
+	gradAbs: number;
+	unitsLeft: number;
+	totalUnits: number;
+	counted: number;
+	note: string;
+}
+
+/** Graduation sem and units left for each major/specialization of the current program. */
+export function compareMajors(v: View, fixes: ChecklistFix[] = [], now = new Date()): MajorComparison[] | null {
+	const program = v.model.program;
+	if (!program.specializations) return null;
+	const attemptKey = (x: Attempt) => `${x.code}:${x.abs}`;
+	return Object.entries(program.specializations).map(([key, spec]) => {
+		const model = modelFor(program.code, v.model.track, key, fixes)!;
+		const to = compute(model, { ...v.input, plannerPins: {}, plannerPetitions: {}, whatif: null }, now);
+		const g = to.now.result.gradTermIndex;
+		const gradAbs = g >= 0 ? to.startAbs + g : -1;
+		const totalUnits = model.courses
+			.filter((c) => !isNonGwaCourseCode(c.code))
+			.reduce((s, c) => s + (Number(c.units) || 0), 0);
+		const passed = to.hist.attempts.filter((x) => x.result === 'passed');
+		const slotKeys = new Set(Object.values(to.hist.byCurr).flat().map(attemptKey));
+		const counted = new Set(passed.filter((x) => slotKeys.has(attemptKey(x))).map((x) => x.code)).size;
+		return {
+			key,
+			name: spec.name,
+			gradLabel: gradAbs >= 0 ? termNameOfAbs(gradAbs) : '—',
+			gradAbs,
+			unitsLeft: to.left.gwaUnits,
+			totalUnits,
+			counted,
+			note: spec.note || ''
+		};
+	});
+}
+
 /* ---------- Save, load and export ---------- */
 
 export const PLAN_KEYS = ['customCourseStatus', 'plannerPins', 'plannerPetitions', 'plannerOptions', 'substitutions'] as const;

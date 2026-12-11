@@ -106,7 +106,9 @@ test('scholars need 15 units and no 5.00, 4.00 or INC that term', () => {
 	const ok = { gwa: 1.45, totalUnits: 15, hasFailOrInc: false };
 	expect(scholarFor(ok)).toBe('University Scholar');
 	expect(scholarFor({ ...ok, gwa: 1.5 })).toBe('College Scholar');
-	expect(scholarFor({ ...ok, gwa: 1.9 })).toBeNull();
+	expect(scholarFor({ ...ok, gwa: 1.9 })).toBe('Honor Roll');
+	expect(scholarFor({ ...ok, gwa: 2.0 })).toBe('Honor Roll');
+	expect(scholarFor({ ...ok, gwa: 2.01 })).toBeNull();
 	expect(scholarFor({ ...ok, totalUnits: 12 })).toBeNull();
 	expect(scholarFor({ ...ok, hasFailOrInc: true })).toBeNull();
 	const row = (code: string, grade: string, units = 3): Course => ({ id: code, termKey: '1251', termLabel: '', ay: '', code, title: '', units, grade });

@@ -1,11 +1,18 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.ts';
-	import { honorFor, lightSems, standingFor } from '#lib/grades.ts';
+	import { groupCourses, groupGWA, honorFor, lightSems, standingFor } from '#lib/grades.ts';
 	import { compute, DEFAULT_PLANNER_OPTIONS, summary } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
+	const latestSem = $derived.by(() => {
+		for (const group of groupCourses(app.courses, 'term')) {
+			const result = groupGWA(group.courses, app.excluded);
+			if (result.gwa > 0) return { label: group.label, gwa: result.gwa };
+		}
+		return null;
+	});
 	const model = $derived(app.model);
 	const passed = $derived(amisCourses(app.grades).filter((r) => r.result === 'passed'));
 	const surplus = $derived(app.surplus);
@@ -50,6 +57,13 @@
 		{#if g.gwa > 0}GWA <span data-testid="gwa">{g.gwa.toFixed(4)}</span>{:else}<span data-testid="gwa">No grades yet</span>{/if}
 		{#if honor && !surplus.length}{@render badge()}{/if}
 	</h2>
+	{#if latestSem}
+		<p class="latest-sem" data-testid="latest-sem-gwa">
+			<span>Latest sem GWA</span>
+			<strong>{latestSem.gwa.toFixed(4)}</strong>
+			<span class="latest-term">{latestSem.label}</span>
+		</p>
+	{/if}
 	{#if surplus.length}
 		<p class="honors-line">
 			GWA for Latin honors <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>
@@ -97,6 +111,32 @@
 		line-height: 1.15;
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.latest-sem {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		gap: 2px 12px;
+		max-width: 28rem;
+		margin: 8px 0;
+		padding: 8px 12px;
+		border: 1px solid var(--brand-line);
+		border-radius: var(--radius-md);
+		background: var(--brand-tint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.latest-sem strong {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		color: var(--brand);
+		font-size: 1.25rem;
+	}
+
+	.latest-term {
+		color: var(--muted);
+		font-size: 0.88rem;
 	}
 
 	.honors-line {

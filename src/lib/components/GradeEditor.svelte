@@ -34,7 +34,11 @@
 
 	const known = $derived(byCode.get(norm(code)));
 	const sorted = $derived.by(() => {
-		const mine = new Set(app.program.majorCourses.map((c) => norm(c.code)));
+		const spec = app.specialization ? app.program.specializations?.[app.specialization] : null;
+		const mine = new Set([
+			...app.programCourses.map((c) => norm(c.code)),
+			...(spec?.pools ?? []).flatMap((p) => p.courses).map(norm)
+		]);
 		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
 	});
 
