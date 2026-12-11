@@ -1,3 +1,10 @@
+# [0.56.0](https://github.com/uplbtools/gradesim-website/compare/v0.55.0...v0.56.0) (2026-12-11)
+
+
+### Features
+
+* show units progress ([#600](https://github.com/uplbtools/gradesim-website/issues/600)) ([#602](https://github.com/uplbtools/gradesim-website/issues/602)) ([873bb3b](https://github.com/uplbtools/gradesim-website/commit/873bb3babc00a3acf975b87442d57b2c89634983))
+
 # [0.55.0](https://github.com/uplbtools/gradesim-website/compare/v0.54.0...v0.55.0) (2026-12-11)
 
 
