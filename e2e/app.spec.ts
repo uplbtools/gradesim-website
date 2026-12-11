@@ -163,8 +163,9 @@ test('the Grades tab says what honors need and when you graduate', async ({ page
 test('JSON import from the extension backup', async ({ page }) => {
 	await importFixture(page);
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
-	// 1.9773 is on no Latin honor track, and Honor Roll is not one.
-	await expect(page.getByText(/Honor Roll|cum laude range/i)).toHaveCount(0);
+	// The overall GWA has no Latin honor badge, but the latest sem is Honor Roll.
+	await expect(page.locator('.summary .honor')).toHaveCount(0);
+	await expect(page.getByTestId('latest-sem-gwa')).toContainText('Honor Roll');
 	await expect(page.locator('details.group').filter({ has: page.getByRole('heading', { name: '1st sem AY 2023-24' }) })).toContainText('MATH 27');
 	await page.getByRole('tab', { name: 'Target' }).click();
 	await expect(page.getByText('Imported 15 courses')).toHaveCount(0);
@@ -562,7 +563,7 @@ test('every Wrapped card is drawn on the picnic art, this sem comes first with i
 	await importFixture(page);
 	await page.getByRole('tab', { name: 'Wrapped' }).click();
 	const card = page.getByRole('img', { name: /drawn on a picnic blanket/ });
-	await expect(card).toHaveAccessibleName(/^Solid sem, GWA 1\.8750, 12 units, drawn/);
+	await expect(card).toHaveAccessibleName(/^Honor Roll, GWA 1\.8750, 12 units, drawn/);
 	await page.getByLabel('GWA on the card').selectOption({ label: '1.8x' });
 	await expect(card).toHaveAccessibleName(/GWA 1\.8x,/);
 	await page.getByLabel('GWA on the card').selectOption({ label: '1.8750' });
