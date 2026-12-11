@@ -2,8 +2,16 @@
 // curriculum-data.test.js, requirements.test.js and planner-sweep.test.js.
 import { expect, test } from 'vitest';
 import { UPLB_CATALOG } from './catalog.ts';
-import { getPlannerCourses, isNonGwaCourseCode, normalizeCourseCode, UPLB_PROGRAMS } from './curriculum.ts';
-import { modelFor } from './planner.ts';
+import {
+	activeProgramCourses,
+	detectSpecialization,
+	getPlannerCourses,
+	isNonGwaCourseCode,
+	normalizeCourseCode,
+	specializationLabel,
+	UPLB_PROGRAMS
+} from './curriculum.ts';
+import { compareMajors, compute, DEFAULT_PLANNER_OPTIONS, modelFor, type PlannerInput } from './planner.ts';
 import { plannerCourseList, remainingRequirements } from './requirements.ts';
 import { enrichCourses, scheduleEarliest } from './scheduler.ts';
 
@@ -126,4 +134,56 @@ test('a BS ChE major plans its own checklist', () => {
 	expect(codes('pulp')).toContain('FPPS 111');
 	expect(codes('pulp')).not.toContain('CHE 191');
 	expect(codes('sugar')).toContain('SUTC 148');
+	expect(activeProgramCourses(che, 'pulp').some((c) => c.code === 'FPPS 111')).toBe(true);
+});
+
+test('all 13 UPLB programs with majors, streams, tracks or specializations list their options', () => {
+	expect(Object.keys(UPLB_PROGRAMS.BSAGRI.specializations!)).toHaveLength(10);
+	expect(Object.keys(UPLB_PROGRAMS.BSHE.specializations!)).toEqual(['hsp', 'hfd', 'soctech']);
+	expect(Object.keys(UPLB_PROGRAMS.BACOMM.specializations!)).toEqual(['speech', 'writing', 'theatre']);
+	expect(Object.keys(UPLB_PROGRAMS.BSABIO.specializations!)).toEqual(['crop', 'animal', 'food', 'crop_protection']);
+	expect(Object.keys(UPLB_PROGRAMS.BSABE.specializations!)).toEqual(['afbe', 'ampe', 'absee', 'lwre', 'fpe']);
+	expect(Object.keys(UPLB_PROGRAMS.BSEE.specializations!)).toEqual(['power', 'electronics', 'computer']);
+	expect(Object.keys(UPLB_PROGRAMS.BSFOR.specializations!)).toEqual(['environmental', 'production', 'social']);
+	expect(specializationLabel(UPLB_PROGRAMS.BSAGRI)).toBe('Major');
+	expect(specializationLabel(UPLB_PROGRAMS.BSFOR)).toBe('Stream');
+	expect(specializationLabel(UPLB_PROGRAMS.BSABME)).toBe('Track');
+	expect(specializationLabel(UPLB_PROGRAMS.BSABE)).toBe('Specialization');
+});
+
+test('detectSpecialization picks an exclusive major from grades and ignores shared or failed courses', () => {
+	expect(detectSpecialization(UPLB_PROGRAMS.BSCHE, [{ code: 'FPPS 111' }])).toBe('pulp');
+	expect(detectSpecialization(UPLB_PROGRAMS.BSCHE, [{ code: 'FPPS 111', result: 'failed' }])).toBeNull();
+	expect(detectSpecialization(UPLB_PROGRAMS.BSEE, [{ code: 'EE 177' }])).toBeNull();
+	expect(detectSpecialization(UPLB_PROGRAMS.BSEE, [{ code: 'EE 177' }, { code: 'EE 162' }])).toBe('power');
+	expect(detectSpecialization(UPLB_PROGRAMS.BSHE, [{ code: 'HFDS 135' }])).toBe('hfd');
+	expect(detectSpecialization(UPLB_PROGRAMS.BACOMM, [{ code: 'THEA 151' }])).toBe('theatre');
+});
+
+test('compareMajors returns grad sem and units left for every major of a program', () => {
+	const blankInput: PlannerInput = {
+		gradesData: null,
+		substitutions: {},
+		customCourseStatus: {},
+		plannerPins: {},
+		plannerPetitions: {},
+		plannerOptions: DEFAULT_PLANNER_OPTIONS,
+		whatif: null
+	};
+	const now = new Date(2026, 8, 1);
+	expect(compareMajors(compute(modelFor('BSCS')!, blankInput, now), [], now)).toBeNull();
+
+	const che = compareMajors(compute(modelFor('BSCHE')!, blankInput, now), [], now)!;
+	expect(che.map((m) => [m.key, m.totalUnits])).toEqual([
+		['general', 161],
+		['sugar', 163],
+		['pulp', 165]
+	]);
+
+	const he = compareMajors(compute(modelFor('BSHE')!, blankInput, now), [], now)!;
+	expect(he.map((m) => m.key)).toEqual(['hsp', 'hfd', 'soctech']);
+	expect(he.every((m) => m.gradAbs >= 0 && m.unitsLeft === 140)).toBe(true);
+
+	const agri = compareMajors(compute(modelFor('BSAGRI')!, blankInput, now), [], now)!;
+	expect(agri).toHaveLength(10);
 });

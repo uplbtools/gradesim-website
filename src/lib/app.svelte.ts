@@ -2,7 +2,7 @@
 // versioned key; nothing is sent anywhere.
 
 import type { ChecklistFix } from './fix.ts';
-import { DEFAULT_PROGRAM, normalizeCourseCode, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
+import { activeProgramCourses, DEFAULT_PROGRAM, detectSpecialization, normalizeCourseCode, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
 import { calculateGWA, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
 import type { GradesPatch } from './importers.ts';
 import { amisCourses, applyRemovals, surplusElectives } from './requirements.ts';
@@ -111,7 +111,17 @@ class AppState {
 	gwa = $derived(calculateGWA(this.courses, this.excluded));
 	program = $derived(UPLB_PROGRAMS[this.s.selectedProgram] ?? UPLB_PROGRAMS[DEFAULT_PROGRAM]);
 	hasData = $derived(this.courses.length > 0);
-	specialization = $derived(resolveSpecialization(this.program, this.s.selectedSpecializations[this.program.code]));
+	detectedSpecialization = $derived(detectSpecialization(this.program, amisCourses(this.grades)));
+	specializationAuto = $derived(!(this.program.code in this.s.selectedSpecializations) && !!this.detectedSpecialization);
+	specialization = $derived.by(() => {
+		const code = this.program.code;
+		if (code in this.s.selectedSpecializations) {
+			const stored = this.s.selectedSpecializations[code];
+			return stored ? resolveSpecialization(this.program, stored) : null;
+		}
+		return this.detectedSpecialization;
+	});
+	programCourses = $derived(activeProgramCourses(this.program, this.specialization));
 	fixes = $derived(this.s.checklistFixes[this.program.code] ?? []);
 	// Saves from before programPicked count as picked when they hold another program.
 	needsProgram = $derived(!this.s.programPicked && this.s.selectedProgram === DEFAULT_PROGRAM && this.shared == null);
@@ -211,8 +221,10 @@ class AppState {
 	/** Pick a specialization for the current program, or none with an empty key. */
 	setSpecialization(key: string) {
 		const all = { ...this.s.selectedSpecializations };
-		if (key) all[this.program.code] = key;
-		else delete all[this.program.code];
+		const code = this.program.code;
+		if (key) all[code] = key;
+		else if (this.detectedSpecialization) all[code] = '';
+		else delete all[code];
 		this.s.selectedSpecializations = all;
 	}
 

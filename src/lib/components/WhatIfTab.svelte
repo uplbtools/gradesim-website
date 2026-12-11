@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { detectTrack, getProgramDataQuality, isNonGwaCourseCode } from '#lib/curriculum.ts';
+	import { detectTrack, getProgramDataQuality, isNonGwaCourseCode, specializationLabel } from '#lib/curriculum.ts';
 	import { HONORS, honorFor } from '#lib/grades.ts';
 	import { modelFor, planTrack, unitsText } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
@@ -24,6 +24,7 @@
 	});
 	const tracks = $derived(app.program.tracks ? Object.entries(app.program.tracks) : []);
 	const specs = $derived(app.program.specializations ? Object.entries(app.program.specializations) : []);
+	const specLabel = $derived(specializationLabel(app.program));
 	const spec = $derived(app.specialization ? app.program.specializations![app.specialization] : null);
 	// Courses a specialization adds outright (BS MST) show as one take-all list.
 	const specRows = $derived.by(() => {
@@ -32,7 +33,7 @@
 	});
 	const pools = $derived([
 		...(spec?.pools ?? []),
-		...(specRows.size ? [{ name: 'Courses for this specialization', slots: [...specRows.keys()], courses: [...specRows.keys()] }] : [])
+		...(specRows.size ? [{ name: `Courses for this ${specLabel.toLowerCase()}`, slots: [...specRows.keys()], courses: [...specRows.keys()] }] : [])
 	]);
 	const passedCodes = $derived(new Set(rows.filter((r) => r.result === 'passed').map((r) => r.code)));
 	const g = $derived(app.honorsGwa);
@@ -220,9 +221,9 @@
 
 			{#if specs.length}
 				<details class="track" open>
-					<summary><Icon name="chevron" size={16} />Specialization</summary>
+					<summary><Icon name="chevron" size={16} />{specLabel}</summary>
 					<label class="field">
-						Field of specialization
+						{specLabel}
 						<select class="select" value={app.specialization ?? ''} onchange={(e) => app.setSpecialization(e.currentTarget.value)}>
 							<option value="">Not chosen yet</option>
 							{#each specs as [key, s] (key)}
@@ -230,6 +231,8 @@
 							{/each}
 						</select>
 					</label>
+					{#if app.specializationAuto}<p class="muted small">Detected from your grades.</p>{/if}
+					{#if app.program.specializationWhen}<p class="muted small">{app.program.specializationWhen}</p>{/if}
 					{#if spec}
 						{#each pools as pool (pool.name)}
 							<h3 class="pool">{pool.name}</h3>

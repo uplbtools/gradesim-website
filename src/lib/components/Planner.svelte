@@ -6,13 +6,14 @@
 	import { parseImport } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
-	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { DEFAULT_PROGRAM, getProgramDataQuality, isNonGwaCourseCode, KNOWN_GE_CODES, programsByCollege, specializationLabel, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import {
 		absLabel,
 		amisTerm,
 		buildColumns,
 		cardFacts,
 		columnFacts,
+		compareMajors,
 		compute,
 		DEFAULT_PLANNER_OPTIONS,
 		exportModel,
@@ -58,6 +59,7 @@
 		onRoomTba?: (payload: { term: number; codes: string[]; program: string }) => void;
 	} = $props();
 	const model = $derived(modelFor(app.s.selectedProgram, planTrack(app.program, app.grades, app.s.track), app.specialization, app.fixes));
+	const specLabel = $derived(specializationLabel(app.program));
 	const quality = $derived(getProgramDataQuality(app.s.selectedProgram));
 	const options = $derived(app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS);
 	const input = $derived<PlannerInput>({
@@ -241,7 +243,6 @@
 		BSABE: 'BS Agricultural and Biosystems Engineering (BSABE)',
 		BSABIO: 'BS Agricultural Biotechnology (BSABIO)',
 		BSBIO: 'BS Biology (BSBIO)',
-		BSCHE: 'BS Chemical Engineering (BSCHE)',
 		BSEE: 'BS Electrical Engineering (BSEE)',
 		BSFOR: 'BS Forestry (BSFOR)',
 		BSHE: 'BS Human Ecology (BSHE)',
@@ -271,6 +272,8 @@
 	}
 	const pickSpec = (c: PlanCourse) =>
 		!app.specialization && Object.values(app.program.specializations ?? {}).some((s) => s.pools?.some((p) => p.slots.includes(c.code)));
+	let compareOpen = $state(false);
+	const majorsList = $derived(compareOpen && view ? compareMajors(view, app.fixes) : null);
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
 	const geElectiveChoices = $derived.by(() => {
 		const required = new Set((model?.courses ?? []).filter((c) => !c.genericRequirement).map((c) => c.code));
@@ -566,7 +569,7 @@
 		<CourseCheck {...check} onsent={checkSent} oncancel={() => (fixing = null)} />
 	{:else}
 		<p class="pl-muted">
-			{pickSpec(c) ? 'Pick your specialization in Plan settings to see which courses count here.' : "GradeSim doesn't know yet which courses count here."}
+			{pickSpec(c) ? `Pick your ${specLabel.toLowerCase()} at the top to see which courses count here.` : "GradeSim doesn't know yet which courses count here."}
 			{#if canCheck(c) && checked === app.program.code}You told us what you took. Thank you!{/if}
 		</p>
 		{#if canCheck(c)}
@@ -783,7 +786,7 @@
 					</label>
 					{#if app.program.specializations}
 						<label class="pl-menu-item pl-field">
-							Specialization
+							{specLabel}
 							<select class="select" value={app.specialization ?? ''} onchange={(e) => app.setSpecialization(e.currentTarget.value)}>
 								<option value="">Not chosen yet</option>
 								{#each Object.entries(app.program.specializations) as [key, s] (key)}
@@ -825,6 +828,31 @@
 		</div>
 
 		<p class="pl-result" aria-live="polite">{#if wiResult}{wiResult} <button class="textbtn" type="button" onclick={clearWhatif}>Clear</button>{/if}</p>
+
+		{#if !embedded && app.shared == null && app.program.specializations}
+			<details class="pl-majors" bind:open={compareOpen}>
+				<summary class="textbtn">Compare {specLabel.toLowerCase()}s</summary>
+				{#if app.program.specializationWhen}<p class="pl-muted">{app.program.specializationWhen}</p>{/if}
+				{#if majorsList}
+					<ul class="mj-list">
+						{#each majorsList as m (m.key)}
+							<li class:on={app.specialization === m.key}>
+								<div class="mj-head">
+									<strong>{m.name}</strong>
+									<span class="mj-meta">{m.gradLabel} · {unitsText(m.unitsLeft)} left{#if app.hasData} · {m.counted} counted{/if}</span>
+								</div>
+								{#if m.note}<p class="pl-muted mj-note">{m.note}</p>{/if}
+								{#if app.specialization === m.key}
+									<span class="mj-cur">Current</span>
+								{:else}
+									<button type="button" class="textbtn mj-use" aria-label="Use {m.name}" onclick={() => app.setSpecialization(m.key)}>Use</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</details>
+		{/if}
 
 		{#if !embedded && app.shared == null && app.hasData}
 			<details class="pl-shift" open={!!shiftTo}>

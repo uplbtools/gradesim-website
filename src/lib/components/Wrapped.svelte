@@ -14,7 +14,8 @@
 	let name = $state('');
 	let show = $state<GwaShow>('none');
 	let semShow = $state<GwaShow>('full');
-	let lunch = $state(false);
+	let semStyle = $state<'tin' | 'lunch' | 'simple'>('tin');
+	let idStyle = $state<'tin' | 'simple'>('tin');
 	let photo = $state(true);
 	let photoImage = $state<HTMLImageElement>();
 	let photoError = $state('');
@@ -26,12 +27,23 @@
 		return new Date(s.fetchedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 	});
 	const ordinal = ['1st', '2nd', '3rd'];
+	const isSimple = $derived((p.frame === 'sem' && semStyle === 'simple') || (p.frame === 'id' && idStyle === 'simple'));
 	const id = $derived.by(() => {
 		const years = new Set(app.courses.map((c) => c.ay)).size;
-		return { name: name.trim(), year: `${ordinal[years - 1] ?? `${years}th`} year`, course: app.needsProgram ? '' : app.program.code, show: p.frame === 'sem' ? semShow : show, amis, photo, photoImage, lunch };
+		return {
+			name: name.trim(),
+			year: `${ordinal[years - 1] ?? `${years}th`} year`,
+			course: app.needsProgram ? '' : app.program.code,
+			show: p.frame === 'sem' ? semShow : show,
+			amis,
+			photo,
+			photoImage,
+			lunch: p.frame === 'sem' && semStyle === 'lunch',
+			simple: isSimple
+		};
 	});
 	const alt = $derived(
-		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), 'drawn on a picnic blanket']
+		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), isSimple ? 'simple GWA story card' : 'drawn on a picnic blanket']
 			.filter(Boolean)
 			.join(', ')
 	);
@@ -152,26 +164,39 @@
 					</select>
 				</label>
 				<label class="field">Card
-					<select class="input" bind:value={lunch}>
-						<option value={false}>Tin</option>
-						<option value={true}>Lunch tray</option>
+					<select class="input" bind:value={semStyle}>
+						<option value="tin">Tin</option>
+						<option value="lunch">Lunch tray</option>
+						<option value="simple">Simple</option>
 					</select>
 				</label>
-				<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
+				{#if !isSimple}
+					<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
+				{/if}
 				{@render gwaPick(semShow, (v) => (semShow = v))}
 			{:else if p.frame === 'id'}
-				<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
+				<label class="field">Card
+					<select class="input" bind:value={idStyle}>
+						<option value="tin">Tin</option>
+						<option value="simple">Simple</option>
+					</select>
+				</label>
+				{#if !isSimple}
+					<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
+				{/if}
 				{@render gwaPick(show, (v) => (show = v))}
 			{/if}
 			{#if p.frame !== 'id' && p.frame !== 'sem'}
 				<label class="check"><input type="checkbox" bind:checked={photo} />Show my photo spot</label>
 			{/if}
-			<label class="field">Your photo
-				<input class="input" type="file" accept="image/*" onchange={loadPhoto} disabled={photoLoading} />
-			</label>
-			{#if photoImage}<button class="btn btn-secondary" type="button" disabled={photoLoading} onclick={() => { photoImage = undefined; photoError = '';  }}>Remove photo</button>{/if}
-			{#if photoError}<p role="alert">{photoError}</p>{/if}
-			<p class="muted" role="status">{photoLoading ? 'Opening your photo' : 'Your photo stays in this tab. It’s included when you save the card.'}</p>
+			{#if !isSimple}
+				<label class="field">Your photo
+					<input class="input" type="file" accept="image/*" onchange={loadPhoto} disabled={photoLoading} />
+				</label>
+				{#if photoImage}<button class="btn btn-secondary" type="button" disabled={photoLoading} onclick={() => { photoImage = undefined; photoError = '';  }}>Remove photo</button>{/if}
+				{#if photoError}<p role="alert">{photoError}</p>{/if}
+				<p class="muted" role="status">{photoLoading ? 'Opening your photo' : 'Your photo stays in this tab. It’s included when you save the card.'}</p>
+			{/if}
 			{#if p.frame && !amis}
 				<p class="muted">Get your grades through the extension to add the From AMIS mark.</p>
 			{/if}

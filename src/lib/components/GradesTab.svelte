@@ -23,6 +23,7 @@
 	import ProgramPrompt from './ProgramPrompt.svelte';
 	import FileButton from './FileButton.svelte';
 	import GradeEditor from './GradeEditor.svelte';
+	import SimpleGwaCard from './SimpleGwaCard.svelte';
 
 	let {
 		extension,
@@ -36,6 +37,7 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
+	let sharing = $state(false);
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
@@ -44,7 +46,7 @@
 	const subCount = $derived(Object.keys(app.s.substitutions).length);
 	const holds = $derived(scholarHolds(app.courses));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
-	const required = $derived([...app.program.majorCourses].sort((a, b) => a.code.localeCompare(b.code)));
+	const required = $derived([...app.programCourses].sort((a, b) => a.code.localeCompare(b.code)));
 	const SOURCE = { extension: 'the extension', file: 'a file or a link', manual: 'what you entered by hand' };
 
 	function addSub() {
@@ -103,7 +105,15 @@
 		<button class="btn btn-secondary" type="button" aria-expanded={editing} onclick={() => (editing = !editing)}>
 			<Icon name="pencil" />{editing ? 'Done editing' : 'Add or edit grades'}
 		</button>
+		{#if app.gwa.gwa > 0}
+			<button class="btn btn-secondary" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
+				<Icon name="award" />Share GWA card
+			</button>
+		{/if}
 	</div>
+	{#if sharing && app.gwa.gwa > 0}
+		<SimpleGwaCard onClose={() => (sharing = false)} />
+	{/if}
 
 	{#if editing}
 		<section class="card" aria-labelledby="add-title">

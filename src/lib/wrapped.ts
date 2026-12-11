@@ -1,7 +1,7 @@
 // Elbi GradeSim Wrapped, ported from the extension popup. The panels are data
 // here; Wrapped.svelte shows them and drawCard() paints the shareable image.
 
-import { groupGWA, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds, termKeyToAbs, type Course } from './grades.ts';
+import { groupGWA, honorFor, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds, termKeyToAbs, type Course } from './grades.ts';
 
 interface Highlight {
 	label: string;
@@ -27,8 +27,16 @@ export interface Panel {
 	progress?: number;
 	/** One more line on the card. */
 	extra?: string;
-	/** Units in the sem, on the sem card. */
+	/** Units in the sem or overall, on GWA cards. */
 	units?: number;
+	/** Credited courses counted in the GWA. */
+	courses?: number;
+	/** Standing label shown on the simple GWA card. */
+	standing?: string;
+	/** Number of active steps (1 to 5) on the simple card's scale bar. */
+	filled?: number;
+	/** Accent tone when in an honor or scholar bracket. */
+	highlighted?: boolean;
 }
 
 interface Sem {
@@ -44,6 +52,7 @@ export function wrappedData(courses: Course[]) {
 	let fails = 0;
 	let weighted = 0;
 	let units = 0;
+	let coursesCount = 0;
 	let passedUnits = 0;
 	let best: { code: string; grade: number } | null = null;
 	let worst: { code: string; grade: number } | null = null;
@@ -66,6 +75,7 @@ export function wrappedData(courses: Course[]) {
 		if (g < 5 && (!worst || g > worst.grade)) worst = { code: c.code, grade: g };
 		weighted += g * c.units;
 		units += c.units;
+		coursesCount++;
 		if (g <= 3) passedUnits += c.units;
 	});
 
@@ -85,6 +95,8 @@ export function wrappedData(courses: Course[]) {
 
 	return {
 		gwa: units > 0 ? weighted / units : 0,
+		totalUnits: units,
+		totalCourses: coursesCount,
 		passedUnits,
 		distinct,
 		numericKinds: Object.keys(distribution).length,
@@ -102,12 +114,36 @@ export function wrappedData(courses: Course[]) {
 
 type Data = ReturnType<typeof wrappedData>;
 
+export interface SimpleStanding {
+	label: string;
+	filled: number;
+	highlighted: boolean;
+}
+
+/** Standing label and 5-step bracket tier for a semester or cumulative GWA. */
+export function simpleStanding(mode: 'sem' | 'overall', gwa: number, opts?: { scholar?: string | null; units?: number }): SimpleStanding {
+	if (mode === 'sem') {
+		if (opts?.scholar === 'University Scholar') return { label: 'University Scholar', filled: 5, highlighted: true };
+		if (opts?.scholar === 'College Scholar') return { label: 'College Scholar', filled: 4, highlighted: true };
+		if (opts?.scholar === 'Honor Roll') return { label: 'Honor Roll', filled: 3, highlighted: true };
+		return gwa <= 3.0 ? { label: 'Good standing', filled: 2, highlighted: false } : { label: 'Keep going', filled: 1, highlighted: false };
+	}
+	const honor = honorFor(gwa, opts?.units ?? 1);
+	if (honor?.key === 'summa') return { label: 'Summa cum laude track', filled: 5, highlighted: true };
+	if (honor?.key === 'magna') return { label: 'Magna cum laude track', filled: 4, highlighted: true };
+	if (honor?.key === 'cum') return { label: 'Cum laude track', filled: 3, highlighted: true };
+	return gwa <= 3.0 ? { label: 'Good standing', filled: 2, highlighted: false } : { label: 'Keep going', filled: 1, highlighted: false };
+}
+
 function thisSemPanel(courses: Course[], d: Data, pick?: number): Panel | null {
 	if (!d.semList.length) return null;
 	const n = Math.min(pick ?? d.semList.length, d.semList.length - 1) + 1;
 	const sem = d.semList[n - 1];
 	const taken = courses.filter((c) => c.termLabel === sem.name);
-	const scholar = scholarHolds(courses).has(taken[0].termKey) ? null : scholarFor(groupGWA(taken));
+	const group = groupGWA(taken);
+	const scholar = scholarHolds(courses).has(taken[0].termKey) ? null : scholarFor(group);
+	const stand = simpleStanding('sem', sem.gwa, { scholar, units: group.totalUnits });
+	const semCourses = taken.filter((c) => !isPrefixExcluded(c.code) && !NON_NUMERIC_GRADES.includes(c.grade) && numericGrade(c.grade) != null && c.units > 0).length;
 	const g = sem.gwa;
 	const title =
 		scholar ? scholar
@@ -122,13 +158,18 @@ function thisSemPanel(courses: Course[], d: Data, pick?: number): Panel | null {
 		value: g.toFixed(4),
 		subtitle: sem.name,
 		message: '',
-		units: taken.filter((c) => !isPrefixExcluded(c.code)).reduce((u, c) => u + (c.units || 0), 0),
+		units: group.totalUnits,
+		courses: semCourses,
+		standing: stand.label,
+		filled: stand.filled,
+		highlighted: stand.highlighted,
 		frame: 'sem'
 	};
 }
 
 function gwaPanel(d: Data): Panel {
 	const g = d.gwa;
+	const stand = g > 0 ? simpleStanding('overall', g, { units: d.totalUnits }) : null;
 	const pick = (): [string, string, string] => {
 		if (g === 0) return ['📚', 'No grades yet', 'Freshie ka ba? Or di pa nag-uupload ng grades si registrar. Either way, good luck this sem.'];
 		if (g <= 1.2) return ['🏆', 'Summa material', "Grabe naman 'to. Penge tips naman. Seryoso, pano mo nagagawa 'yan habang may social life?"];
@@ -140,7 +181,19 @@ function gwaPanel(d: Data): Panel {
 		return ['🌱', 'Comeback arc', "Mababa man ngayon, pwede pa 'yan i-improve. Marami nang naka-recover from this. Kaya mo 'yan."];
 	};
 	const [emoji, title, message] = pick();
-	return { emoji, title, value: g > 0 ? g.toFixed(4) : '--', subtitle: 'My Elbi GWA', message, frame: g > 0 ? 'id' : undefined };
+	return {
+		emoji,
+		title,
+		value: g > 0 ? g.toFixed(4) : '--',
+		subtitle: 'My Elbi GWA',
+		message,
+		units: d.totalUnits,
+		courses: d.totalCourses,
+		standing: stand?.label,
+		filled: stand?.filled,
+		highlighted: stand?.highlighted,
+		frame: g > 0 ? 'id' : undefined
+	};
 }
 
 function semesterPanel(d: Data): Panel {
@@ -240,7 +293,237 @@ export interface IdCard {
 	photo?: boolean;
 	/** Draw the sem card on the lunch tray instead of the tin. */
 	lunch?: boolean;
+	/** Draw the minimalist Simple GWA card for sem or GWA panels. */
+	simple?: boolean;
 	photoImage?: HTMLImageElement;
+}
+
+export interface SimpleGwaCardData {
+	mode: 'sem' | 'overall';
+	gwa: string;
+	show?: GwaShow;
+	termLabel: string;
+	standing: string;
+	filled: number;
+	highlighted: boolean;
+	units: number;
+	courses: number;
+	program?: string;
+	amis?: string;
+	backgroundImage?: HTMLImageElement;
+}
+
+function paintSimpleGwaCard(ctx: CanvasRenderingContext2D, font: string, data: SimpleGwaCardData) {
+	const W = 1080;
+	const H = 1920;
+	const cx = W / 2;
+	const MAROON = '#7b1113';
+	const INK = '#1c1917';
+	const MUTED = '#78716c';
+	const FAINT = '#a8a29e';
+	const BORDER = '#e6ddd4';
+
+	if (data.backgroundImage) {
+		const scale = Math.max(W / data.backgroundImage.naturalWidth, H / data.backgroundImage.naturalHeight);
+		const sw = W / scale;
+		const sh = H / scale;
+		ctx.drawImage(data.backgroundImage, (data.backgroundImage.naturalWidth - sw) / 2, (data.backgroundImage.naturalHeight - sh) / 2, sw, sh, 0, 0, W, H);
+		ctx.fillStyle = 'rgba(247, 243, 238, 0.72)';
+		ctx.fillRect(0, 0, W, H);
+	} else {
+		ctx.fillStyle = '#f7f3ee';
+		ctx.fillRect(0, 0, W, H);
+	}
+
+	// Soft warm-maroon backdrop accents so the story fills the frame gently.
+	ctx.fillStyle = 'rgba(123, 17, 19, 0.035)';
+	ctx.beginPath();
+	ctx.arc(W - 80, 180, 440, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.beginPath();
+	ctx.arc(100, H - 180, 380, 0, Math.PI * 2);
+	ctx.fill();
+
+	// Centered brand header above the card.
+	ctx.textBaseline = 'alphabetic';
+	ctx.font = `700 36px ${font}`;
+	const word = 'Elbi GradeSim';
+	const ww = ctx.measureText(word).width;
+	const totalHeaderW = 36 + 16 + ww;
+	const startX = cx - totalHeaderW / 2;
+	ctx.fillStyle = '#2a8f55';
+	ctx.beginPath();
+	ctx.moveTo(startX + 18, 178);
+	ctx.lineTo(startX, 206);
+	ctx.lineTo(startX + 18, 246);
+	ctx.lineTo(startX + 36, 206);
+	ctx.closePath();
+	ctx.fill();
+	ctx.fillStyle = INK;
+	ctx.textAlign = 'left';
+	ctx.fillText(word, startX + 52, 224);
+
+	// Main card surface.
+	const cardX = 96;
+	const cardY = 330;
+	const cardW = W - cardX * 2;
+	const cardH = 1230;
+	ctx.save();
+	ctx.shadowColor = 'rgba(28, 25, 23, 0.07)';
+	ctx.shadowBlur = 48;
+	ctx.shadowOffsetY = 18;
+	ctx.fillStyle = '#ffffff';
+	ctx.beginPath();
+	ctx.roundRect(cardX, cardY, cardW, cardH, 48);
+	ctx.fill();
+	ctx.restore();
+
+	// Top maroon accent bar clipped inside the rounded card corners.
+	ctx.save();
+	ctx.beginPath();
+	ctx.roundRect(cardX, cardY, cardW, cardH, 48);
+	ctx.clip();
+	ctx.fillStyle = MAROON;
+	ctx.fillRect(cardX, cardY, cardW, 14);
+	ctx.restore();
+
+	ctx.strokeStyle = BORDER;
+	ctx.lineWidth = 2;
+	ctx.beginPath();
+	ctx.roundRect(cardX, cardY, cardW, cardH, 48);
+	ctx.stroke();
+
+	ctx.textAlign = 'center';
+
+	// Term / Overall label (+ optional program code).
+	const headerLine = data.program ? `${data.termLabel}  ·  ${data.program}` : data.termLabel;
+	ctx.font = `600 34px ${font}`;
+	ctx.fillStyle = MUTED;
+	ctx.fillText(headerLine, cx, 492, cardW - 120);
+
+	// Hero GWA numeral.
+	const gwaShown = shownGwa(data.gwa, data.show ?? 'full') || '••••';
+	ctx.font = `800 220px ${font}`;
+	ctx.fillStyle = MAROON;
+	ctx.fillText(gwaShown, cx, 775, cardW - 120);
+
+	// Sub-caption below numeral.
+	ctx.font = `700 24px ${font}`;
+	ctx.fillStyle = FAINT;
+	ctx.fillText(data.mode === 'sem' ? 'SEMESTER GWA' : 'GENERAL WEIGHTED AVERAGE', cx, 855);
+
+	// Standing pill.
+	ctx.font = `700 34px ${font}`;
+	const pillW = Math.min(cardW - 120, ctx.measureText(data.standing).width + 88);
+	const pillH = 68;
+	const pillY = 928;
+	ctx.fillStyle = data.highlighted ? 'rgba(123, 17, 19, 0.08)' : '#f4f0eb';
+	ctx.beginPath();
+	ctx.roundRect(cx - pillW / 2, pillY, pillW, pillH, 34);
+	ctx.fill();
+	ctx.strokeStyle = data.highlighted ? 'rgba(123, 17, 19, 0.22)' : '#e5ddd5';
+	ctx.lineWidth = 2;
+	ctx.stroke();
+	ctx.fillStyle = data.highlighted ? MAROON : '#44403c';
+	ctx.fillText(data.standing, cx, pillY + 45, pillW - 44);
+
+	// 5-step standing scale bar.
+	const barW = 640;
+	const segGap = 14;
+	const segW = (barW - segGap * 4) / 5;
+	const barX = cx - barW / 2;
+	const barY = 1072;
+	const filled = Math.max(1, Math.min(5, data.filled));
+	for (let i = 0; i < 5; i++) {
+		ctx.fillStyle = i < filled ? MAROON : '#ebe4dc';
+		ctx.beginPath();
+		ctx.roundRect(barX + i * (segW + segGap), barY, segW, 14, 7);
+		ctx.fill();
+	}
+	ctx.font = `600 22px ${font}`;
+	ctx.fillStyle = FAINT;
+	ctx.textAlign = 'left';
+	ctx.fillText('3.00', barX, barY + 52);
+	ctx.textAlign = 'right';
+	ctx.fillText('1.00', barX + barW, barY + 52);
+
+	// Divider before stats.
+	ctx.strokeStyle = '#efe9e2';
+	ctx.lineWidth = 2;
+	ctx.beginPath();
+	ctx.moveTo(cardX + 84, 1210);
+	ctx.lineTo(cardX + cardW - 84, 1210);
+	ctx.stroke();
+
+	// Two-column bottom stats (Units | Courses).
+	ctx.strokeStyle = '#efe9e2';
+	ctx.beginPath();
+	ctx.moveTo(cx, 1280);
+	ctx.lineTo(cx, 1405);
+	ctx.stroke();
+
+	ctx.textAlign = 'center';
+	const cols: [number, string, string][] = [
+		[cx - 195, String(data.units), 'UNITS'],
+		[cx + 195, String(data.courses), 'COURSES']
+	];
+	cols.forEach(([x, val, label]) => {
+		ctx.font = `800 66px ${font}`;
+		ctx.fillStyle = INK;
+		ctx.fillText(val, x, 1348, 280);
+		ctx.font = `600 24px ${font}`;
+		ctx.fillStyle = MUTED;
+		ctx.fillText(label, x, 1396);
+	});
+
+	// Optional AMIS badge at the bottom of the card.
+	if (data.amis) {
+		ctx.font = `600 26px ${font}`;
+		const label = `From AMIS · ${data.amis}`;
+		const bw = Math.min(cardW - 120, ctx.measureText(label).width + 82);
+		const bx = cx - bw / 2;
+		const by = 1460;
+		ctx.fillStyle = '#ecf7f0';
+		ctx.beginPath();
+		ctx.roundRect(bx, by, bw, 48, 24);
+		ctx.fill();
+		ctx.fillStyle = '#1b7a43';
+		ctx.beginPath();
+		ctx.arc(bx + 28, by + 24, 11, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.strokeStyle = '#ffffff';
+		ctx.lineWidth = 2.6;
+		ctx.lineCap = 'round';
+		ctx.lineJoin = 'round';
+		ctx.beginPath();
+		ctx.moveTo(bx + 22.5, by + 24.5);
+		ctx.lineTo(bx + 26.5, by + 28.5);
+		ctx.lineTo(bx + 34, by + 19.5);
+		ctx.stroke();
+		ctx.textAlign = 'left';
+		ctx.fillStyle = '#1b7a43';
+		ctx.fillText(label, bx + 50, by + 33, bw - 68);
+	}
+
+	// Minimal footer URL below card.
+	ctx.textAlign = 'center';
+	ctx.font = `600 30px ${font}`;
+	ctx.fillStyle = MUTED;
+	ctx.fillText('gradesim.uplb.tools', cx, 1715);
+}
+
+/** Draw the minimalist 1080x1920 Simple GWA story card. */
+export async function drawSimpleGwaCard(canvas: HTMLCanvasElement, data: SimpleGwaCardData): Promise<void> {
+	canvas.width = 1080;
+	canvas.height = 1920;
+	const ctx = canvas.getContext('2d');
+	if (!ctx) return;
+	try {
+		await Promise.all([document.fonts.load('800 96px Figtree'), document.fonts.load('600 36px Figtree')]);
+	} catch {
+		/* system fonts are fine */
+	}
+	paintSimpleGwaCard(ctx, 'Figtree, system-ui, sans-serif', data);
 }
 
 export type GwaShow = 'none' | 'xx' | 'bx' | 'xc' | 'bc' | 'full';
@@ -271,6 +554,21 @@ export async function drawCard(canvas: HTMLCanvasElement, p: Panel, id: IdCard):
 	}
 	const display = 'Figtree, system-ui, sans-serif';
 	const body = display;
+	if (id.simple && (p.frame === 'sem' || p.frame === 'id')) {
+		return paintSimpleGwaCard(ctx, display, {
+			mode: p.frame === 'sem' ? 'sem' : 'overall',
+			gwa: p.value,
+			show: id.show ?? 'full',
+			termLabel: p.frame === 'sem' ? (p.subtitle ?? '') : 'Overall GWA',
+			standing: p.standing ?? p.title,
+			filled: p.filled ?? 2,
+			highlighted: p.highlighted ?? false,
+			units: p.units ?? 0,
+			courses: p.courses ?? 0,
+			program: id.course || undefined,
+			amis: id.amis || undefined
+		});
+	}
 	if (p.frame) return drawFrame(ctx, p, display, id);
 
 	ctx.fillStyle = '#7b1113';
@@ -532,7 +830,7 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		ctx.textAlign = 'center';
 		if (lunch) {
 			at(837, 1042, 0.05, () => text(String(p.units ?? ''), 800, 40, '#e3283b', 0, 90));
-			at(755, 1427, 0, () => text(p.title, 800, 30, /Scholar$/.test(p.title) ? RED : INK, 0, 190));
+			at(755, 1427, 0, () => text(p.title, 800, 30, p.title === 'Honor Roll' || /Scholar$/.test(p.title) ? RED : INK, 0, 190));
 			at(286, 1400, 0, () => {
 				if (!g) return star(0, -24, 34, 0);
 				text(g, 800, 56, '#6b3d12', 5, 175, 4);
@@ -548,7 +846,7 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		}
 		ctx.textAlign = 'center';
 		at(411, 1273, -0.203, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
-		at(514, 1399, -0.203, () => text(p.title, 800, 36, /Scholar$/.test(p.title) ? RED : INK, 0, 245));
+		at(514, 1399, -0.203, () => text(p.title, 800, 36, p.title === 'Honor Roll' || /Scholar$/.test(p.title) ? RED : INK, 0, 245));
 		at(829, 1316, -0.199, () => {
 			if (!g) return star(0, -18, 28, 0);
 			text(g, 800, 52, RED, 0, 175);
