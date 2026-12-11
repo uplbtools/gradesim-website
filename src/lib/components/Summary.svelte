@@ -78,9 +78,9 @@
 		</details>
 	{/if}
 	<div class="summary-results">
-		{#if need}<div class="result" data-testid="honors-need"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong><a href="#whatif">Set a target</a></div>{/if}
-		{#if grad}<div class="result" data-testid="grad-line"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong><a href="#planner">See your plan</a></div>{/if}
-		<div class="result"><span>Units passed</span><strong>{g.passedUnits}</strong>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
+		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a href="#whatif">Set a target</a></div>{/if}
+		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a href="#planner">See your plan</a></div>{/if}
+		<div class="result"><div class="result-copy"><span>Units passed</span><strong>{g.passedUnits}</strong></div>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
 	</div>
 	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
@@ -176,10 +176,11 @@
 	}
 
 	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
-	.result { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.result-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; text-align: left; }
 	.result span { color: var(--muted); }
 	.result strong { color: var(--ink); }
-	@media (max-width: 480px) { .result { grid-template-columns: 1fr auto; } .result a { grid-column: 1 / -1; } }
+	@media (max-width: 480px) { .result { flex-wrap: wrap; } }
 
 	.sub {
 		margin-top: 4px;
