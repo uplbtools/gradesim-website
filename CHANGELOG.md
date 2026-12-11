@@ -1,3 +1,10 @@
+# [0.53.0](https://github.com/uplbtools/gradesim-website/compare/v0.52.0...v0.53.0) (2026-12-11)
+
+
+### Features
+
+* **planner:** BS ChE majors ([#585](https://github.com/uplbtools/gradesim-website/issues/585)) ([69a970a](https://github.com/uplbtools/gradesim-website/commit/69a970a0e1dd084cbeb4fe62c87e43c80436a9dd))
+
 # [0.52.0](https://github.com/uplbtools/gradesim-website/compare/v0.51.1...v0.52.0) (2026-12-10)
 
 
