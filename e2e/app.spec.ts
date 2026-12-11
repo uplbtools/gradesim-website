@@ -804,7 +804,6 @@ test('compare majors compares BS Human Ecology majors and applies one', async ({
 
 test('shareable GWA story card opens on home page and in Wrapped Simple style', async ({ page }) => {
 	await importFixture(page);
-	await page.getByRole('button', { name: 'Share GWA card' }).click();
 	const card = page.getByRole('region', { name: 'Simple GWA story card' });
 	await expect(card).toBeVisible();
 	const preview = card.locator('img.story-preview');
@@ -828,17 +827,17 @@ test('shareable GWA story card opens on home page and in Wrapped Simple style', 
 		canvas.height = img.naturalHeight;
 		const ctx = canvas.getContext('2d')!;
 		ctx.drawImage(img, 0, 0);
-		return Array.from(ctx.getImageData(10, 10, 1, 1).data);
+		return Array.from(ctx.getImageData(294, 754, 1, 1).data);
 	});
 	await expect.poll(corner).not.toBeNull();
 	const originalCorner = await corner();
-	await card.getByLabel('Your story background').setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
+	await card.getByLabel('Your photo').setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
 	await expect.poll(async () => (await corner())?.[1] ?? 999).toBeLessThan(originalCorner![1]);
 	await card.getByRole('button', { name: 'Remove photo' }).click();
 	await expect.poll(async () => (await corner())?.[1] ?? -1).toBe(originalCorner![1]);
 
 	const scope = card.getByLabel('What to show');
-	const firstSem = await scope.locator('option').nth(1).getAttribute('value');
+	const firstSem = await scope.locator('option').nth(2).getAttribute('value');
 	await scope.selectOption(firstSem!);
 	await expect(preview).toHaveAttribute('alt', /Sem/i);
 
