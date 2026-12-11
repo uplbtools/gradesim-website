@@ -6,6 +6,7 @@
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
+	const programUnits = $derived(Number(app.program.totalUnitsRequired) || 0);
 	const latestSem = $derived.by(() => {
 		for (const group of groupCourses(app.courses, 'term')) {
 			const result = groupGWA(group.courses, app.excluded);
@@ -80,7 +81,11 @@
 	<div class="summary-results">
 		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a href="#whatif">Set a target</a></div>{/if}
 		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a href="#planner">See your plan</a></div>{/if}
-		<div class="result"><div class="result-copy"><span>Units passed</span><strong>{g.passedUnits}</strong></div>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
+		<div class="result units-result">
+			<div class="result-copy"><span>Units passed</span><strong>{g.passedUnits}{#if programUnits}/{programUnits}{/if}</strong></div>
+			{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}
+			{#if programUnits}<progress class="units-progress" max={programUnits} value={Math.min(g.passedUnits, programUnits)} aria-label={`Units passed toward ${app.program.name}`}>{g.passedUnits} of {programUnits}</progress>{/if}
+		</div>
 	</div>
 	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
@@ -174,6 +179,11 @@
 
 	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
 	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.units-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+	.units-progress { display: block; grid-column: 1 / -1; width: 100%; height: 0.6rem; margin: 0; border: 0; border-radius: 999px; overflow: hidden; appearance: none; background: var(--brand-tint); }
+	.units-progress::-webkit-progress-bar { border-radius: inherit; background: var(--brand-tint); }
+	.units-progress::-webkit-progress-value { border-radius: inherit; background: var(--brand); }
+	.units-progress::-moz-progress-bar { border-radius: inherit; background: var(--brand); }
 	.result-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; text-align: left; }
 	.result span { color: var(--muted); }
 	.result strong { color: var(--ink); }
