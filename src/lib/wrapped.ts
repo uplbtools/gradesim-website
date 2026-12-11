@@ -849,7 +849,8 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		at(514, 1410, -0.203, () => text(p.title, 800, 36, p.title === 'Honor Roll' || /Scholar$/.test(p.title) ? RED : INK, 0, 245));
 		at(814, 1260, -0.199, () => {
 			if (!g) return star(0, -18, 28, 0);
-			text(g, 800, 52, RED, 0, 175);
+			text('GWA', 700, 25, INK, -34, 175);
+			text(g, 800, 52, RED, 25, 175);
 		});
 		return;
 	}

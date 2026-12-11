@@ -43,6 +43,7 @@
 	let subTaken = $state('');
 
 	const groups = $derived(groupCourses(app.courses, view));
+	const latestGwa = $derived(groupCourses(app.courses, 'term').map((g) => groupGWA(g.courses, app.excluded).gwa).find((gwa) => gwa > 0) ?? 0);
 	const subCount = $derived(Object.keys(app.s.substitutions).length);
 	const holds = $derived(scholarHolds(app.courses));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
@@ -101,14 +102,13 @@
 	</div>
 	<details class="standing-guide">
 		<summary>Academic standing guide</summary>
-		<ul>
-			<li>1.4500 or better. University Scholar</li>
-			<li>Above 1.4500 to 1.7500. College Scholar</li>
-			<li>Above 1.7500 to 2.0000. Honor Roll</li>
-			<li>Above 2.0000 to 3.0000. Good Standing</li>
-			<li>Above 3.0000. Needs Improvement</li>
+		<ul class="standing-scale">
+			<li class:current={latestGwa > 0 && latestGwa <= 1.45}><strong>University Scholar</strong><span>1.4500 or better</span>{#if latestGwa > 0 && latestGwa <= 1.45}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 1.45 && latestGwa <= 1.75}><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span>{#if latestGwa > 1.45 && latestGwa <= 1.75}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 1.75 && latestGwa <= 2}><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span>{#if latestGwa > 1.75 && latestGwa <= 2}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 2 && latestGwa <= 3}><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span>{#if latestGwa > 2 && latestGwa <= 3}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 3}><strong>Needs Improvement</strong><span>Above 3.0000</span>{#if latestGwa > 3}<span class="current-label">Your latest sem</span>{/if}</li>
 		</ul>
-		<p>These ranges follow the UP honorific scholarship system in the Revised UP Code, Articles 381 to 383.</p>
 	</details>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
 	<div class="toolbar">
@@ -288,7 +288,11 @@
 
 	.standing-guide { color: var(--muted); }
 	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }
-	.standing-guide ul { padding-left: 1.25rem; margin: 8px 0; }
+	.standing-scale { list-style: none; padding: 0; margin: 12px 0 0; max-width: 620px; border-top: 1px solid var(--border); }
+	.standing-scale li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 9px 0 9px 14px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); font-size: 0.9rem; }
+	.standing-scale li.current { border-left-color: var(--brand); }
+	.standing-scale strong { color: var(--ink); min-width: 170px; }
+	.standing-scale .current-label { color: var(--brand); font-weight: 600; }
 
 	.toolbar {
 		display: flex;

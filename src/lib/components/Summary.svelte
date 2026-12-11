@@ -77,11 +77,12 @@
 			Latin honors count only the courses your program requires, so {surplus.map((r) => r.code).join(', ')} {surplus.length === 1 ? 'is' : 'are'} left out.
 		</details>
 	{/if}
-	{#if need}<p class="next" data-testid="honors-need">{#if needParts}<strong>{needParts[1]}</strong>{needParts[2]}<strong>{needParts[3]}</strong>{needParts[4]}{:else}{need}{/if} <a href="#whatif">Set a target</a></p>{/if}
-	{#if grad}<p class="next" data-testid="grad-line">{#if grad.startsWith('Graduate ')}Graduate <strong>{grad.slice(9)}</strong>{:else}{grad}{/if}. <a href="#planner">See your plan</a></p>{/if}
-	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. This estimate is unofficial. Check it with the OUR.
-	</p>
+	<div class="summary-results">
+		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a href="#whatif">Set a target</a></div>{/if}
+		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a href="#planner">See your plan</a></div>{/if}
+		<div class="result"><div class="result-copy"><span>Units passed</span><strong>{g.passedUnits}</strong></div>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
+	</div>
+	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}
@@ -124,12 +125,9 @@
 		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		gap: 2px 12px;
-		max-width: 28rem;
-		margin: 8px 0;
-		padding: 8px 12px;
-		border: 1px solid var(--brand-line);
-		border-radius: var(--radius-md);
-		background: var(--brand-tint);
+		margin: 16px 0 0;
+		padding: 14px 0 0;
+		border-top: 1px solid var(--border);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -174,19 +172,12 @@
 		font-size: 0.88rem;
 	}
 
-	.next {
-		margin-top: 4px;
-		max-width: 60ch;
-		color: var(--ink);
-	}
-
-	@media (pointer: coarse) {
-		.next a {
-			display: inline-block;
-			padding: 12px 0;
-			margin: -12px 0;
-		}
-	}
+	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
+	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.result-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; text-align: left; }
+	.result span { color: var(--muted); }
+	.result strong { color: var(--ink); }
+	@media (max-width: 480px) { .result { flex-wrap: wrap; } }
 
 	.sub {
 		margin-top: 4px;
