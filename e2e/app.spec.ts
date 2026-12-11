@@ -781,3 +781,13 @@ test('an extra HK 12 moves to midyear when midyear is on', async ({ page }) => {
 	await move.selectOption(midyear!);
 	await expect(page.getByLabel('Move to')).toHaveValue(midyear!);
 });
+
+test('a BS ChE major swaps in its own courses', async ({ page }) => {
+	await open(page, '/?program=BSCHE#planner');
+	const sheet = page.getByTestId('planner-sheet');
+	await expect(sheet.locator('.pl-row[data-code="CHE 191"]')).toHaveCount(1);
+	await page.getByText('Plan settings', { exact: true }).click();
+	await page.getByLabel('Specialization').selectOption('pulp');
+	await expect(sheet.locator('.pl-row[data-code="FPPS 111"]')).toHaveCount(1);
+	await expect(sheet.locator('.pl-row[data-code="CHE 191"]')).toHaveCount(0);
+});
