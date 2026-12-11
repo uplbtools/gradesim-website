@@ -43,6 +43,7 @@
 	let subTaken = $state('');
 
 	const groups = $derived(groupCourses(app.courses, view));
+	const latestGwa = $derived(groupCourses(app.courses, 'term').map((g) => groupGWA(g.courses, app.excluded).gwa).find((gwa) => gwa > 0) ?? 0);
 	const subCount = $derived(Object.keys(app.s.substitutions).length);
 	const holds = $derived(scholarHolds(app.courses));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
@@ -102,11 +103,11 @@
 	<details class="standing-guide">
 		<summary>Academic standing guide</summary>
 		<ul class="standing-scale">
-			<li><strong>University Scholar</strong><span>1.4500 or better</span></li>
-			<li><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span></li>
-			<li><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span></li>
-			<li><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span></li>
-			<li><strong>Needs Improvement</strong><span>Above 3.0000</span></li>
+			<li class:current={latestGwa > 0 && latestGwa <= 1.45}><strong>University Scholar</strong><span>1.4500 or better</span>{#if latestGwa > 0 && latestGwa <= 1.45}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 1.45 && latestGwa <= 1.75}><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span>{#if latestGwa > 1.45 && latestGwa <= 1.75}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 1.75 && latestGwa <= 2}><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span>{#if latestGwa > 1.75 && latestGwa <= 2}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 2 && latestGwa <= 3}><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span>{#if latestGwa > 2 && latestGwa <= 3}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestGwa > 3}><strong>Needs Improvement</strong><span>Above 3.0000</span>{#if latestGwa > 3}<span class="current-label">Your latest sem</span>{/if}</li>
 		</ul>
 	</details>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
@@ -287,9 +288,11 @@
 
 	.standing-guide { color: var(--muted); }
 	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }
-	.standing-scale { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 12px 0 0; }
-	.standing-scale li { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--border); border-top: 3px solid var(--brand); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.86rem; }
-	.standing-scale strong { color: var(--ink); }
+	.standing-scale { list-style: none; padding: 0; margin: 12px 0 0; max-width: 620px; border-top: 1px solid var(--border); }
+	.standing-scale li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 9px 0 9px 14px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); font-size: 0.9rem; }
+	.standing-scale li.current { border-left-color: var(--brand); }
+	.standing-scale strong { color: var(--ink); min-width: 170px; }
+	.standing-scale .current-label { color: var(--brand); font-weight: 600; }
 
 	.toolbar {
 		display: flex;

@@ -125,12 +125,9 @@
 		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		gap: 2px 12px;
-		max-width: 28rem;
-		margin: 8px 0;
-		padding: 8px 12px;
-		border: 1px solid var(--brand-line);
-		border-radius: var(--radius-md);
-		background: var(--brand-tint);
+		margin: 16px 0 0;
+		padding: 14px 0 0;
+		border-top: 1px solid var(--border);
 		font-variant-numeric: tabular-nums;
 	}
 
