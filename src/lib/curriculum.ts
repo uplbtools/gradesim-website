@@ -27,6 +27,8 @@ export interface Specialization {
 	pools?: SpecializationPool[];
 	/** Full checklist rows the specialization adds. A row with a slot replaces that MAJ slot. */
 	courses?: (ChecklistCourse & { slot?: string })[];
+	/** A major's whole checklist, in place of the program's. */
+	majorCourses?: ChecklistCourse[];
 }
 
 export interface Program {
@@ -235,6 +237,7 @@ export function resolveSpecialization(program: Pick<Program, 'specializations'> 
  * one course per slot puts those courses in the slots. A pool with more
  * courses than slots keeps the slots and lists the courses as options.
  * Its courses are full rows it adds, or puts in a slot when the row names one.
+ * A major with its own majorCourses replaces the checklist.
  */
 export function applySpecialization(
 	rows: ChecklistCourse[],
@@ -243,6 +246,7 @@ export function applySpecialization(
 ): ChecklistCourse[] {
 	const spec = key ? program?.specializations?.[key] : undefined;
 	if (!spec) return rows;
+	if (spec.majorCourses) return spec.majorCourses;
 	const bySlot = new Map<string, { pool: SpecializationPool; i: number }>();
 	(spec.pools || []).forEach((pool) => pool.slots.forEach((slot, i) => bySlot.set(slot, { pool, i })));
 	const toRow = (c: ChecklistCourse & { slot?: string }): ChecklistCourse => {
@@ -379,7 +383,7 @@ export function programCourses() {
 				specializations: Object.fromEntries(
 					Object.entries(p.specializations ?? {}).map(([key, s]) => [
 						key,
-						{ name: s.name, courses: uniq([...(s.pools ?? []).flatMap((pool) => pool.courses), ...(s.courses ?? []).map((c) => c.code)]) }
+						{ name: s.name, courses: uniq([...(s.pools ?? []).flatMap((pool) => pool.courses), ...(s.courses ?? []).map((c) => c.code), ...(s.majorCourses ?? []).filter((c) => !p.majorCourses.some((r) => r.code === c.code)).map((c) => c.code)]) }
 					])
 				)
 			}

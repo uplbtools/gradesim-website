@@ -28,7 +28,7 @@ test('every specialization course is real, not already required, and fills MAJ e
 		Object.entries(p.specializations!).forEach(([key, spec]) => {
 			if (!/page \d+|https:\/\//.test(spec.source)) failures.push(`${p.code} ${key}: no catalog page`);
 			const courseRows = spec.courses || [];
-			courseRows.forEach((c) => {
+			[...courseRows, ...(spec.majorCourses || [])].forEach((c: { code: string; slot?: string; title?: string; units?: number; year?: number; sem?: string }) => {
 				if (c.slot && rows.get(c.slot)?.genericRequirement !== 'elective') failures.push(`${p.code} ${key}: ${c.slot} is not a MAJ elective row`);
 				if (!c.title || !(c.units! > 0) || !(c.year! >= 1) || !['1', '2', 'midyear'].includes(String(c.sem))) failures.push(`${p.code} ${key}: ${c.code} row is incomplete`);
 			});
@@ -47,7 +47,9 @@ test('every specialization course is real, not already required, and fills MAJ e
 			const plan = getPlannerCourses(p, p.defaultTrack, key);
 			const codes = plan.map((c) => normalizeCourseCode(c.code));
 			if (new Set(codes).size !== codes.length) failures.push(`${p.code} ${key}: a course twice`);
-			const added = courseRows.reduce((s, c) => s + (c.units || 0) - (c.slot ? rows.get(c.slot)?.units || 0 : 0), 0);
+			const added = spec.majorCourses
+				? units(spec.majorCourses) - units(p.majorCourses)
+				: courseRows.reduce((s, c) => s + (c.units || 0) - (c.slot ? rows.get(c.slot)?.units || 0 : 0), 0);
 			if (units(plan) !== baseUnits + added) failures.push(`${p.code} ${key}: unit total changed`);
 			const stated = Number((spec.note || '').match(/^(\d+) units in all/)?.[1]);
 			const gwaUnits = units(plan.filter((c) => !isNonGwaCourseCode(c.code)));
@@ -115,4 +117,13 @@ test('a BS AAE student who skipped AGRI 21 still has it left and planned', () =>
 	expect(left.left.some((c) => c.code === 'AGRI 31')).toBe(false);
 	const plan = scheduleEarliest({ courses, passed: new Set(left.fill.keys()), startSem: '1', useMidyear: false, totalUnits: aae.totalUnitsRequired });
 	expect(plan.assignedTerm['AGRI 21']).toBeDefined();
+});
+
+test('a BS ChE major plans its own checklist', () => {
+	const che = UPLB_PROGRAMS.BSCHE;
+	const codes = (key: string) => getPlannerCourses(che, null, key).map((c) => c.code);
+	expect(codes('general')).toContain('CHE 191');
+	expect(codes('pulp')).toContain('FPPS 111');
+	expect(codes('pulp')).not.toContain('CHE 191');
+	expect(codes('sugar')).toContain('SUTC 148');
 });
