@@ -810,6 +810,9 @@ test('shareable GWA story card opens on home page and in Wrapped Simple style', 
 	const preview = card.locator('img.story-preview');
 	await expect(preview).toHaveAttribute('src', /^blob:/);
 	await expect(card.getByRole('button', { name: 'Save story card' })).toBeEnabled();
+	const beforeName = await preview.getAttribute('src');
+	await card.getByLabel('Name on the card').fill('Iska');
+	await expect(preview).not.toHaveAttribute('src', beforeName!);
 	const background = await page.evaluate(() => {
 		const canvas = document.createElement('canvas');
 		canvas.width = canvas.height = 32;
