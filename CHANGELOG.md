@@ -1,3 +1,10 @@
+# [0.54.0](https://github.com/uplbtools/gradesim-website/compare/v0.53.0...v0.54.0) (2026-12-11)
+
+
+### Features
+
+* add major comparison and GWA story cards ([#588](https://github.com/uplbtools/gradesim-website/issues/588)) ([1ced2a5](https://github.com/uplbtools/gradesim-website/commit/1ced2a54eef76d52e0feea2274611d80313be92c))
+
 # [0.53.0](https://github.com/uplbtools/gradesim-website/compare/v0.52.0...v0.53.0) (2026-12-11)
 
 
