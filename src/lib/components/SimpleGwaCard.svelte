@@ -212,7 +212,9 @@
 				{#if photoError}<p role="alert">{photoError}</p>{/if}
 				{#if photoLoading}<p role="status">Opening your photo</p>{/if}
 				<button class="btn btn-primary" type="button" onclick={save} disabled={busy}>
-					<Icon name="download" />{busy ? 'Making image' : 'Save story card'}
+					<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+					<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-8h2.7l.4-3H14V8.1c0-.9.3-1.5 1.5-1.5H17V3.9c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 4V10H8.4v3h2.5v8z"/></svg>
+					{busy ? 'Making image' : 'Save story card'}
 				</button>
 				{#if !amis}
 					<p class="muted small">Get your grades through the extension to add the From AMIS mark.</p>
@@ -245,6 +247,8 @@
 		font-weight: 700;
 	}
 
+
+	@media (min-width: 900px) { .close-btn { display: none; } }
 
 	.close-btn {
 		flex-shrink: 0;

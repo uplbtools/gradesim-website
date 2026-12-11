@@ -97,8 +97,19 @@
 <div class="grades">
 	<div class="home-summary">
 		<Summary />
-		{#if sharing && app.gwa.gwa > 0}<SimpleGwaCard onClose={() => (sharing = false)} />{/if}
+		{#if app.gwa.gwa > 0}<div class:card-closed={!sharing} class="home-card"><SimpleGwaCard onClose={() => (sharing = false)} /></div>{/if}
 	</div>
+	<details class="standing-guide">
+		<summary>Academic standing guide</summary>
+		<ul>
+			<li>1.4500 or better. University Scholar</li>
+			<li>Above 1.4500 to 1.7500. College Scholar</li>
+			<li>Above 1.7500 to 2.0000. Honor Roll</li>
+			<li>Above 2.0000 to 3.0000. Good Standing</li>
+			<li>Above 3.0000. Needs Improvement</li>
+		</ul>
+		<p>These ranges follow the UP honorific scholarship system in the Revised UP Code, Articles 381 to 383.</p>
+	</details>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
 	<div class="toolbar">
 		<div class="seg" role="group" aria-label="Group courses">
@@ -109,8 +120,8 @@
 			<Icon name="pencil" />{editing ? 'Done editing' : 'Add or edit grades'}
 		</button>
 		{#if app.gwa.gwa > 0}
-			<button class="btn btn-secondary" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
-				<Icon name="award" />Share GWA card
+			<button class="btn btn-secondary card-toggle" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
+				<Icon name="award" />{sharing ? 'Hide GWA card' : 'Show GWA card'}
 			</button>
 		{/if}
 	</div>
@@ -272,7 +283,12 @@
 	}
 
 	.home-summary { display: grid; gap: 16px; }
-	@media (min-width: 900px) { .home-summary { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
+	.card-closed { display: none; }
+	@media (min-width: 900px) { .card-closed { display: block; } .card-toggle { display: none; } .home-summary { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
+
+	.standing-guide { color: var(--muted); }
+	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+	.standing-guide ul { padding-left: 1.25rem; margin: 8px 0; }
 
 	.toolbar {
 		display: flex;
