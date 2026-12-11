@@ -77,11 +77,12 @@
 			Latin honors count only the courses your program requires, so {surplus.map((r) => r.code).join(', ')} {surplus.length === 1 ? 'is' : 'are'} left out.
 		</details>
 	{/if}
-	{#if need}<p class="next" data-testid="honors-need">{#if needParts}<strong>{needParts[1]}</strong>{needParts[2]}<strong>{needParts[3]}</strong>{needParts[4]}{:else}{need}{/if} <a href="#whatif">Set a target</a></p>{/if}
-	{#if grad}<p class="next" data-testid="grad-line">{#if grad.startsWith('Graduate ')}Graduate <strong>{grad.slice(9)}</strong>{:else}{grad}{/if}. <a href="#planner">See your plan</a></p>{/if}
-	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. This estimate is unofficial. Check it with the OUR.
-	</p>
+	<div class="summary-results">
+		{#if need}<div class="result" data-testid="honors-need"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong><a href="#whatif">Set a target</a></div>{/if}
+		{#if grad}<div class="result" data-testid="grad-line"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong><a href="#planner">See your plan</a></div>{/if}
+		<div class="result"><span>Units passed</span><strong>{g.passedUnits}</strong>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
+	</div>
+	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}
@@ -174,19 +175,11 @@
 		font-size: 0.88rem;
 	}
 
-	.next {
-		margin-top: 4px;
-		max-width: 60ch;
-		color: var(--ink);
-	}
-
-	@media (pointer: coarse) {
-		.next a {
-			display: inline-block;
-			padding: 12px 0;
-			margin: -12px 0;
-		}
-	}
+	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
+	.result { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.result span { color: var(--muted); }
+	.result strong { color: var(--ink); }
+	@media (max-width: 480px) { .result { grid-template-columns: 1fr auto; } .result a { grid-column: 1 / -1; } }
 
 	.sub {
 		margin-top: 4px;

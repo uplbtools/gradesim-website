@@ -101,14 +101,13 @@
 	</div>
 	<details class="standing-guide">
 		<summary>Academic standing guide</summary>
-		<ul>
-			<li>1.4500 or better. University Scholar</li>
-			<li>Above 1.4500 to 1.7500. College Scholar</li>
-			<li>Above 1.7500 to 2.0000. Honor Roll</li>
-			<li>Above 2.0000 to 3.0000. Good Standing</li>
-			<li>Above 3.0000. Needs Improvement</li>
+		<ul class="standing-scale">
+			<li><strong>University Scholar</strong><span>1.4500 or better</span></li>
+			<li><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span></li>
+			<li><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span></li>
+			<li><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span></li>
+			<li><strong>Needs Improvement</strong><span>Above 3.0000</span></li>
 		</ul>
-		<p>These ranges follow the UP honorific scholarship system in the Revised UP Code, Articles 381 to 383.</p>
 	</details>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
 	<div class="toolbar">
@@ -288,7 +287,9 @@
 
 	.standing-guide { color: var(--muted); }
 	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }
-	.standing-guide ul { padding-left: 1.25rem; margin: 8px 0; }
+	.standing-scale { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 12px 0 0; }
+	.standing-scale li { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--border); border-top: 3px solid var(--brand); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.86rem; }
+	.standing-scale strong { color: var(--ink); }
 
 	.toolbar {
 		display: flex;
