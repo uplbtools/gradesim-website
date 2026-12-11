@@ -1,3 +1,16 @@
+# [0.55.0](https://github.com/uplbtools/gradesim-website/compare/v0.54.0...v0.55.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **grades:** show Reann GWA card on homepage ([#593](https://github.com/uplbtools/gradesim-website/issues/593)) ([8e4fefa](https://github.com/uplbtools/gradesim-website/commit/8e4fefadc2b6721db4a478ebc44b90fd8f621b2e))
+
+
+### Features
+
+* **grades:** add name to GWA card ([#599](https://github.com/uplbtools/gradesim-website/issues/599)) ([cd7def7](https://github.com/uplbtools/gradesim-website/commit/cd7def7f9e56f0ee274e7db8e975137434103d83))
+* **grades:** clarify standing and summary ([#597](https://github.com/uplbtools/gradesim-website/issues/597)) ([a2152dd](https://github.com/uplbtools/gradesim-website/commit/a2152dd4c138b538f5ec544760861bf888c21821))
+
 # [0.54.0](https://github.com/uplbtools/gradesim-website/compare/v0.53.0...v0.54.0) (2026-12-11)
 
 
