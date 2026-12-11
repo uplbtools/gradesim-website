@@ -2,12 +2,13 @@
 	import { onDestroy } from 'svelte';
 	import { app, download } from '#lib/app.svelte.ts';
 	import { groupCourses, groupGWA, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds } from '#lib/grades.ts';
-	import { drawSimpleGwaCard, shownGwa, simpleStanding, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
+	import { drawCard, shownGwa, simpleStanding, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
 	import Icon from './Icon.svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
 
-	let scope = $state('overall');
+	let scope = $state('latest');
+	let name = $state('');
 	let show = $state<GwaShow>('full');
 	let preview = $state('');
 	let busy = $state(false);
@@ -45,7 +46,7 @@
 			.filter((t): t is NonNullable<typeof t> => t !== null);
 	});
 
-	const selectedTerm = $derived(termOptions.find((t) => t.key === scope) ?? null);
+	const selectedTerm = $derived((scope === 'latest' ? termOptions[0] : termOptions.find((t) => t.key === scope)) ?? null);
 
 	const cardData: SimpleGwaCardData | null = $derived.by(() => {
 		const program = app.needsProgram ? undefined : app.program.code;
@@ -84,7 +85,7 @@
 
 	async function renderBlob(data: SimpleGwaCardData) {
 		const canvas = document.createElement('canvas');
-		await drawSimpleGwaCard(canvas, { ...data, backgroundImage: photoImage });
+		await drawCard(canvas, { emoji: '', title: data.standing, value: data.gwa, subtitle: data.termLabel, message: '', frame: data.mode === 'sem' ? 'sem' : 'id', units: data.units }, { name, year: '', course: data.program ?? '', show: data.show, amis: data.amis, photoImage });
 		return new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
 	}
 
@@ -171,7 +172,6 @@
 		<div class="story-head">
 			<div>
 				<h2 class="story-title">Shareable GWA card</h2>
-				<p class="muted story-sub">A clean 9:16 card for Instagram Stories. Nothing leaves your browser.</p>
 			</div>
 			<button class="btn btn-secondary close-btn" type="button" onclick={onClose}>
 				<Icon name="x" size={16} />Close
@@ -189,8 +189,13 @@
 			{/if}
 			<div class="story-controls">
 				<label class="field">
+					Name on the card
+					<input class="input" type="text" maxlength="60" bind:value={name} />
+				</label>
+				<label class="field">
 					What to show
 					<select class="input" bind:value={scope}>
+						<option value="latest">Latest sem</option>
 						<option value="overall">Overall GWA</option>
 						{#each termOptions as t (t.key)}
 							<option value={t.key}>{t.label}</option>
@@ -205,14 +210,16 @@
 						{/each}
 					</select>
 				</label>
-				<label class="field">Your story background
+				<label class="field">Your photo
 					<input class="input" type="file" accept="image/*" onchange={loadBackground} disabled={photoLoading} />
 				</label>
 				{#if photoImage}<button class="btn btn-secondary" type="button" disabled={photoLoading} onclick={removeBackground}>Remove photo</button>{/if}
 				{#if photoError}<p role="alert">{photoError}</p>{/if}
-				<p class="muted small" role="status">{photoLoading ? 'Opening your photo' : 'Your photo stays in this tab. It’s included when you save the card.'}</p>
+				{#if photoLoading}<p role="status">Opening your photo</p>{/if}
 				<button class="btn btn-primary" type="button" onclick={save} disabled={busy}>
-					<Icon name="download" />{busy ? 'Making image' : 'Save story card'}
+					<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+					<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-8h2.7l.4-3H14V8.1c0-.9.3-1.5 1.5-1.5H17V3.9c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 4V10H8.4v3h2.5v8z"/></svg>
+					{busy ? 'Making image' : 'Save story card'}
 				</button>
 				{#if !amis}
 					<p class="muted small">Get your grades through the extension to add the From AMIS mark.</p>
@@ -245,10 +252,8 @@
 		font-weight: 700;
 	}
 
-	.story-sub {
-		font-size: 0.85rem;
-		margin-top: 2px;
-	}
+
+	@media (min-width: 900px) { .close-btn { display: none; } }
 
 	.close-btn {
 		flex-shrink: 0;

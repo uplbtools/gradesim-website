@@ -178,31 +178,16 @@
 		}
 
 		.course {
-			display: flex;
-			flex-wrap: wrap;
+			grid-template-columns: minmax(140px, 180px) minmax(120px, 150px) auto;
 			align-items: end;
+			justify-content: start;
 		}
 
-		.code {
-			flex: 0 0 160px;
-		}
+		.code { grid-column: 1; grid-row: 1; }
+		.grade { grid-column: 2; grid-row: 1; }
+		.add { grid-column: 3; grid-row: 1; }
+		.found, .title { grid-column: 1 / 3; min-width: 0; overflow-wrap: anywhere; }
+		.units { grid-column: 3; }
 
-		.found {
-			align-self: end;
-			padding-block: 11px;
-		}
-
-		.title,
-		.found {
-			flex: 1 1 280px;
-		}
-
-		.units {
-			flex: 0 0 90px;
-		}
-
-		.grade {
-			flex: 0 0 150px;
-		}
 	}
 </style>

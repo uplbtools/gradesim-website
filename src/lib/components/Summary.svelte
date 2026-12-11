@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.ts';
-	import { groupCourses, groupGWA, honorFor, lightSems, standingFor } from '#lib/grades.ts';
+	import { groupCourses, groupGWA, honorFor, lightSems, standingFor, scholarFor, scholarHolds } from '#lib/grades.ts';
 	import { compute, DEFAULT_PLANNER_OPTIONS, summary } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
@@ -9,7 +9,7 @@
 	const latestSem = $derived.by(() => {
 		for (const group of groupCourses(app.courses, 'term')) {
 			const result = groupGWA(group.courses, app.excluded);
-			if (result.gwa > 0) return { label: group.label, gwa: result.gwa };
+			if (result.gwa > 0) return { label: group.label, gwa: result.gwa, scholar: scholarHolds(app.courses).has(group.key) ? null : scholarFor(result) };
 		}
 		return null;
 	});
@@ -25,6 +25,7 @@
 		const o = gwaOutlook(honors.gwa, honors.totalUnits, left, best[1]);
 		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
 	});
+	const needParts = $derived(need.match(/^(.*?)( needs an average of )(\d+\.\d+)( or better from here\.)$/));
 	const grad = $derived(
 		model
 			? summary(
@@ -53,6 +54,7 @@
 </script>
 
 <section class="summary" aria-label="Your GWA">
+	<div class="screenshot-summary">
 	<h2 class="gwa">
 		{#if g.gwa > 0}GWA <span data-testid="gwa">{g.gwa.toFixed(4)}</span>{:else}<span data-testid="gwa">No grades yet</span>{/if}
 		{#if honor && !surplus.length}{@render badge()}{/if}
@@ -61,9 +63,10 @@
 		<p class="latest-sem" data-testid="latest-sem-gwa">
 			<span>Latest sem GWA</span>
 			<strong>{latestSem.gwa.toFixed(4)}</strong>
-			<span class="latest-term">{latestSem.label}</span>
+			<span class="latest-term">{latestSem.label}{#if latestSem.scholar} <strong class="scholar">{latestSem.scholar}</strong>{/if}</span>
 		</p>
 	{/if}
+	</div>
 	{#if surplus.length}
 		<p class="honors-line">
 			GWA for Latin honors <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>
@@ -74,11 +77,12 @@
 			Latin honors count only the courses your program requires, so {surplus.map((r) => r.code).join(', ')} {surplus.length === 1 ? 'is' : 'are'} left out.
 		</details>
 	{/if}
-	{#if need}<p class="next" data-testid="honors-need">{need} <a href="#whatif">Set a target</a></p>{/if}
-	{#if grad}<p class="next" data-testid="grad-line">{grad}. <a href="#planner">See your plan</a></p>{/if}
-	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
-	</p>
+	<div class="summary-results">
+		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a href="#whatif">Set a target</a></div>{/if}
+		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a href="#planner">See your plan</a></div>{/if}
+		<div class="result"><div class="result-copy"><span>Units passed</span><strong>{g.passedUnits}</strong></div>{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}</div>
+	</div>
+	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING[standing.level]}
@@ -113,17 +117,17 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	.screenshot-summary { padding: 20px; border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid var(--border); }
+	.latest-term .scholar { color: var(--brand); font-size: inherit; margin-left: 8px; }
+
 	.latest-sem {
 		display: grid;
 		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		gap: 2px 12px;
-		max-width: 28rem;
-		margin: 8px 0;
-		padding: 8px 12px;
-		border: 1px solid var(--brand-line);
-		border-radius: var(--radius-md);
-		background: var(--brand-tint);
+		margin: 16px 0 0;
+		padding: 14px 0 0;
+		border-top: 1px solid var(--border);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -168,19 +172,12 @@
 		font-size: 0.88rem;
 	}
 
-	.next {
-		margin-top: 4px;
-		max-width: 60ch;
-		color: var(--ink);
-	}
-
-	@media (pointer: coarse) {
-		.next a {
-			display: inline-block;
-			padding: 12px 0;
-			margin: -12px 0;
-		}
-	}
+	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
+	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.result-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; text-align: left; }
+	.result span { color: var(--muted); }
+	.result strong { color: var(--ink); }
+	@media (max-width: 480px) { .result { flex-wrap: wrap; } }
 
 	.sub {
 		margin-top: 4px;

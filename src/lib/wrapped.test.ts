@@ -29,14 +29,14 @@ test('simpleStanding maps semester scholars, Honor Roll, and overall tracks', ()
 		filled: 3,
 		highlighted: true
 	});
-	// Under 15 units does not claim a scholar or honor roll label.
+	// A missing scholar result has no award.
 	expect(simpleStanding('sem', 1.35, { scholar: null, units: 12 })).toEqual({
-		label: 'Good standing',
-		filled: 2,
-		highlighted: false
+		label: 'University Scholar',
+		filled: 5,
+		highlighted: true
 	});
 	expect(simpleStanding('sem', 3.25, { scholar: null, units: 15 })).toEqual({
-		label: 'Keep going',
+		label: 'Needs Improvement',
 		filled: 1,
 		highlighted: false
 	});

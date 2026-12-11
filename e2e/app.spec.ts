@@ -154,7 +154,7 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 
 test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByTestId('honors-need')).toContainText(/needs an average of \d\.\d\d or better|No Latin honor/);
+	await expect(page.getByTestId('honors-need')).toContainText(/\d\.\d\d average or better|No Latin honor/);
 	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
 	await page.getByRole('link', { name: 'See your plan' }).click();
 	await expect(page.getByTestId('grad-term')).toBeVisible();
@@ -163,8 +163,9 @@ test('the Grades tab says what honors need and when you graduate', async ({ page
 test('JSON import from the extension backup', async ({ page }) => {
 	await importFixture(page);
 	await expect(page.getByRole('status').first()).toContainText('Imported 15 courses');
-	// 1.9773 is on no Latin honor track, and Honor Roll is not one.
-	await expect(page.getByText(/Honor Roll|cum laude range/i)).toHaveCount(0);
+	// The overall GWA has no Latin honor badge, but the latest sem is Honor Roll.
+	await expect(page.locator('.summary .honor')).toHaveCount(0);
+	await expect(page.getByTestId('latest-sem-gwa')).toContainText('Honor Roll');
 	await expect(page.locator('details.group').filter({ has: page.getByRole('heading', { name: '1st sem AY 2023-24' }) })).toContainText('MATH 27');
 	await page.getByRole('tab', { name: 'Target' }).click();
 	await expect(page.getByText('Imported 15 courses')).toHaveCount(0);
@@ -562,7 +563,7 @@ test('every Wrapped card is drawn on the picnic art, this sem comes first with i
 	await importFixture(page);
 	await page.getByRole('tab', { name: 'Wrapped' }).click();
 	const card = page.getByRole('img', { name: /drawn on a picnic blanket/ });
-	await expect(card).toHaveAccessibleName(/^Solid sem, GWA 1\.8750, 12 units, drawn/);
+	await expect(card).toHaveAccessibleName(/^Honor Roll, GWA 1\.8750, 12 units, drawn/);
 	await page.getByLabel('GWA on the card').selectOption({ label: '1.8x' });
 	await expect(card).toHaveAccessibleName(/GWA 1\.8x,/);
 	await page.getByLabel('GWA on the card').selectOption({ label: '1.8750' });
@@ -804,12 +805,14 @@ test('compare majors compares BS Human Ecology majors and applies one', async ({
 
 test('shareable GWA story card opens on home page and in Wrapped Simple style', async ({ page }) => {
 	await importFixture(page);
-	await page.getByRole('button', { name: 'Share GWA card' }).click();
 	const card = page.getByRole('region', { name: 'Simple GWA story card' });
 	await expect(card).toBeVisible();
 	const preview = card.locator('img.story-preview');
 	await expect(preview).toHaveAttribute('src', /^blob:/);
 	await expect(card.getByRole('button', { name: 'Save story card' })).toBeEnabled();
+	const beforeName = await preview.getAttribute('src');
+	await card.getByLabel('Name on the card').fill('Iska');
+	await expect(preview).not.toHaveAttribute('src', beforeName!);
 	const background = await page.evaluate(() => {
 		const canvas = document.createElement('canvas');
 		canvas.width = canvas.height = 32;
@@ -828,17 +831,17 @@ test('shareable GWA story card opens on home page and in Wrapped Simple style', 
 		canvas.height = img.naturalHeight;
 		const ctx = canvas.getContext('2d')!;
 		ctx.drawImage(img, 0, 0);
-		return Array.from(ctx.getImageData(10, 10, 1, 1).data);
+		return Array.from(ctx.getImageData(294, 754, 1, 1).data);
 	});
 	await expect.poll(corner).not.toBeNull();
 	const originalCorner = await corner();
-	await card.getByLabel('Your story background').setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
+	await card.getByLabel('Your photo').setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
 	await expect.poll(async () => (await corner())?.[1] ?? 999).toBeLessThan(originalCorner![1]);
 	await card.getByRole('button', { name: 'Remove photo' }).click();
 	await expect.poll(async () => (await corner())?.[1] ?? -1).toBe(originalCorner![1]);
 
 	const scope = card.getByLabel('What to show');
-	const firstSem = await scope.locator('option').nth(1).getAttribute('value');
+	const firstSem = await scope.locator('option').nth(2).getAttribute('value');
 	await scope.selectOption(firstSem!);
 	await expect(preview).toHaveAttribute('alt', /Sem/i);
 

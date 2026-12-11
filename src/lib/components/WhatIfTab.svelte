@@ -151,54 +151,6 @@
 		</div>
 	</section>
 
-	<section class="card result" aria-live="polite" aria-labelledby="result-title">
-		<h2 id="result-title" class="h">What you need</h2>
-		{#if !left}
-			<Notice tone="info">GradeSim doesn't have the {app.program.name} checklist yet, so it can't count your remaining units. Your GWA on the Grades tab still works.</Notice>
-		{:else if !validTarget}
-			<p class="muted">Enter a target GWA from 1.00 to 5.00.</p>
-		{:else if answer}
-			<div class="big">
-				<span class="label">{answer.label}</span>
-				<span class="value" data-testid="required">{answer.value}</span>
-				<span class="muted small">{answer.note}</span>
-			<Notice tone={answer.tone}>
-				{answer.text}
-				{#snippet action()}
-					{#if answer.failure}
-						{@const code = answer.failure}
-						<button class="textbtn" type="button" aria-label="See what failing {code} costs in the planner" onclick={() => seeCost(code)}>See what this costs</button>
-					{/if}
-				{/snippet}
-			</Notice>
-			</div>
-			{#if tryRows.length}
-				<details class="track try">
-					<summary><Icon name="chevron" size={16} />Try grades on what's left</summary>
-					{#if projected}
-						<p class="tried" data-testid="projected">
-							Your GWA would be <strong>{projected.gwa.toFixed(4)}</strong>{projected.honor ? `, ${projected.honor.name.toLowerCase()}` : ', no Latin honor'}.
-							<span class="muted small">{projected.n} of {tryRows.length} courses have a grade.</span>
-						</p>
-					{:else}
-						<p class="muted small">Pick a grade for any course and see your GWA.</p>
-					{/if}
-					<ul class="trylist">
-						{#each tryRows as c (c.code)}
-							<li>
-								<label for="try-{c.code}"><strong>{c.code}</strong> <span class="muted small">{unitsText(Number(c.units))}</span></label>
-								<select id="try-{c.code}" class="select" bind:value={tried[c.code]}>
-									<option value="">No grade</option>
-									{#each tryGrades as v (v)}<option value={v}>{v}</option>{/each}
-								</select>
-							</li>
-						{/each}
-					</ul>
-				</details>
-			{/if}
-		{/if}
-	</section>
-
 	{#if left && (tracks.length || specs.length)}
 		<section class="card" aria-label="Track and specialization">
 			{#if tracks.length}
@@ -258,6 +210,56 @@
 			{/if}
 		</section>
 	{/if}
+
+	<section class="card result" aria-live="polite" aria-labelledby="result-title">
+		<h2 id="result-title" class="h">What you need</h2>
+		{#if !left}
+			<Notice tone="info">GradeSim doesn't have the {app.program.name} checklist yet, so it can't count your remaining units. Your GWA on the Grades tab still works.</Notice>
+		{:else if !validTarget}
+			<p class="muted">Enter a target GWA from 1.00 to 5.00.</p>
+		{:else if answer}
+			<div class="big">
+				<span class="label">{answer.label}</span>
+				<span class="value" data-testid="required">{answer.value}</span>
+				<span class="muted small">{answer.note}</span>
+			<Notice tone={answer.tone}>
+				{answer.text}
+				{#snippet action()}
+					{#if answer.failure}
+						{@const code = answer.failure}
+						<button class="textbtn" type="button" aria-label="See what failing {code} costs in the planner" onclick={() => seeCost(code)}>See what this costs</button>
+					{/if}
+				{/snippet}
+			</Notice>
+			</div>
+			{#if tryRows.length}
+				<details class="track try">
+					<summary><Icon name="chevron" size={16} />Try grades on what's left</summary>
+					{#if projected}
+						<p class="tried" data-testid="projected">
+							Your GWA would be <strong>{projected.gwa.toFixed(4)}</strong>{projected.honor ? `, ${projected.honor.name.toLowerCase()}` : ', no Latin honor'}.
+							<span class="muted small">{projected.n} of {tryRows.length} courses have a grade.</span>
+						</p>
+					{:else}
+						<p class="muted small">Pick a grade for any course and see your GWA.</p>
+					{/if}
+					<ul class="trylist">
+						{#each tryRows as c (c.code)}
+							<li>
+								<label for="try-{c.code}"><strong>{c.code}</strong> <span class="muted small">{unitsText(Number(c.units))}</span></label>
+								<select id="try-{c.code}" class="select" bind:value={tried[c.code]}>
+									<option value="">No grade</option>
+									{#each tryGrades as v (v)}<option value={v}>{v}</option>{/each}
+								</select>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		{/if}
+	</section>
+
+
 </div>
 
 <style>
@@ -499,16 +501,4 @@
 		}
 	}
 
-	@media (min-width: 900px) {
-		.whatif {
-			column-gap: 48px;
-			grid-template-columns: 1fr 1fr;
-			align-items: start;
-		}
-
-		.whatif > :global(.notice),
-		.whatif > section:first-of-type {
-			grid-column: 1 / -1;
-		}
-	}
 </style>

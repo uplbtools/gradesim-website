@@ -123,10 +123,10 @@ export interface SimpleStanding {
 /** Standing label and 5-step bracket tier for a semester or cumulative GWA. */
 export function simpleStanding(mode: 'sem' | 'overall', gwa: number, opts?: { scholar?: string | null; units?: number }): SimpleStanding {
 	if (mode === 'sem') {
-		if (opts?.scholar === 'University Scholar') return { label: 'University Scholar', filled: 5, highlighted: true };
-		if (opts?.scholar === 'College Scholar') return { label: 'College Scholar', filled: 4, highlighted: true };
-		if (opts?.scholar === 'Honor Roll') return { label: 'Honor Roll', filled: 3, highlighted: true };
-		return gwa <= 3.0 ? { label: 'Good standing', filled: 2, highlighted: false } : { label: 'Keep going', filled: 1, highlighted: false };
+		if (gwa <= 1.45) return { label: 'University Scholar', filled: 5, highlighted: true };
+		if (gwa <= 1.75) return { label: 'College Scholar', filled: 4, highlighted: true };
+		if (gwa <= 2.0) return { label: 'Honor Roll', filled: 3, highlighted: true };
+		return gwa <= 3 ? { label: 'Good Standing', filled: 2, highlighted: false } : { label: 'Needs Improvement', filled: 1, highlighted: false };
 	}
 	const honor = honorFor(gwa, opts?.units ?? 1);
 	if (honor?.key === 'summa') return { label: 'Summa cum laude track', filled: 5, highlighted: true };
@@ -826,7 +826,7 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 			(lunch
 				? [[id.name, 492, 947, 155], [when, 510, 1011, 148], [id.course, 513, 1076, 150]]
 				: [[id.name, 548, 612, 245], [when, 552, 713, 265], [id.course, 608, 793, 205]]) as [string, number, number, number][]
-		).forEach(([t, x, y, max]) => at(x, y, lunch ? -0.1 : -0.13, () => text(t, 700, lunch ? 28 : 38, lunch ? '#ffffff' : INK, 0, max)));
+		).forEach(([t, x, y, max]) => at(x, y, lunch ? -0.1 : -0.19, () => text(t, 700, lunch ? 28 : 38, lunch ? '#ffffff' : INK, 0, max)));
 		ctx.textAlign = 'center';
 		if (lunch) {
 			at(837, 1042, 0.05, () => text(String(p.units ?? ''), 800, 40, '#e3283b', 0, 90));
@@ -845,11 +845,12 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 			return;
 		}
 		ctx.textAlign = 'center';
-		at(411, 1273, -0.203, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
-		at(514, 1399, -0.203, () => text(p.title, 800, 36, p.title === 'Honor Roll' || /Scholar$/.test(p.title) ? RED : INK, 0, 245));
-		at(829, 1316, -0.199, () => {
+		at(411, 1285, -0.203, () => text(String(p.units ?? ''), 800, 40, INK, 0, 220));
+		at(514, 1410, -0.203, () => text(p.title, 800, 36, p.title === 'Honor Roll' || /Scholar$/.test(p.title) ? RED : INK, 0, 245));
+		at(814, 1260, -0.199, () => {
 			if (!g) return star(0, -18, 28, 0);
-			text(g, 800, 52, RED, 0, 175);
+			text('GWA', 700, 25, INK, -34, 175);
+			text(g, 800, 52, RED, 25, 175);
 		});
 		return;
 	}
