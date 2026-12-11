@@ -26,7 +26,10 @@
 	const specs = $derived(app.program.specializations ? Object.entries(app.program.specializations) : []);
 	const spec = $derived(app.specialization ? app.program.specializations![app.specialization] : null);
 	// Courses a specialization adds outright (BS MST) show as one take-all list.
-	const specRows = $derived(new Map((spec?.courses ?? []).map((c) => [c.code, c])));
+	const specRows = $derived.by(() => {
+		const base = new Set(app.program.majorCourses.map((c) => c.code));
+		return new Map([...(spec?.courses ?? []), ...(spec?.majorCourses ?? []).filter((c) => !base.has(c.code))].map((c) => [c.code, c]));
+	});
 	const pools = $derived([
 		...(spec?.pools ?? []),
 		...(specRows.size ? [{ name: 'Courses for this specialization', slots: [...specRows.keys()], courses: [...specRows.keys()] }] : [])
