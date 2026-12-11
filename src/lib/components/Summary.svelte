@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.ts';
-	import { groupCourses, groupGWA, honorFor, lightSems, standingFor } from '#lib/grades.ts';
+	import { groupCourses, groupGWA, honorFor, lightSems, standingFor, scholarFor, scholarHolds } from '#lib/grades.ts';
 	import { compute, DEFAULT_PLANNER_OPTIONS, summary } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
@@ -9,7 +9,7 @@
 	const latestSem = $derived.by(() => {
 		for (const group of groupCourses(app.courses, 'term')) {
 			const result = groupGWA(group.courses, app.excluded);
-			if (result.gwa > 0) return { label: group.label, gwa: result.gwa };
+			if (result.gwa > 0) return { label: group.label, gwa: result.gwa, scholar: scholarHolds(app.courses).has(group.key) ? null : scholarFor(result) };
 		}
 		return null;
 	});
@@ -25,6 +25,7 @@
 		const o = gwaOutlook(honors.gwa, honors.totalUnits, left, best[1]);
 		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
 	});
+	const needParts = $derived(need.match(/^(.*?)( needs an average of )(\d+\.\d+)( or better from here\.)$/));
 	const grad = $derived(
 		model
 			? summary(
@@ -53,6 +54,7 @@
 </script>
 
 <section class="summary" aria-label="Your GWA">
+	<div class="screenshot-summary">
 	<h2 class="gwa">
 		{#if g.gwa > 0}GWA <span data-testid="gwa">{g.gwa.toFixed(4)}</span>{:else}<span data-testid="gwa">No grades yet</span>{/if}
 		{#if honor && !surplus.length}{@render badge()}{/if}
@@ -61,9 +63,10 @@
 		<p class="latest-sem" data-testid="latest-sem-gwa">
 			<span>Latest sem GWA</span>
 			<strong>{latestSem.gwa.toFixed(4)}</strong>
-			<span class="latest-term">{latestSem.label}</span>
+			<span class="latest-term">{latestSem.label}{#if latestSem.scholar} <strong class="scholar">{latestSem.scholar}</strong>{/if}</span>
 		</p>
 	{/if}
+	</div>
 	{#if surplus.length}
 		<p class="honors-line">
 			GWA for Latin honors <strong data-testid="honors-gwa">{honors.gwa.toFixed(4)}</strong>
@@ -74,10 +77,10 @@
 			Latin honors count only the courses your program requires, so {surplus.map((r) => r.code).join(', ')} {surplus.length === 1 ? 'is' : 'are'} left out.
 		</details>
 	{/if}
-	{#if need}<p class="next" data-testid="honors-need">{need} <a href="#whatif">Set a target</a></p>{/if}
-	{#if grad}<p class="next" data-testid="grad-line">{grad}. <a href="#planner">See your plan</a></p>{/if}
+	{#if need}<p class="next" data-testid="honors-need">{#if needParts}<strong>{needParts[1]}</strong>{needParts[2]}<strong>{needParts[3]}</strong>{needParts[4]}{:else}{need}{/if} <a href="#whatif">Set a target</a></p>{/if}
+	{#if grad}<p class="next" data-testid="grad-line">{#if grad.startsWith('Graduate ')}Graduate <strong>{grad.slice(9)}</strong>{:else}{grad}{/if}. <a href="#planner">See your plan</a></p>{/if}
 	<p class="sub">
-		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. Unofficial, so check with the OUR.
+		{g.passedUnits} units passed{#if g.excludedCount}, {g.excludedUnits} left out{/if}. This estimate is unofficial. Check it with the OUR.
 	</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
@@ -112,6 +115,9 @@
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
+
+	.screenshot-summary { padding: 20px; border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid var(--border); }
+	.latest-term .scholar { color: var(--brand); font-size: inherit; margin-left: 8px; }
 
 	.latest-sem {
 		display: grid;
