@@ -8,6 +8,7 @@
 	let { onClose }: { onClose: () => void } = $props();
 
 	let scope = $state('latest');
+	let name = $state('');
 	let show = $state<GwaShow>('full');
 	let preview = $state('');
 	let busy = $state(false);
@@ -84,7 +85,7 @@
 
 	async function renderBlob(data: SimpleGwaCardData) {
 		const canvas = document.createElement('canvas');
-		await drawCard(canvas, { emoji: '', title: data.standing, value: data.gwa, subtitle: data.termLabel, message: '', frame: data.mode === 'sem' ? 'sem' : 'id', units: data.units }, { name: '', year: '', course: data.program ?? '', show: data.show, amis: data.amis, photoImage });
+		await drawCard(canvas, { emoji: '', title: data.standing, value: data.gwa, subtitle: data.termLabel, message: '', frame: data.mode === 'sem' ? 'sem' : 'id', units: data.units }, { name, year: '', course: data.program ?? '', show: data.show, amis: data.amis, photoImage });
 		return new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
 	}
 
@@ -187,6 +188,10 @@
 				<div class="story-preview loading" role="img" aria-label="Drawing your story card"></div>
 			{/if}
 			<div class="story-controls">
+				<label class="field">
+					Name on the card
+					<input class="input" type="text" maxlength="60" bind:value={name} />
+				</label>
 				<label class="field">
 					What to show
 					<select class="input" bind:value={scope}>
