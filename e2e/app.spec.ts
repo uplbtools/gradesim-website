@@ -154,7 +154,7 @@ test('manual entry: add courses by hand and the GWA shows', async ({ page }) => 
 
 test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByTestId('honors-need')).toContainText(/needs an average of \d\.\d\d or better|No Latin honor/);
+	await expect(page.getByTestId('honors-need')).toContainText(/\d\.\d\d average or better|No Latin honor/);
 	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
 	await page.getByRole('link', { name: 'See your plan' }).click();
 	await expect(page.getByTestId('grad-term')).toBeVisible();
