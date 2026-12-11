@@ -786,8 +786,63 @@ test('a BS ChE major swaps in its own courses', async ({ page }) => {
 	await open(page, '/?program=BSCHE#planner');
 	const sheet = page.getByTestId('planner-sheet');
 	await expect(sheet.locator('.pl-row[data-code="CHE 191"]')).toHaveCount(1);
-	await page.getByText('Plan settings', { exact: true }).click();
-	await page.getByLabel('Specialization').selectOption('pulp');
+	await page.locator('#header-major').selectOption('pulp');
 	await expect(sheet.locator('.pl-row[data-code="FPPS 111"]')).toHaveCount(1);
 	await expect(sheet.locator('.pl-row[data-code="CHE 191"]')).toHaveCount(0);
+});
+
+test('compare majors compares BS Human Ecology majors and applies one', async ({ page }) => {
+	await open(page, '/?program=BSHE#planner');
+	await page.getByText('Compare majors', { exact: true }).click();
+	const list = page.locator('.mj-list');
+	await expect(list.getByText('Human Settlements Planning')).toBeVisible();
+	await expect(list.getByText('Human and Family Development')).toBeVisible();
+	await expect(list.getByText('Social Technology')).toBeVisible();
+	await page.getByRole('button', { name: 'Use Human and Family Development' }).click();
+	await expect(page.locator('#header-major')).toHaveValue('hfd');
+});
+
+test('shareable GWA story card opens on home page and in Wrapped Simple style', async ({ page }) => {
+	await importFixture(page);
+	await page.getByRole('button', { name: 'Share GWA card' }).click();
+	const card = page.getByRole('region', { name: 'Simple GWA story card' });
+	await expect(card).toBeVisible();
+	const preview = card.locator('img.story-preview');
+	await expect(preview).toHaveAttribute('src', /^blob:/);
+	await expect(card.getByRole('button', { name: 'Save story card' })).toBeEnabled();
+	const background = await page.evaluate(() => {
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = 32;
+		const ctx = canvas.getContext('2d')!;
+		ctx.fillStyle = 'red';
+		ctx.fillRect(0, 0, 32, 32);
+		return canvas.toDataURL().split(',')[1];
+	});
+	const corner = () => preview.evaluate(async (el) => {
+		const img = el as HTMLImageElement;
+		const src = img.currentSrc;
+		try { await img.decode(); } catch { return null; }
+		if (src !== img.currentSrc) return null;
+		const canvas = document.createElement('canvas');
+		canvas.width = img.naturalWidth;
+		canvas.height = img.naturalHeight;
+		const ctx = canvas.getContext('2d')!;
+		ctx.drawImage(img, 0, 0);
+		return Array.from(ctx.getImageData(10, 10, 1, 1).data);
+	});
+	await expect.poll(corner).not.toBeNull();
+	const originalCorner = await corner();
+	await card.getByLabel('Your story background').setInputFiles({ name: 'background.png', mimeType: 'image/png', buffer: Buffer.from(background, 'base64') });
+	await expect.poll(async () => (await corner())?.[1] ?? 999).toBeLessThan(originalCorner![1]);
+	await card.getByRole('button', { name: 'Remove photo' }).click();
+	await expect.poll(async () => (await corner())?.[1] ?? -1).toBe(originalCorner![1]);
+
+	const scope = card.getByLabel('What to show');
+	const firstSem = await scope.locator('option').nth(1).getAttribute('value');
+	await scope.selectOption(firstSem!);
+	await expect(preview).toHaveAttribute('alt', /Sem/i);
+
+	await page.getByRole('tab', { name: 'Wrapped' }).click();
+	await page.locator('.wrapped .opts select:has(option[value="simple"])').selectOption('simple');
+	await expect(page.locator('img.frame')).toHaveAttribute('alt', /simple GWA story card/);
 });

@@ -1,0 +1,304 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { app, download } from '#lib/app.svelte.ts';
+	import { groupCourses, groupGWA, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds } from '#lib/grades.ts';
+	import { drawSimpleGwaCard, shownGwa, simpleStanding, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
+	import Icon from './Icon.svelte';
+
+	let { onClose }: { onClose: () => void } = $props();
+
+	let scope = $state('overall');
+	let show = $state<GwaShow>('full');
+	let preview = $state('');
+	let busy = $state(false);
+	let photoImage = $state<HTMLImageElement>();
+	let photoUrl = '';
+	let photoError = $state('');
+	let photoLoading = $state(false);
+
+	const shows: GwaShow[] = ['full', 'bc', 'bx', 'xc', 'xx'];
+	const holds = $derived(scholarHolds(app.courses));
+	const amis = $derived.by(() => {
+		const s = app.s;
+		if (s.source !== 'extension' || s.handEdited || Object.keys(s.removals).length || app.excluded.size || !s.fetchedAt) return '';
+		return new Date(s.fetchedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+	});
+
+	const termOptions = $derived.by(() => {
+		return groupCourses(app.courses, 'term')
+			.map((g) => {
+				const stats = groupGWA(g.courses, app.excluded);
+				if (!(stats.gwa > 0)) return null;
+				const scholar = holds.has(g.key) ? null : scholarFor(stats);
+				const coursesCount = g.courses.filter(
+					(c) => !app.excluded.has(c.id) && !isPrefixExcluded(c.code) && !NON_NUMERIC_GRADES.includes(c.grade) && numericGrade(c.grade) != null && c.units > 0
+				).length;
+				return {
+					key: g.key,
+					label: g.label,
+					gwa: stats.gwa,
+					units: stats.totalUnits,
+					courses: coursesCount,
+					scholar
+				};
+			})
+			.filter((t): t is NonNullable<typeof t> => t !== null);
+	});
+
+	const selectedTerm = $derived(termOptions.find((t) => t.key === scope) ?? null);
+
+	const cardData: SimpleGwaCardData | null = $derived.by(() => {
+		const program = app.needsProgram ? undefined : app.program.code;
+		if (selectedTerm) {
+			const stand = simpleStanding('sem', selectedTerm.gwa, { scholar: selectedTerm.scholar, units: selectedTerm.units });
+			return {
+				mode: 'sem',
+				gwa: selectedTerm.gwa.toFixed(4),
+				show,
+				termLabel: selectedTerm.label,
+				standing: stand.label,
+				filled: stand.filled,
+				highlighted: stand.highlighted,
+				units: selectedTerm.units,
+				courses: selectedTerm.courses,
+				program,
+				amis: amis || undefined
+			};
+		}
+		if (!(app.gwa.gwa > 0)) return null;
+		const stand = simpleStanding('overall', app.gwa.gwa, { units: app.gwa.totalUnits });
+		return {
+			mode: 'overall',
+			gwa: app.gwa.gwa.toFixed(4),
+			show,
+			termLabel: 'Overall GWA',
+			standing: stand.label,
+			filled: stand.filled,
+			highlighted: stand.highlighted,
+			units: app.gwa.totalUnits,
+			courses: app.gwa.totalCourses,
+			program,
+			amis: amis || undefined
+		};
+	});
+
+	async function renderBlob(data: SimpleGwaCardData) {
+		const canvas = document.createElement('canvas');
+		await drawSimpleGwaCard(canvas, { ...data, backgroundImage: photoImage });
+		return new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+	}
+
+	$effect(() => {
+		const data = cardData;
+		if (!data) {
+			preview = '';
+			return;
+		}
+		let gone = false;
+		renderBlob(data).then((blob) => {
+			if (!blob || gone) return;
+			const next = URL.createObjectURL(blob);
+			URL.revokeObjectURL(preview);
+			preview = next;
+		});
+		return () => {
+			gone = true;
+		};
+	});
+
+	onDestroy(() => {
+		if (preview) URL.revokeObjectURL(preview);
+		if (photoUrl) URL.revokeObjectURL(photoUrl);
+	});
+
+	async function save() {
+		if (!cardData) return;
+		busy = true;
+		try {
+			const blob = await renderBlob(cardData);
+			if (!blob) return;
+			const slug = selectedTerm ? selectedTerm.key.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'overall';
+			const filename = `elbi-gradesim-gwa-${slug}.png`;
+			const file = new File([blob], filename, { type: 'image/png' });
+			if (navigator.canShare?.({ files: [file] })) {
+				await navigator.share({ files: [file], text: 'Make yours on gradesim.uplb.tools' }).catch(() => {});
+			} else {
+				download(filename, blob);
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function loadBackground(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		photoError = '';
+		if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+			photoError = 'Choose an image under 10 MB.';
+			input.value = '';
+			return;
+		}
+		photoLoading = true;
+		const url = URL.createObjectURL(file);
+		try {
+			const image = new Image();
+			image.src = url;
+			await image.decode();
+			if (photoUrl) URL.revokeObjectURL(photoUrl);
+			photoUrl = url;
+			photoImage = image;
+		} catch {
+			URL.revokeObjectURL(url);
+			photoError = "This image couldn't be opened. Try a JPG or PNG.";
+		} finally {
+			photoLoading = false;
+			input.value = '';
+		}
+	}
+
+	function removeBackground() {
+		if (photoUrl) URL.revokeObjectURL(photoUrl);
+		photoUrl = '';
+		photoImage = undefined;
+		photoError = '';
+	}
+</script>
+
+{#if cardData}
+	<section class="story-card" aria-label="Simple GWA story card">
+		<div class="story-head">
+			<div>
+				<h2 class="story-title">Shareable GWA card</h2>
+				<p class="muted story-sub">A clean 9:16 card for Instagram Stories. Nothing leaves your browser.</p>
+			</div>
+			<button class="btn btn-secondary close-btn" type="button" onclick={onClose}>
+				<Icon name="x" size={16} />Close
+			</button>
+		</div>
+		<div class="story-body">
+			{#if preview}
+				<img
+					class="story-preview"
+					src={preview}
+					alt={`${cardData.termLabel}, GWA ${shownGwa(cardData.gwa, cardData.show)}, ${cardData.standing}`}
+				/>
+			{:else}
+				<div class="story-preview loading" role="img" aria-label="Drawing your story card"></div>
+			{/if}
+			<div class="story-controls">
+				<label class="field">
+					What to show
+					<select class="input" bind:value={scope}>
+						<option value="overall">Overall GWA</option>
+						{#each termOptions as t (t.key)}
+							<option value={t.key}>{t.label}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="field">
+					GWA on the card
+					<select class="input" bind:value={show}>
+						{#each shows as k (k)}
+							<option value={k}>{shownGwa(cardData.gwa, k)}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="field">Your story background
+					<input class="input" type="file" accept="image/*" onchange={loadBackground} disabled={photoLoading} />
+				</label>
+				{#if photoImage}<button class="btn btn-secondary" type="button" disabled={photoLoading} onclick={removeBackground}>Remove photo</button>{/if}
+				{#if photoError}<p role="alert">{photoError}</p>{/if}
+				<p class="muted small" role="status">{photoLoading ? 'Opening your photo' : 'Your photo stays in this tab. It’s included when you save the card.'}</p>
+				<button class="btn btn-primary" type="button" onclick={save} disabled={busy}>
+					<Icon name="download" />{busy ? 'Making image' : 'Save story card'}
+				</button>
+				{#if !amis}
+					<p class="muted small">Get your grades through the extension to add the From AMIS mark.</p>
+				{/if}
+			</div>
+		</div>
+	</section>
+{/if}
+
+<style>
+	.story-card {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		padding: 16px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--bg-elevated);
+	}
+
+	.story-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.story-title {
+		font-size: 1rem;
+		font-weight: 700;
+	}
+
+	.story-sub {
+		font-size: 0.85rem;
+		margin-top: 2px;
+	}
+
+	.close-btn {
+		flex-shrink: 0;
+	}
+
+	.story-body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+	}
+
+	.story-preview {
+		width: min(240px, 100%);
+		aspect-ratio: 9 / 16;
+		border-radius: 16px;
+		border: 1px solid var(--border);
+		box-shadow: var(--shadow-md);
+		background: #f7f3ee;
+	}
+
+	.story-preview.loading {
+		display: block;
+	}
+
+	.story-controls {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.small {
+		font-size: 0.84rem;
+	}
+
+	@media (min-width: 640px) {
+		.story-body {
+			flex-direction: row;
+			align-items: flex-start;
+			gap: 24px;
+		}
+
+		.story-preview {
+			width: 220px;
+			flex-shrink: 0;
+		}
+
+		.story-controls {
+			max-width: 300px;
+		}
+	}
+</style>

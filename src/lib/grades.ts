@@ -319,11 +319,12 @@ export function standingFor(courses: Course[]) {
 	return level ? { ...last, level } : null;
 }
 
-/** University or College Scholar for one term. Needs at least 15 academic units and no 5.00, 4.00 or INC. */
+/** University Scholar, College Scholar, or Honor Roll for one term. Needs at least 15 academic units and no 5.00, 4.00 or INC. */
 export function scholarFor(group: ReturnType<typeof groupGWA>): string | null {
 	if (!(group.gwa > 0) || group.totalUnits < 15 || group.hasFailOrInc) return null;
 	if (group.gwa <= 1.45) return 'University Scholar';
 	if (group.gwa <= 1.75) return 'College Scholar';
+	if (group.gwa <= 2.0) return 'Honor Roll';
 	return null;
 }
 

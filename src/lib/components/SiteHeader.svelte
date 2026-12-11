@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.ts';
-	import { programsByCollege } from '#lib/curriculum.ts';
+	import { programsByCollege, specializationLabel } from '#lib/curriculum.ts';
 	import Icon from './Icon.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
@@ -47,6 +47,19 @@
 					{/each}
 				</select>
 			</label>
+			{#if app.program.specializations}
+				{@const specWord = specializationLabel(app.program)}
+				<label class="program major">
+					<span class="program-label" aria-hidden="true">{specWord}</span>
+					<span class="visually-hidden">Your {specWord.toLowerCase()}</span>
+					<select id="header-major" class="select" value={app.specialization ?? ''} onchange={(e) => app.setSpecialization(e.currentTarget.value)}>
+						<option value="">Not chosen yet</option>
+						{#each Object.entries(app.program.specializations) as [key, s] (key)}
+							<option value={key}>{s.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
 		{/if}
 
 		<div class="tools">
@@ -230,8 +243,12 @@
 
 		.program {
 			order: 0;
-			flex: 0 1 390px;
+			flex: 0 1 320px;
 			min-width: 0;
+		}
+
+		.program.major {
+			flex: 0 1 260px;
 		}
 	}
 </style>
