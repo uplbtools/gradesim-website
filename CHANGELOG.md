@@ -1,3 +1,15 @@
+# [0.57.0](https://github.com/uplbtools/gradesim-website/compare/v0.56.0...v0.57.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **curriculum:** list BSCS core GE courses ([#604](https://github.com/uplbtools/gradesim-website/issues/604)) ([74964ec](https://github.com/uplbtools/gradesim-website/commit/74964ec30400026708357036f1bc5c31531aa821))
+
+
+### Features
+
+* show units progress ([#600](https://github.com/uplbtools/gradesim-website/issues/600)) ([a02a04b](https://github.com/uplbtools/gradesim-website/commit/a02a04b18543c82f67d736c4c738741bb5d981fd))
+
 # [0.56.0](https://github.com/uplbtools/gradesim-website/compare/v0.55.0...v0.56.0) (2026-12-11)
 
 
