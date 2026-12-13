@@ -40,8 +40,15 @@ test("generic requirement slots fill from completed courses", () => {
 
   const bscsSlots = genericRequirementCourses(UPLB_PROGRAMS.BSCS);
   expect(bscsSlots.filter((c) => c.genericRequirement === "ge")).toHaveLength(
-    9,
+    3,
   );
+  expect(
+    UPLB_PROGRAMS.BSCS.majorCourses
+      .filter((c) =>
+        ["ETHICS 1", "STS 1", "ARTS 1", "KAS 1", "PI 10", "COMM 10"].includes(c.code),
+      )
+      .map((c) => c.code),
+  ).toEqual(["ETHICS 1", "STS 1", "ARTS 1", "KAS 1", "PI 10", "COMM 10"]);
   expect(bscsSlots.filter((c) => c.genericRequirement === "hk")).toHaveLength(
     4,
   );
@@ -50,8 +57,8 @@ test("generic requirement slots fill from completed courses", () => {
   );
 
   const done = getCompletedRequirementSlotCodes(completed, UPLB_PROGRAMS.BSCS);
-  expect(done.has("GE 1")).toBe(true);
-  expect(done.has("GE 2")).toBe(true);
+  expect(done.has("GE 1")).toBe(false);
+  expect(done.has("GE 2")).toBe(false);
   expect(done.has("GE 3")).toBe(false);
   expect(done.has("HK 11")).toBe(true);
   expect(done.has("HK 12")).toBe(false);
