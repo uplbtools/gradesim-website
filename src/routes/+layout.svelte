@@ -5,9 +5,9 @@
 	import '#lib/styles/app.css';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
-	import type { LayoutProps } from './$types';
+	import type { Snippet } from 'svelte';
 
-	let { children }: LayoutProps = $props();
+	let { children }: { children: Snippet } = $props();
 	afterNavigate(() => window.va?.('pageview', { path: location.pathname }));
 	const embedded = $derived(page.url.pathname === '/amis-planner/' || page.url.pathname === '/amis-planner');
 </script>

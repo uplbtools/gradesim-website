@@ -2,17 +2,32 @@
 // versioned key; nothing is sent anywhere.
 
 import type { ChecklistFix } from './fix.ts';
-import { activeProgramCourses, DEFAULT_PROGRAM, detectSpecialization, normalizeCourseCode, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
-import { calculateGWA, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
+import { activeProgramCourses, DEFAULT_PROGRAM, detectSpecialization, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
+import { mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
+import { calculateGWA, calculateHonorsGWA, unitsBreakdown } from './rules.ts';
 import type { GradesPatch } from './importers.ts';
 import { amisCourses, applyRemovals, surplusElectives } from './requirements.ts';
-import { modelFor, planTrack, type CourseStatus, type PlannerOptions, type PlannerInput, type PlanFile } from './planner.ts';
+import { calendarAbs, modelFor, planTrack, type CourseStatus, type PlannerOptions, type PlannerInput, type PlanFile } from './planner.ts';
 
 export const STORAGE_KEY = 'gradesim:v1';
 export const THEME_KEY = 'gradesim:theme';
 const CLEARED_KEY = 'gradesim:cleared';
 
+export interface SemesterDraft {
+	ay: number;
+	sem: 1 | 2 | 3;
+	showCodes: boolean;
+	rows: { id: number; code: string; units: number; grade: string }[];
+}
+
+export function emptySemester(): SemesterDraft {
+	const now = calendarAbs();
+	return { ay: Math.floor(now / 3), sem: ((now % 3) + 1) as 1 | 2 | 3, showCodes: false,
+		rows: [1, 2, 3].map((id) => ({ id, code: '', units: 3, grade: '' })) };
+}
+
 export interface Saved {
+	semesterDraft: SemesterDraft;
 	version: 1;
 	gradesData: GradesData | null;
 	/** Where the grades came from, for the status line. */
@@ -41,6 +56,7 @@ export interface Saved {
 }
 
 export const blank = (): Saved => ({
+	semesterDraft: emptySemester(),
 	version: 1,
 	gradesData: null,
 	source: null,
@@ -68,6 +84,8 @@ function parseSaved(raw: string | null): Saved {
 		if (s && s.version === 1) {
 			const merged = { ...blank(), ...s };
 			merged.gradesData = mergeTermKeys(merged.gradesData);
+			const d = merged.semesterDraft;
+			if (!d || !Number.isInteger(d.ay) || d.ay < 1900 || d.ay > 2200 || ![1, 2, 3].includes(d.sem) || typeof d.showCodes !== 'boolean' || !Array.isArray(d.rows) || d.rows.length > 500 || !d.rows.every((v: SemesterDraft['rows'][number]) => v && Number.isFinite(v.id) && typeof v.code === 'string' && typeof v.grade === 'string' && typeof v.units === 'number') || new Set(d.rows.map((v: SemesterDraft['rows'][number]) => v.id)).size !== d.rows.length) merged.semesterDraft = emptySemester();
 			if (!UPLB_PROGRAMS[merged.selectedProgram]) merged.selectedProgram = DEFAULT_PROGRAM;
 			// Marks saved on the old HK 1 to HK 4 slots move to HK 11 and HK 12.
 			for (const k of ['customCourseStatus', 'plannerPins', 'plannerPetitions'] as const) {
@@ -128,11 +146,8 @@ class AppState {
 	model = $derived(this.program.available && !this.needsProgram ? modelFor(this.program.code, planTrack(this.program, this.grades, this.s.track), this.specialization, this.fixes) : null);
 	/** Extra electives stay in the GWA but not in the one for Latin honors. */
 	surplus = $derived(this.model ? surplusElectives(this.model.courses, amisCourses(this.grades).filter((r) => r.result === 'passed'), this.s.substitutions) : []);
-	honorsGwa = $derived.by(() => {
-		if (!this.surplus.length) return this.gwa;
-		const skip = new Set(this.surplus.map((r) => `${r.termId}:${r.code}`));
-		return calculateGWA(this.courses.filter((c) => !skip.has(`${c.termKey}:${normalizeCourseCode(c.code)}`)), this.excluded);
-	});
+	honorsGwa = $derived(calculateHonorsGWA(this.courses, this.surplus, this.excluded));
+	units = $derived(unitsBreakdown(this.courses, this.needsProgram ? null : this.program, this.excluded));
 
 	load() {
 		this.s = read();

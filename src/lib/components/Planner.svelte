@@ -614,7 +614,7 @@
 			<h3>{year.label}</h3>
 			{#each year.terms as term (term.column.abs)}
 						{@const f = term.f}
-						<details class="pl-term" class:past={f.isPast} data-sem={term.sem} open={!f.isPast || f.tag === 'Now' || term.failed > 0}>
+						<details class="pl-term" class:past={f.isPast} data-sem={term.sem} open={wide ? !f.isPast || f.tag === 'Now' || term.failed > 0 : f.tag === 'Now' || f.tag === 'Next' || term.failed > 0}>
 							<summary>
 								<Icon name="chevron" size={16} />
 								<span class="pl-term-name">{term.name}</span>
@@ -855,8 +855,9 @@
 		{/if}
 
 		{#if !embedded && app.shared == null && app.hasData}
+			<details class="pl-key"><summary>Course status key</summary><p>Check marks show passed courses. An arrow marks a course available now. A circle marks a planned course. A lock marks a missing prerequisite. Retakes are labeled on the course.</p></details>
 			<details class="pl-shift" open={!!shiftTo}>
-				<summary class="textbtn">Thinking of shifting?</summary>
+				<summary class="textbtn">Compare programs</summary>
 				<label>
 					Shift to
 					<select class="select" bind:value={shiftTo}>

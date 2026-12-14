@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { app, download } from '#lib/app.svelte.ts';
-	import { groupCourses, groupGWA, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds } from '#lib/grades.ts';
-	import { drawCard, shownGwa, simpleStanding, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
+	import { groupCourses } from '#lib/grades.ts';
+	import { groupGWA, scholarFor, scholarHolds, simpleStanding } from '#lib/rules.ts';
+	import { drawCard, shownGwa, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
 	import Icon from './Icon.svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
@@ -30,16 +31,16 @@
 			.map((g) => {
 				const stats = groupGWA(g.courses, app.excluded);
 				if (!(stats.gwa > 0)) return null;
-				const scholar = holds.has(g.key) ? null : scholarFor(stats);
-				const coursesCount = g.courses.filter(
-					(c) => !app.excluded.has(c.id) && !isPrefixExcluded(c.code) && !NON_NUMERIC_GRADES.includes(c.grade) && numericGrade(c.grade) != null && c.units > 0
-				).length;
+				const hasHold = holds.has(g.key);
+				const scholar = scholarFor({ ...stats, hasHold });
 				return {
 					key: g.key,
 					label: g.label,
 					gwa: stats.gwa,
 					units: stats.totalUnits,
-					courses: coursesCount,
+					courses: stats.creditedCourses,
+					hasFailOrInc: stats.hasFailOrInc,
+					hasHold,
 					scholar
 				};
 			})
@@ -51,7 +52,11 @@
 	const cardData: SimpleGwaCardData | null = $derived.by(() => {
 		const program = app.needsProgram ? undefined : app.program.code;
 		if (selectedTerm) {
-			const stand = simpleStanding('sem', selectedTerm.gwa, { scholar: selectedTerm.scholar, units: selectedTerm.units });
+			const stand = simpleStanding('sem', selectedTerm.gwa, {
+				units: selectedTerm.units,
+				hasFailOrInc: selectedTerm.hasFailOrInc,
+				hasHold: selectedTerm.hasHold
+			});
 			return {
 				mode: 'sem',
 				gwa: selectedTerm.gwa.toFixed(4),

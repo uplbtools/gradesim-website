@@ -2,7 +2,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { UPLB_CATALOG } from '#lib/catalog.ts';
 	import { detectTrack, getProgramDataQuality, isNonGwaCourseCode, specializationLabel } from '#lib/curriculum.ts';
-	import { HONORS, honorFor } from '#lib/grades.ts';
+	import { HONORS, honorFor } from '#lib/rules.ts';
 	import { modelFor, planTrack, unitsText } from '#lib/planner.ts';
 	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
@@ -25,7 +25,7 @@
 	const tracks = $derived(app.program.tracks ? Object.entries(app.program.tracks) : []);
 	const specs = $derived(app.program.specializations ? Object.entries(app.program.specializations) : []);
 	const specLabel = $derived(specializationLabel(app.program));
-	const spec = $derived(app.specialization ? app.program.specializations![app.specialization] : null);
+	const spec = $derived(app.specialization ? (app.program.specializations?.[app.specialization] ?? null) : null);
 	// Courses a specialization adds outright (BS MST) show as one take-all list.
 	const specRows = $derived.by(() => {
 		const base = new Set(app.program.majorCourses.map((c) => c.code));

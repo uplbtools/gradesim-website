@@ -14,28 +14,34 @@ function course(over: Partial<Course> & Pick<Course, 'id' | 'code' | 'grade'>): 
 }
 
 test('simpleStanding maps semester scholars, Honor Roll, and overall tracks', () => {
-	expect(simpleStanding('sem', 1.35, { scholar: 'University Scholar', units: 15 })).toEqual({
+	expect(simpleStanding('sem', 1.35, { scholar: 'University Scholar', units: 15 })).toMatchObject({
 		label: 'University Scholar',
 		filled: 5,
 		highlighted: true
 	});
-	expect(simpleStanding('sem', 1.65, { scholar: 'College Scholar', units: 15 })).toEqual({
+	expect(simpleStanding('sem', 1.65, { scholar: 'College Scholar', units: 15 })).toMatchObject({
 		label: 'College Scholar',
 		filled: 4,
 		highlighted: true
 	});
-	expect(simpleStanding('sem', 1.9, { scholar: 'Honor Roll', units: 15 })).toEqual({
+	expect(simpleStanding('sem', 1.9, { scholar: 'Honor Roll', units: 15 })).toMatchObject({
 		label: 'Honor Roll',
 		filled: 3,
 		highlighted: true
 	});
-	// A missing scholar result has no award.
-	expect(simpleStanding('sem', 1.35, { scholar: null, units: 12 })).toEqual({
-		label: 'University Scholar',
+	// Below 15 academic units returns low-unit GWA-range label without declaring scholar status.
+	expect(simpleStanding('sem', 1.35, { units: 12 })).toMatchObject({
+		label: 'University Scholar GWA',
 		filled: 5,
 		highlighted: true
 	});
-	expect(simpleStanding('sem', 3.25, { scholar: null, units: 15 })).toEqual({
+	// A disqualified semester (fail/INC/hold) has no scholar award.
+	expect(simpleStanding('sem', 1.35, { scholar: null, units: 15 })).toMatchObject({
+		label: 'Good Standing',
+		filled: 2,
+		highlighted: false
+	});
+	expect(simpleStanding('sem', 3.25, { scholar: null, units: 15 })).toMatchObject({
 		label: 'Needs Improvement',
 		filled: 1,
 		highlighted: false

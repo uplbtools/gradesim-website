@@ -1,0 +1,132 @@
+{
+  "student_grades": {
+    "1231": {
+      "term": "1st Semester",
+      "values": [
+        {
+          "id": 41001,
+          "grade": "1.25",
+          "unit_taken": "3",
+          "section": "T-1L",
+          "status": "PASSED",
+          "grade_term": { "term": "1st Semester", "ay": "2023-2024" },
+          "course": { "course_code": "CMSC 12", "title": "Foundations of Computer Science" }
+        },
+        {
+          "id": 41002,
+          "grade": "5.00",
+          "unit_taken": "3",
+          "section": "B-2L",
+          "status": "FAILED",
+          "grade_term": { "term": "1st Semester", "ay": "2023-2024" },
+          "course": { "course_code": "MATH 27", "title": "Analytic Geometry and Calculus I" }
+        },
+        {
+          "id": 41003,
+          "grade": "1.50",
+          "unit_taken": "3",
+          "section": "E-1",
+          "status": "PASSED",
+          "grade_term": { "term": "1st Semester", "ay": "2023-2024" },
+          "course": { "course_code": "ARTS 1", "title": "(GE) Critical Perspectives in the Arts" }
+        },
+        {
+          "id": 41004,
+          "grade": "1.00",
+          "unit_taken": "2",
+          "section": "A-1",
+          "status": "PASSED",
+          "grade_term": { "term": "1st Semester", "ay": "2023-2024" },
+          "course": { "course_code": "HK 11", "title": "Wellness and Basic Injury Management" }
+        },
+        {
+          "id": 41005,
+          "grade": "S",
+          "unit_taken": "3",
+          "section": "CWTS-1",
+          "status": "SATISFACTORY",
+          "grade_term": { "term": "1st Semester", "ay": "2023-2024" },
+          "course": { "course_code": "NSTP 1", "title": "National Service Training Program I" }
+        }
+      ]
+    },
+    "1232": {
+      "term": "2nd Semester",
+      "values": [
+        {
+          "id": 42001,
+          "grade": "1.75",
+          "unit_taken": "3",
+          "section": "ST-2L",
+          "status": "PASSED",
+          "grade_term": { "term": "2nd Semester", "ay": "2023-2024" },
+          "course": { "course_code": "CMSC 21", "title": "Fundamentals of Programming" }
+        },
+        {
+          "id": 42002,
+          "grade": "2.00",
+          "unit_taken": "3",
+          "section": "B-1L",
+          "status": "PASSED",
+          "grade_term": { "term": "2nd Semester", "ay": "2023-2024" },
+          "course": { "course_code": "MATH 27", "title": "Analytic Geometry and Calculus I" }
+        },
+        {
+          "id": 42003,
+          "grade": "4.00",
+          "unit_taken": "3",
+          "section": "C-1L",
+          "status": "CONDITIONAL",
+          "grade_term": { "term": "2nd Semester", "ay": "2023-2024" },
+          "course": { "course_code": "CMSC 56", "title": "Discrete Mathematical Structures in Computer Science I" }
+        },
+        {
+          "id": 42004,
+          "grade": "DRP",
+          "unit_taken": "3",
+          "section": "X-1",
+          "status": "DROPPED",
+          "grade_term": { "term": "2nd Semester", "ay": "2023-2024" },
+          "course": { "course_code": "ETHICS 1", "title": "(GE) Ethics and Moral Reasoning in Everyday Life" }
+        }
+      ]
+    },
+    "1233": {
+      "term": "Midyear",
+      "values": [
+        {
+          "id": 43001,
+          "grade": "1.50",
+          "unit_taken": "3",
+          "section": "M-1",
+          "status": "PASSED",
+          "grade_term": { "term": "Midyear", "ay": "2023-2024" },
+          "course": { "course_code": "KAS 1", "title": "(GE) Kasaysayan ng Pilipinas" }
+        },
+        {
+          "id": 43002,
+          "grade": "INC",
+          "unit_taken": "3",
+          "section": "M-2",
+          "status": "INCOMPLETE",
+          "grade_term": { "term": "Midyear", "ay": "2023-2024" },
+          "course": { "course_code": "STS 1", "title": "(GE) Science, Technology and Society" }
+        }
+      ]
+    },
+    "1241": {
+      "term": "1st Semester",
+      "values": [
+        {
+          "id": 44001,
+          "grade": null,
+          "unit_taken": "3",
+          "section": "UV-1L",
+          "status": "ENROLLED",
+          "grade_term": { "term": "1st Semester", "ay": "2024-2025" },
+          "course": { "course_code": "CMSC 22", "title": "Object-Oriented Programming" }
+        }
+      ]
+    }
+  }
+}
