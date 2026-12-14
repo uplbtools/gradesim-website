@@ -1,3 +1,10 @@
+# [0.58.0](https://github.com/uplbtools/gradesim-website/compare/v0.57.0...v0.58.0) (2026-12-14)
+
+
+### Features
+
+* web-first semestral GWA redesign, shared rules, and UP-system SEO ([#608](https://github.com/uplbtools/gradesim-website/issues/608)) ([09fc747](https://github.com/uplbtools/gradesim-website/commit/09fc747bd6a24b6e1ac234741d66f5f14770bd4c))
+
 # [0.57.0](https://github.com/uplbtools/gradesim-website/compare/v0.56.0...v0.57.0) (2026-12-13)
 
 
