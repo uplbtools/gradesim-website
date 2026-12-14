@@ -42,27 +42,35 @@
 		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
 	});
 
+	function onCodeInput() {
+		const hit = byCode.get(norm(code));
+		if (hit) units = hit.units;
+	}
+
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
 		const c = norm(code);
-		if (!c) {
+		if (!c && !grade) {
+			error = 'Pick a grade or enter a course code.';
 			codeInput?.focus();
 			return;
 		}
-		if (!/^[A-Z]{2,8} ?\d{1,3}(\.\d{1,2})?[A-Z]?$/.test(c) && !byCode.has(c)) {
+		if (c && !/^[A-Z]{2,8} ?\d{1,3}(\.\d{1,2})?[A-Z]?$/.test(c) && !byCode.has(c)) {
 			error = 'Enter a course code like CMSC 12 or MATH 27.';
 			return;
 		}
-		if (typeof units !== 'number' || !(units >= 0 && units <= 12)) {
+		if (typeof units !== 'number' || Number.isNaN(units) || !(units >= 0 && units <= 12)) {
 			error = 'Units should be a number from 0 to 12.';
 			return;
 		}
 		error = '';
-		const course = known ? { code: c, title: known.title, units: known.units, grade } : { code: c, title, units, grade };
+		const course = known ? { code: c, title: known.title, units, grade } : { code: c, title, units, grade };
 		const id = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-		app.editGrades(addCourse(app.s.gradesData, ay, sem, course, id));
+		const next = addCourse(app.s.gradesData, ay, sem, course, id);
+		const savedCode = c || next.student_grades[Object.keys(next.student_grades).find((k) => next.student_grades[k].values.some((v) => v.id === id))!]?.values.find((v) => v.id === id)?.course?.course_code || 'Course';
+		app.editGrades(next);
 		if (!app.s.source) app.s.source = 'manual';
-		added = `Saved ${c}${grade ? ` with ${grade}` : ''}.`;
+		added = `Saved ${savedCode}${grade ? ` with ${grade}` : ''}.`;
 		code = '';
 		title = '';
 		units = 3;
@@ -92,17 +100,17 @@
 	</div>
 	<div class="course">
 		<div class="field code">
-			<label for="ge-code">Course code</label>
+			<label for="ge-code">Course code <span class="opt">(optional)</span></label>
 			<input id="ge-code"
 				bind:this={codeInput}
 				class="input"
 				bind:value={code}
+				oninput={onCodeInput}
 				list="course-codes"
 				autocomplete="off"
 				autocapitalize="characters"
 				spellcheck="false"
-				placeholder="CMSC 12"
-				required
+				placeholder="CMSC 12 or leave blank"
 			/>
 		</div>
 		{#if known}
@@ -112,11 +120,11 @@
 				<label for="ge-title">Title</label>
 				<input id="ge-title" class="input" bind:value={title} />
 			</div>
-			<div class="field units">
-				<label for="ge-units">Units</label>
-				<input id="ge-units" class="input" type="number" min="0" max="12" step="1" bind:value={units} />
-			</div>
 		{/if}
+		<div class="field units">
+			<label for="ge-units">Units</label>
+			<input id="ge-units" class="input" type="number" min="0" max="12" step="1" bind:value={units} />
+		</div>
 		<div class="field grade">
 			<label for="ge-grade">Grade</label>
 			<select id="ge-grade" class="select" bind:value={grade}>
@@ -157,6 +165,11 @@
 		grid-column: 1 / -1;
 	}
 
+	.opt {
+		font-weight: 400;
+		color: var(--muted);
+	}
+
 	.found {
 		align-self: center;
 		color: var(--muted);
@@ -178,16 +191,15 @@
 		}
 
 		.course {
-			grid-template-columns: minmax(140px, 180px) minmax(120px, 150px) auto;
+			grid-template-columns: minmax(160px, 210px) 92px minmax(120px, 150px) auto;
 			align-items: end;
 			justify-content: start;
 		}
 
 		.code { grid-column: 1; grid-row: 1; }
-		.grade { grid-column: 2; grid-row: 1; }
-		.add { grid-column: 3; grid-row: 1; }
-		.found, .title { grid-column: 1 / 3; min-width: 0; overflow-wrap: anywhere; }
-		.units { grid-column: 3; }
-
+		.units { grid-column: 2; grid-row: 1; }
+		.grade { grid-column: 3; grid-row: 1; }
+		.add { grid-column: 4; grid-row: 1; }
+		.found, .title { grid-column: 1 / 4; min-width: 0; overflow-wrap: anywhere; }
 	}
 </style>

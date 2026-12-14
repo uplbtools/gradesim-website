@@ -1,7 +1,22 @@
 // Elbi GradeSim Wrapped, ported from the extension popup. The panels are data
 // here; Wrapped.svelte shows them and drawCard() paints the shareable image.
 
-import { groupGWA, honorFor, isPrefixExcluded, NON_NUMERIC_GRADES, numericGrade, scholarFor, scholarHolds, termKeyToAbs, type Course } from './grades.ts';
+import { isPrefixExcluded, type Course } from './grades.ts';
+import {
+	calculateGWA,
+	groupGWA,
+	honorFor,
+	NON_NUMERIC_GRADES,
+	numericGrade,
+	scholarFor,
+	scholarHolds,
+	simpleStanding,
+	termKeyToAbs,
+	type SimpleStandingResult
+} from './rules.ts';
+
+export { simpleStanding };
+export type SimpleStanding = SimpleStandingResult;
 
 interface Highlight {
 	label: string;
@@ -45,27 +60,23 @@ interface Sem {
 }
 
 export function wrappedData(courses: Course[]) {
+	const overall = calculateGWA(courses);
 	const distinct = new Set<string>();
 	const distribution: Record<string, number> = {};
 	const retakes: Record<string, number> = {};
-	const sems = new Map<string, { w: number; u: number; abs: number }>();
+	const sems = new Map<string, { courses: Course[]; abs: number }>();
 	let fails = 0;
-	let weighted = 0;
-	let units = 0;
-	let coursesCount = 0;
-	let passedUnits = 0;
 	let best: { code: string; grade: number } | null = null;
 	let worst: { code: string; grade: number } | null = null;
 
 	courses.forEach((c) => {
 		if (isPrefixExcluded(c.code)) return;
 		distinct.add(c.grade);
-		if (NON_NUMERIC_GRADES.includes(c.grade)) return;
+		if ((NON_NUMERIC_GRADES as readonly string[]).includes(c.grade)) return;
 		const g = numericGrade(c.grade);
 		if (g == null || !c.units) return;
-		const s = sems.get(c.termLabel) || { w: 0, u: 0, abs: termKeyToAbs(c.termKey) ?? 0 };
-		s.w += g * c.units;
-		s.u += c.units;
+		const s = sems.get(c.termLabel) || { courses: [], abs: termKeyToAbs(c.termKey) ?? 0 };
+		s.courses.push(c);
 		sems.set(c.termLabel, s);
 		distribution[g.toFixed(2)] = (distribution[g.toFixed(2)] || 0) + 1;
 		const code = c.code.toUpperCase().trim();
@@ -73,10 +84,6 @@ export function wrappedData(courses: Course[]) {
 		if (g === 5) fails++;
 		if (!best || g < best.grade) best = { code: c.code, grade: g };
 		if (g < 5 && (!worst || g > worst.grade)) worst = { code: c.code, grade: g };
-		weighted += g * c.units;
-		units += c.units;
-		coursesCount++;
-		if (g <= 3) passedUnits += c.units;
 	});
 
 	let mostRetaken: { code: string; count: number } | null = null;
@@ -84,7 +91,7 @@ export function wrappedData(courses: Course[]) {
 		if (count > 1 && (!mostRetaken || count > mostRetaken.count)) mostRetaken = { code, count };
 	});
 
-	const semList: Sem[] = Array.from(sems, ([name, s]) => ({ name, gwa: s.w / s.u, abs: s.abs })).sort((a, b) => a.abs - b.abs);
+	const semList: Sem[] = Array.from(sems, ([name, s]) => ({ name, gwa: groupGWA(s.courses).gwa, abs: s.abs })).sort((a, b) => a.abs - b.abs);
 	let comeback: { sem: Sem; up: number } | null = null;
 	semList.forEach((s, i) => {
 		const up = i ? semList[i - 1].gwa - s.gwa : 0;
@@ -94,10 +101,10 @@ export function wrappedData(courses: Course[]) {
 	const worstSem = semList.reduce<Sem | null>((a, s) => (!a || s.gwa > a.gwa ? s : a), null);
 
 	return {
-		gwa: units > 0 ? weighted / units : 0,
-		totalUnits: units,
-		totalCourses: coursesCount,
-		passedUnits,
+		gwa: overall.gwa,
+		totalUnits: overall.totalUnits,
+		totalCourses: overall.totalCourses,
+		passedUnits: overall.passedUnits,
 		distinct,
 		numericKinds: Object.keys(distribution).length,
 		fails,
@@ -114,37 +121,16 @@ export function wrappedData(courses: Course[]) {
 
 type Data = ReturnType<typeof wrappedData>;
 
-export interface SimpleStanding {
-	label: string;
-	filled: number;
-	highlighted: boolean;
-}
-
-/** Standing label and 5-step bracket tier for a semester or cumulative GWA. */
-export function simpleStanding(mode: 'sem' | 'overall', gwa: number, opts?: { scholar?: string | null; units?: number }): SimpleStanding {
-	if (mode === 'sem') {
-		if (gwa <= 1.45) return { label: 'University Scholar', filled: 5, highlighted: true };
-		if (gwa <= 1.75) return { label: 'College Scholar', filled: 4, highlighted: true };
-		if (gwa <= 2.0) return { label: 'Honor Roll', filled: 3, highlighted: true };
-		return gwa <= 3 ? { label: 'Good Standing', filled: 2, highlighted: false } : { label: 'Needs Improvement', filled: 1, highlighted: false };
-	}
-	const honor = honorFor(gwa, opts?.units ?? 1);
-	if (honor?.key === 'summa') return { label: 'Summa cum laude track', filled: 5, highlighted: true };
-	if (honor?.key === 'magna') return { label: 'Magna cum laude track', filled: 4, highlighted: true };
-	if (honor?.key === 'cum') return { label: 'Cum laude track', filled: 3, highlighted: true };
-	return gwa <= 3.0 ? { label: 'Good standing', filled: 2, highlighted: false } : { label: 'Keep going', filled: 1, highlighted: false };
-}
-
 function thisSemPanel(courses: Course[], d: Data, pick?: number): Panel | null {
 	if (!d.semList.length) return null;
 	const n = Math.min(pick ?? d.semList.length, d.semList.length - 1) + 1;
 	const sem = d.semList[n - 1];
 	const taken = courses.filter((c) => c.termLabel === sem.name);
 	const group = groupGWA(taken);
-	const scholar = scholarHolds(courses).has(taken[0].termKey) ? null : scholarFor(group);
-	const stand = simpleStanding('sem', sem.gwa, { scholar, units: group.totalUnits });
-	const semCourses = taken.filter((c) => !isPrefixExcluded(c.code) && !NON_NUMERIC_GRADES.includes(c.grade) && numericGrade(c.grade) != null && c.units > 0).length;
-	const g = sem.gwa;
+	const hasHold = scholarHolds(courses).has(taken[0].termKey);
+	const scholar = scholarFor({ ...group, hasHold });
+	const stand = simpleStanding('sem', group.gwa, { units: group.totalUnits, hasFailOrInc: group.hasFailOrInc, hasHold });
+	const g = group.gwa;
 	const title =
 		scholar ? scholar
 		: g <= 1.75 ? 'Uno-heavy sem'
@@ -159,7 +145,7 @@ function thisSemPanel(courses: Course[], d: Data, pick?: number): Panel | null {
 		subtitle: sem.name,
 		message: '',
 		units: group.totalUnits,
-		courses: semCourses,
+		courses: group.creditedCourses,
 		standing: stand.label,
 		filled: stand.filled,
 		highlighted: stand.highlighted,
@@ -170,11 +156,12 @@ function thisSemPanel(courses: Course[], d: Data, pick?: number): Panel | null {
 function gwaPanel(d: Data): Panel {
 	const g = d.gwa;
 	const stand = g > 0 ? simpleStanding('overall', g, { units: d.totalUnits }) : null;
+	const honor = honorFor(g, d.totalUnits);
 	const pick = (): [string, string, string] => {
 		if (g === 0) return ['📚', 'No grades yet', 'Freshie ka ba? Or di pa nag-uupload ng grades si registrar. Either way, good luck this sem.'];
-		if (g <= 1.2) return ['🏆', 'Summa material', "Grabe naman 'to. Penge tips naman. Seryoso, pano mo nagagawa 'yan habang may social life?"];
-		if (g <= 1.45) return ['⭐', 'Magna tingz', 'Consistent high grades. Ikaw yung type na maayos notes tapos hinahanap ka ng groupmates pag may exam.'];
-		if (g <= 1.75) return ['🎯', 'Cum laude szn', 'Solid GWA. Di ka nag-slack off pero di rin naman nagpaka-robot. Balance talaga.'];
+		if (honor?.key === 'summa') return ['🏆', 'Summa material', "Grabe naman 'to. Penge tips naman. Seryoso, pano mo nagagawa 'yan habang may social life?"];
+		if (honor?.key === 'magna') return ['⭐', 'Magna tingz', 'Consistent high grades. Ikaw yung type na maayos notes tapos hinahanap ka ng groupmates pag may exam.'];
+		if (honor?.key === 'cum') return ['🎯', 'Cum laude szn', 'Solid GWA. Di ka nag-slack off pero di rin naman nagpaka-robot. Balance talaga.'];
 		if (g <= 2.0) return ['🌟', 'Honor roll', 'Pasok sa honors. May hirap-hirap pero kinaya mo naman. Proud of u.'];
 		if (g <= 2.5) return ['💪', 'Pasang-alam', 'Passing is passing. May mga sem na mabigat talaga, wag ka maguilty. Nasa UP ka pa rin.'];
 		if (g <= 3.0) return ['🎮', 'Survival mode', 'Nandito ka pa, that counts. Minsan ganyan talaga UP. Basta graduate, panalo.'];
@@ -229,7 +216,7 @@ function collectorPanel(d: Data): Panel {
 	const badges = Array.from(d.distinct)
 		.filter(Boolean)
 		.sort()
-		.map((text) => ({ text, special: NON_NUMERIC_GRADES.includes(text) }));
+		.map((text) => ({ text, special: (NON_NUMERIC_GRADES as readonly string[]).includes(text) }));
 	const f = d.fails;
 	const extra = f === 0 ? 'Zero 5.00s' : f === 1 ? 'One 5.00' : `${f} 5.00s`;
 	return { emoji, title, value: String(total), subtitle: total === 1 ? 'kind of grade' : 'kinds of grades', message, badges, extra, frame: total ? 'note' : undefined };

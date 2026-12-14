@@ -4,7 +4,7 @@
 	import { getExtensionGrades, probeExtension, saveExtensionPlan, type ExtensionError } from '#lib/bridge.ts';
 	import { unpackHash } from '#lib/link.ts';
 	import { UPLB_PROGRAMS } from '#lib/curriculum.ts';
-	import { parseBackup, parseImport } from '#lib/importers.ts';
+	import { makeBackup, parseBackup, parseImport } from '#lib/importers.ts';
 	import { absLabel, applyTakeCourses } from '#lib/planner.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -15,6 +15,7 @@
 	import Planner from '#lib/components/Planner.svelte';
 	import Wrapped from '#lib/components/Wrapped.svelte';
 	import ProgramPrompt from '#lib/components/ProgramPrompt.svelte';
+	import QuickGwa from '#lib/components/QuickGwa.svelte';
 
 	const TABS = [
 		{ id: 'grades', label: 'Grades' },
@@ -31,8 +32,8 @@
 	let extensionError = $state<ExtensionError | null>(null);
 	let syncBannerDismissed = $state(false);
 	let message = $state<{ text: string; tone: 'ok' | 'bad'; change?: boolean } | null>(null);
-	let manual = $state(false);
 	let probing = false;
+	let previousImport = $state<string | null>(null);
 
 	const showExtensionSyncBanner = $derived(
 		!syncBannerDismissed &&
@@ -49,7 +50,8 @@
 
 	function readHash() {
 		const h = location.hash.slice(1);
-		if (TABS.some((t) => t.id === h)) tab = h as Tab;
+		if (h === 'target') tab = 'whatif';
+		else if (TABS.some((t) => t.id === h)) tab = h as Tab;
 		else if (h.startsWith('d=')) fromLink();
 	}
 
@@ -68,7 +70,7 @@
 			return;
 		}
 		if (app.hasData && !confirm('This link holds grades. Replace the grades saved in this browser with them?')) return;
-		fromText(text, 'your link');
+		fromText(text, 'your link', true);
 	}
 
 	function setTab(id: Tab) {
@@ -79,6 +81,7 @@
 	function pickTab(id: Tab) {
 		message = null;
 		setTab(id);
+		void tick().then(() => document.getElementById(`panel-${id}`)?.focus());
 	}
 
 	function onTabKey(e: KeyboardEvent, i: number) {
@@ -92,6 +95,7 @@
 
 	onMount(() => {
 		app.load();
+		try { previousImport = localStorage.getItem('gradesim:before-import'); } catch { /* storage unavailable */ }
 		document.documentElement.dataset.appReady = ''; // hydrated; e2e waits on this
 		readHash();
 		// ?program=BSCHEM from the curricula page picks the program. ?from=extension and
@@ -135,7 +139,7 @@
 				extensionError = r?.lastError ?? null;
 				const s = app.s;
 				if (!app.hasData) {
-					if (r?.hasGrades && app.shared == null && (opts.fromPopup || (opts.autoLoad !== false && !app.wasCleared))) {
+					if (r?.hasGrades && app.shared == null && opts.fromPopup) {
 						app.blank = false;
 						await fromExtension();
 					} else if (opts.fromPopup && tab === 'planner') {
@@ -144,14 +148,7 @@
 					return;
 				}
 				if (!r?.hasGrades || !r.fetchedAt || s.source !== 'extension' || !s.fetchedAt || r.fetchedAt === s.fetchedAt) return;
-				if (s.handEdited) {
-					syncBannerDismissed = false;
-					return;
-				}
-				const patch = parseBackup(await getExtensionGrades());
-				if (typeof patch === 'string') return;
-				app.refreshGrades(patch);
-				message = { text: 'GradeSim loaded your newer grades from the extension.', tone: 'ok' };
+				syncBannerDismissed = false;
 			} finally {
 				probing = false;
 			}
@@ -218,11 +215,12 @@
 			message = { text: r, tone: 'bad' };
 			return;
 		}
+		if (!prepareReplacement()) return;
 		app.blank = false;
 		app.applyGrades(r, 'extension');
 		syncBannerDismissed = true;
 		message = imported('the extension');
-		manual = false;
+
 	}
 
 	function imported(from: string) {
@@ -232,18 +230,31 @@
 			: { text: `Imported ${n} courses as`, tone: 'ok' as const, change: true };
 	}
 
+	function prepareReplacement() {
+		if (!app.hasData) return true;
+		if (!confirm('Replace the grades saved here with this import? You can restore your previous grades after importing.')) return false;
+		const backup = JSON.stringify(makeBackup(app.s));
+		try { localStorage.setItem('gradesim:before-import', backup); } catch {
+			message = { text: "GradeSim couldn't save a recovery copy. Export your grades before importing.", tone: 'bad' };
+			return false;
+		}
+		previousImport = backup;
+		return true;
+	}
+
 	const fromFile = async (file: File) => fromText(await file.text(), file.name);
 
-	function fromText(text: string, name: string) {
+	function fromText(text: string, name: string, approved = false) {
 		const result = parseImport(text);
 		if (result.kind === 'error') {
 			message = { text: result.message, tone: 'bad' };
 			return;
 		}
 		if (result.kind === 'grades') {
+			if (!approved && !prepareReplacement()) return;
 			app.applyGrades(result.patch, 'file');
 			message = imported(name);
-			manual = false;
+
 			return;
 		}
 		const plan = result.plan;
@@ -259,14 +270,108 @@
 		};
 		if (app.hasData) setTab('planner');
 	}
+	const HOME_FAQ = [
+		{
+			q: 'How is UP GWA computed?',
+			a: 'GWA is the unit-weighted average of your numeric grades: sum of (Grade × Units) divided by total credited academic units. It works for all UP campuses (UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU). PE, HK, NSTP, and non-numeric grades (S, U, INC, DRP, P) are excluded from the GWA.'
+		},
+		{
+			q: 'What GWA do I need for University Scholar, College Scholar, or Honor Roll?',
+			a: 'University Scholar requires a semestral GWA of 1.4500 or better, College Scholar requires 1.7500 or better, and Honor Roll requires 2.0000 or better, with no 4.00, 5.00, or INC. Scholar recognition also requires at least 15 academic units.'
+		},
+		{
+			q: 'What GWA do I need for Summa, Magna, and Cum Laude at UP?',
+			a: 'Summa Cum Laude is 1.2000 or better, Magna Cum Laude is 1.4500 or better, and Cum Laude is 1.7500 or better, provided you met the regular load requirement in every sem or held an underload permit.'
+		},
+		{
+			q: 'Does Elbi GradeSim upload or store my grades on a server?',
+			a: 'No. Your grades stay in your browser local storage. There are no accounts, no tracking of grade data, and nothing is sent to a server.'
+		},
+		{
+			q: 'Which features work for all UP campuses, and which are built for UPLB?',
+			a: 'The semestral and overall GWA calculator, PE/HK/NSTP exclusion, University and College Scholar checks, Latin honors targets, and Wrapped cards work for students across all UP campuses. One-click AMIS grade import (via the browser extension or phone bookmark) and degree-program checklists with the prerequisite course planner are built for UPLB.'
+		}
+	] as const;
+
+	const HOME_DESCRIPTION =
+		'Free UP GWA calculator for UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU. Compute semestral and overall GWA with PE, HK, and NSTP excluded, check University Scholar, College Scholar, and Latin honors standing, plus UPLB AMIS import and degree checklists.';
+
+	const HOME_SCHEMA = {
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'Organization',
+				'@id': 'https://www.uplb.tools/#org',
+				name: 'UPLB Tools',
+				url: 'https://www.uplb.tools/'
+			},
+			{
+				'@type': 'WebSite',
+				'@id': 'https://gradesim.uplb.tools/#website',
+				url: 'https://gradesim.uplb.tools/',
+				name: 'Elbi GradeSim',
+				alternateName: ['UP GWA Calculator', 'UPLB GWA Calculator', 'UP Semestral GWA Calculator', 'GradeSim'],
+				description: HOME_DESCRIPTION,
+				inLanguage: 'en-PH',
+				publisher: { '@id': 'https://www.uplb.tools/#org' }
+			},
+			{
+				'@type': ['WebApplication', 'SoftwareApplication'],
+				'@id': 'https://gradesim.uplb.tools/#app',
+				name: 'Elbi GradeSim — UP GWA Calculator & UPLB Course Planner',
+				url: 'https://gradesim.uplb.tools/',
+				description: HOME_DESCRIPTION,
+				applicationCategory: 'EducationalApplication',
+				operatingSystem: 'Any',
+				browserRequirements: 'Requires JavaScript',
+				inLanguage: 'en-PH',
+				isAccessibleForFree: true,
+				audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+				featureList: [
+					'Instant UP semestral GWA calculator for UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU',
+					'Automatic PE, HK, and NSTP exclusion from GWA',
+					'Overall GWA and Latin honors (Summa, Magna, Cum Laude) target calculator',
+					'University Scholar, College Scholar, and Honor Roll standing check',
+					'One-click UPLB AMIS grade import via browser extension',
+					'UPLB degree-program checklists and prerequisite graduation planner'
+				],
+				offers: { '@type': 'Offer', price: '0', priceCurrency: 'PHP' },
+				publisher: { '@id': 'https://www.uplb.tools/#org' }
+			},
+			{
+				'@type': 'FAQPage',
+				'@id': 'https://gradesim.uplb.tools/#faq',
+				mainEntity: HOME_FAQ.map((item) => ({
+					'@type': 'Question',
+					name: item.q,
+					acceptedAnswer: {
+						'@type': 'Answer',
+						text: item.a
+					}
+				}))
+			}
+		]
+	};
+
+	let importDetails: HTMLDetailsElement | undefined = $state();
+	async function openImportOnGrades() {
+		pickTab('grades');
+		await tick();
+		if (importDetails) {
+			importDetails.open = true;
+			importDetails.querySelector('summary')?.focus();
+		}
+	}
 </script>
 
 <svelte:window onhashchange={readHash} />
 
 <Seo
-	title="Elbi GradeSim, the UPLB GWA calculator and course planner"
-	description="Compute your UPLB GWA, see what you need for Latin honors, and plan your remaining terms around prerequisites. Free, open source, and your grades stay in your browser."
+	title="UP GWA Calculator (Semestral & Overall) & UPLB Course Planner | Elbi GradeSim"
+	description={HOME_DESCRIPTION}
 	path="/"
+	imageAlt="Elbi GradeSim — UP GWA calculator for all UP campuses, with UPLB AMIS import and course planner"
+	jsonLd={HOME_SCHEMA}
 />
 
 {#if message}
@@ -289,98 +394,76 @@
 	</div>
 {/if}
 
-{#if !app.ready || (!app.hasData && !app.blank)}
-	<div class:welcome-pending={!app.ready}>
-		<Welcome {extension} {extensionError} {manual} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} onManual={() => (manual = true)} />
-	</div>
-{:else if !app.hasData}
-	<div class="dash wrap">
-		<h1 class="visually-hidden">Your plan</h1>
-		{#if extension === 'found' && app.shared == null}
-			<div class="sync-banner">
-				<Notice tone="ok">
-					GradeSim found AMIS grades in your browser extension. Import them to use them in this web app.
-					{#snippet action()}
-						<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>Import from the extension</button>
-					{/snippet}
-				</Notice>
-			</div>
-		{/if}
-		{#if app.needsProgram}
-			<ProgramPrompt />
-		{:else}
-		<p class="blank">
-			{#if app.shared != null}
-				This is a {app.program.name} plan someone shared with you. Nothing here is saved in this browser.
-				<button class="textbtn" type="button" onclick={() => { app.closeShared(); setTab('grades'); }}>Close it</button>
-			{:else}
-				This is the {app.program.name} checklist planned from a blank transcript.
-				<button class="textbtn" type="button" onclick={() => { app.blank = false; setTab('grades'); }}>Add your grades</button> to plan from where you are.
-			{/if}
-		</p>
-		<Planner />
-		{/if}
-	</div>
-{:else}
-	<div class="dash">
+<div class="dash" class:welcome-pending={!app.ready}>
+	<div class="wrap">
+		<h1 class="app-title">{app.hasData ? 'Your grades and plans' : 'UP GWA calculator & UPLB course planner'}</h1>
+		<div class="tabs" role="tablist" aria-label="GradeSim sections">
+			{#each TABS as t, i (t.id)}
+				<button id="tab-{t.id}" role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel-{t.id}" tabindex={tab === t.id ? 0 : -1} onclick={() => pickTab(t.id)} onkeydown={(e) => onTabKey(e, i)}>{t.label}</button>
+			{/each}
+		</div>
 		{#if showExtensionSyncBanner}
-			<div class="wrap sync-banner">
-				<Notice tone="ok">
-					{app.s.source === 'extension'
-						? 'The extension has newer AMIS grades. Importing replaces the grades you edited by hand.'
-						: 'The extension has AMIS grades. Importing will replace the grades saved in this browser.'}
-					{#snippet action()}
-						<div class="sync-actions">
-							<button class="btn btn-primary btn-sm" type="button" onclick={fromExtension}>
-								{app.s.source === 'extension' ? 'Replace with newer AMIS grades' : 'Replace with AMIS grades'}
-							</button>
-							<button class="textbtn close" type="button" aria-label="Dismiss" onclick={() => (syncBannerDismissed = true)}><Icon name="x" /></button>
+			<Notice tone="info">AMIS grades are available in your extension. Importing replaces the grades saved here.
+				{#snippet action()}<button class="btn btn-secondary" type="button" onclick={fromExtension}>Review AMIS import</button>{/snippet}
+			</Notice>
+		{/if}
+		<div id="panel-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="-1" hidden={tab !== 'grades'}>
+			{#if app.hasData}<GradesTab {extension} onExtension={fromExtension} onFile={fromFile} />{/if}
+			<details class="semester-entry" open>
+				<summary>{app.hasData ? 'Add a semester' : 'Calculate a semester GWA'}</summary>
+				<QuickGwa />
+			</details>
+			<details class="import-entry" bind:this={importDetails}><summary>Import grades</summary>
+				{#if extensionFetchedAt}<p>AMIS last read {new Date(extensionFetchedAt).toLocaleString()}.</p>{/if}
+				{#if previousImport}<button class="textbtn" type="button" onclick={() => { if (confirm('Restore the grades from before your last import?')) fromText(previousImport!, 'your recovery copy', true); }}>Restore grades from before import</button>{/if}
+				<Welcome {extension} {extensionError} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} />
+			</details>
+		</div>
+		{#if tab !== 'grades'}
+			<div id="panel-{tab}" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
+				{#if tab === 'planner'}
+					{#if app.shared != null}<p>This shared plan isn't saved in this browser. <button class="textbtn" type="button" onclick={() => { app.closeShared(); setTab('grades'); }}>Close it</button></p>{/if}
+					{#if app.needsProgram}<ProgramPrompt />{:else}<Planner />{/if}
+				{:else if !app.hasData}
+					<section class="empty-feature">
+						<h2>{tab === 'whatif' ? 'Set a GWA target' : 'Make a Wrapped card'}</h2>
+						<p>{tab === 'whatif' ? 'Target needs your current academic grades and a chosen program to calculate the average needed on your remaining units.' : 'Save or import a semester of grades to make your card.'}</p>
+						<div class="empty-actions">
+							<button class="btn btn-primary" type="button" onclick={() => pickTab('grades')}>Enter grades</button>
+							<button class="btn btn-secondary" type="button" onclick={openImportOnGrades}>Import grades</button>
 						</div>
-					{/snippet}
-				</Notice>
+					</section>
+				{:else if tab === 'wrapped'}<Wrapped />
+				{:else if app.needsProgram}<ProgramPrompt />
+				{:else}<WhatIfTab />{/if}
 			</div>
 		{/if}
-		<div class="wrap">
-			<h1 class="visually-hidden">Your dashboard</h1>
-			<div class="tabs" role="tablist" aria-label="GradeSim sections">
-				{#each TABS as t, i (t.id)}
-					<button
-						id="tab-{t.id}"
-						role="tab"
-						type="button"
-						aria-selected={tab === t.id}
-						aria-controls="panel-{t.id}"
-						tabindex={tab === t.id ? 0 : -1}
-						onclick={() => pickTab(t.id)}
-						onkeydown={(e) => onTabKey(e, i)}
-					>
-						{t.label}
-					</button>
+
+		<section class="faq" aria-labelledby="faq-title">
+			<h2 id="faq-title">UP GWA &amp; honors guide</h2>
+			<div class="faq-list">
+				{#each HOME_FAQ as item, idx (item.q)}
+					<details open={idx === 0}>
+						<summary>{item.q}</summary>
+						<p>{item.a}</p>
+					</details>
 				{/each}
 			</div>
-		</div>
-		<div
-			id="panel-{tab}"
-			role="tabpanel"
-			aria-labelledby="tab-{tab}"
-			class="wrap"
-		>
-			{#if tab === 'grades'}
-				<GradesTab {extension} onExtension={fromExtension} onFile={fromFile} />
-			{:else if tab === 'wrapped'}
-				<Wrapped />
-			{:else if app.needsProgram}
-				<ProgramPrompt />
-			{:else if tab === 'whatif'}
-				<WhatIfTab />
-			{:else}
-				<Planner />
-			{/if}
-		</div>
+		</section>
 	</div>
-{/if}
+</div>
 
 <style>
+	.app-title { font-size: clamp(1.2rem, 3vw, 1.7rem); margin-bottom: 16px; }
+	.semester-entry, .import-entry { margin: 20px 0; }
+	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; padding: 10px 0; }
+	.empty-feature { display: grid; justify-items: start; gap: 16px; max-width: 44rem; padding: 28px 0; }
+	.empty-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+	.faq { margin: 36px 0 20px; max-width: 48rem; }
+	.faq h2 { font-size: 1.1rem; margin-bottom: 12px; }
+	.faq-list details { border-top: 1px solid var(--border); padding: 4px 0; }
+	.faq-list summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; padding: 8px 0; }
+	.faq-list p { margin: 4px 0 12px; }
 	.flash {
 		scroll-margin-top: 76px;
 		margin-top: 12px;
@@ -398,32 +481,10 @@
 		white-space: nowrap;
 	}
 
-	.sync-banner {
-		margin-bottom: 12px;
-	}
 
-	.sync-banner :global(.notice) {
-		align-items: center;
-		flex-wrap: wrap;
-	}
 
-	.sync-banner .btn-sm {
-		white-space: nowrap;
-	}
 
-	.sync-actions {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-left: auto;
-		flex-wrap: wrap;
-	}
 
-	.btn-sm {
-		min-height: 36px;
-		padding: 6px 12px;
-		font-size: 0.88rem;
-	}
 
 	.dash {
 		padding-top: 16px;
@@ -465,14 +526,5 @@
 		}
 	}
 
-	.blank {
-		margin: 20px 0 16px;
-		color: var(--muted);
-	}
 
-	.blank .textbtn {
-		display: inline;
-		min-height: 0;
-		padding: 0;
-	}
 </style>

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 const svelte = import.meta.glob('/src/**/*.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const strings = import.meta.glob('/src/lib/{wrapped,importers}.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-const RETIRED = /\b[Ss]emesters?\b|\b[Ss]ubjects?\b|\b\d+u\b|Export JSON|Import JSON|Import a file|Install the extension|\bCurricula\b|Save slide|as an image/;
+const RETIRED = /\b[Ss]ubjects?\b|\b\d+u\b|Export JSON|Import JSON|Import a file|Install the extension|\bCurricula\b|Save slide|as an image/;
 
 test('user-facing text uses one name per thing', () => {
 	const hits: string[] = [];

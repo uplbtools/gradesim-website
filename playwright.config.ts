@@ -7,6 +7,7 @@ export default defineConfig({
 	projects: [
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
 		{ name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
-		{ name: 'iphone', use: { ...devices['iPhone 14'] }, grep: /@phone|phone bookmark|copied link|plan link/ }
+		// WebKit requires system libraries not installed on local Linux dev hosts; run it in CI.
+		...(process.env.CI ? [{ name: 'iphone', use: { ...devices['iPhone 14'] }, grep: /@phone|phone bookmark|copied link|plan link/ }] : [])
 	]
 });
