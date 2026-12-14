@@ -25,13 +25,13 @@
 
 <header class="site-header">
 	<div class="bar">
-		<a class="brand" href={resolve('/')}>
-			<img src="/plumbob.svg" alt="" width="20" height="30" />
+		<div class="brand">
+			<a href={resolve('/')} aria-label="Elbi GradeSim home"><img src="/plumbob.svg" alt="" width="20" height="30" /></a>
 			<span class="words">
-				<span class="name">Elbi GradeSim</span>
-				<span class="by">by UPLB Tools</span>
+				<a class="name" href={resolve('/')}>Elbi GradeSim</a>
+				<a class="by family" href="https://www.uplb.tools/" target="_blank" rel="noopener"><img src="/uplb-tools.png" alt="" width="16" height="18" />by UPLB Tools</a>
 			</span>
-		</a>
+		</div>
 
 		{#if onApp && app.ready && (app.hasData || app.blank) && !app.needsProgram}
 			<label class="program">
@@ -90,6 +90,9 @@
 </header>
 
 <style>
+	.brand a { text-decoration: none; }
+	.family { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+	.family img { object-fit: contain; }
 	.site-header {
 		position: sticky;
 		top: 0;

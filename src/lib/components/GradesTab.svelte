@@ -3,16 +3,19 @@
 	import { resolve } from '$app/paths';
 	import { app, download } from '#lib/app.svelte.ts';
 	import {
-		carriedGrade,
 		formatGrade,
 		gradeTone,
 		groupCourses,
+		substituteOptions
+	} from '#lib/grades.ts';
+	import {
+		carriedGrade,
 		groupGWA,
 		NON_NUMERIC_GRADES,
 		scholarFor,
 		scholarHolds,
-		substituteOptions
-	} from '#lib/grades.ts';
+		standingGuideTier
+	} from '#lib/rules.ts';
 	import { makeBackup, removeCourse, setGrade, VALID_GRADES } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { clearsStorage } from '#lib/browser.ts';
@@ -37,13 +40,14 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
-	let sharing = $state(true);
+	let sharing = $state(false);
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
 
 	const groups = $derived(groupCourses(app.courses, view));
 	const latestGwa = $derived(groupCourses(app.courses, 'term').map((g) => groupGWA(g.courses, app.excluded).gwa).find((gwa) => gwa > 0) ?? 0);
+	const latestTier = $derived(standingGuideTier(latestGwa));
 	const subCount = $derived(Object.keys(app.s.substitutions).length);
 	const holds = $derived(scholarHolds(app.courses));
 	const subOptions = $derived(substituteOptions(app.program, app.gwa.completedCourses, app.s.substitutions));
@@ -98,16 +102,16 @@
 <div class="grades">
 	<div class="home-summary">
 		<Summary />
-		{#if app.gwa.gwa > 0}<div class:card-closed={!sharing} class="home-card"><SimpleGwaCard onClose={() => (sharing = false)} /></div>{/if}
+		{#if app.gwa.gwa > 0 && sharing}<div class="home-card"><SimpleGwaCard onClose={() => (sharing = false)} /></div>{/if}
 	</div>
 	<details class="standing-guide">
 		<summary>Academic standing guide</summary>
 		<ul class="standing-scale">
-			<li class:current={latestGwa > 0 && latestGwa <= 1.45}><strong>University Scholar</strong><span>1.4500 or better</span>{#if latestGwa > 0 && latestGwa <= 1.45}<span class="current-label">Your latest sem</span>{/if}</li>
-			<li class:current={latestGwa > 1.45 && latestGwa <= 1.75}><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span>{#if latestGwa > 1.45 && latestGwa <= 1.75}<span class="current-label">Your latest sem</span>{/if}</li>
-			<li class:current={latestGwa > 1.75 && latestGwa <= 2}><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span>{#if latestGwa > 1.75 && latestGwa <= 2}<span class="current-label">Your latest sem</span>{/if}</li>
-			<li class:current={latestGwa > 2 && latestGwa <= 3}><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span>{#if latestGwa > 2 && latestGwa <= 3}<span class="current-label">Your latest sem</span>{/if}</li>
-			<li class:current={latestGwa > 3}><strong>Needs Improvement</strong><span>Above 3.0000</span>{#if latestGwa > 3}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestTier === 'university'}><strong>University Scholar</strong><span>1.4500 or better</span>{#if latestTier === 'university'}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestTier === 'college'}><strong>College Scholar</strong><span>Above 1.4500 to 1.7500</span>{#if latestTier === 'college'}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestTier === 'honor'}><strong>Honor Roll</strong><span>Above 1.7500 to 2.0000</span>{#if latestTier === 'honor'}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestTier === 'good'}><strong>Good Standing</strong><span>Above 2.0000 to 3.0000</span>{#if latestTier === 'good'}<span class="current-label">Your latest sem</span>{/if}</li>
+			<li class:current={latestTier === 'needs-improvement'}><strong>Needs Improvement</strong><span>Above 3.0000</span>{#if latestTier === 'needs-improvement'}<span class="current-label">Your latest sem</span>{/if}</li>
 		</ul>
 	</details>
 	{#if app.needsProgram}<ProgramPrompt />{/if}
@@ -120,7 +124,7 @@
 			<Icon name="pencil" />{editing ? 'Done editing' : 'Add or edit grades'}
 		</button>
 		{#if app.gwa.gwa > 0}
-			<button class="btn btn-secondary card-toggle" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
+			<button class="btn btn-secondary card-action" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
 				<Icon name="award" />{sharing ? 'Hide GWA card' : 'Show GWA card'}
 			</button>
 		{/if}
@@ -136,7 +140,7 @@
 	{#each groups as g, i (g.key)}
 		{@const group = groupGWA(g.courses, app.excluded)}
 		{@const gwa = group.gwa}
-		{@const scholar = g.courses.some((c) => holds.has(c.termKey)) ? null : scholarFor(group)}
+		{@const scholar = scholarFor({ ...group, hasHold: g.courses.some((c) => holds.has(c.termKey)) })}
 		<details class="group" open={editing || i === 0}>
 			<summary>
 				<Icon name="chevron" size={16} />
@@ -147,7 +151,7 @@
 			<ul>
 				{#each g.courses as c (c.id)}
 					{@const tone = gradeTone(c.grade)}
-					{@const nonNumeric = NON_NUMERIC_GRADES.includes(c.grade) || !c.grade}
+					{@const nonNumeric = (NON_NUMERIC_GRADES as readonly string[]).includes(c.grade) || !c.grade}
 					{@const out = app.excluded.has(c.id)}
 					{@const raw = c.removalFrom ?? c.grade}
 					<li class:out>
@@ -284,7 +288,7 @@
 
 	.home-summary { display: grid; gap: 16px; }
 	.card-closed { display: none; }
-	@media (min-width: 900px) { .card-closed { display: block; } .card-toggle { display: none; } .home-summary { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
+	@media (min-width: 900px) { .home-summary:has(.home-card) { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 
 	.standing-guide { color: var(--muted); }
 	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }

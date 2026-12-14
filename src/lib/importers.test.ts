@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import backup from './fixtures/backup.json';
+import amisGrades from '../../e2e/fixtures/amis-grades.json';
 import { addCourse, makeBackup, parseImport, removeCourse, setGrade } from './importers.ts';
 import { groupCourses, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
 import { makePlanFile } from './planner.ts';
@@ -93,4 +94,23 @@ test('a hand-added sem lands in the AMIS term, old keys merge on load', () => {
 	expect(Object.keys(merged.student_grades)).toEqual(['1261']);
 	expect(merged.student_grades['1261'].term).toBe('1st Semester');
 	expect(groupCourses(parseAMISData(merged), 'term')).toHaveLength(1);
+});
+
+test('blank course codes auto-label as Course 1, Course 2', () => {
+	let d = addCourse(null, 2026, 1, { code: '', title: '', units: 3, grade: '1.50' }, 'm-1');
+	d = addCourse(d, 2026, 1, { code: '   ', title: '', units: 3, grade: '1.25' }, 'm-2');
+	const parsed = parseAMISData(d);
+	expect(parsed.map((c) => c.code)).toEqual(['Course 1', 'Course 2']);
+});
+
+test('imports the realistic AMIS grades response fixture without losing terms or grades', () => {
+	const r = parseImport(JSON.stringify(amisGrades));
+	expect(r.kind).toBe('grades');
+	if (r.kind !== 'grades') return;
+	const parsed = parseAMISData(r.patch.gradesData);
+	expect(parsed).toHaveLength(12);
+	expect(groupCourses(parsed, 'term')).toHaveLength(4);
+	expect(parsed.find((c) => c.code === 'CMSC 22')?.grade).toBe('');
+	expect(parsed.find((c) => c.code === 'ETHICS 1')?.grade).toBe('DRP');
+	expect(parsed.find((c) => c.code === 'CMSC 56')?.grade).toBe('4.00');
 });

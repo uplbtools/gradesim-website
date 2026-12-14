@@ -5,7 +5,7 @@
 
 	const sems = $derived(wrappedData(app.courses).semList);
 	let pick = $state<number>();
-	const panels = $derived(wrappedPanels(app.courses, app.program.totalUnitsRequired || 155, pick));
+	const panels = $derived(wrappedPanels(app.courses, app.needsProgram ? 155 : (app.program.totalUnitsRequired || 155), pick));
 	let i = $state(0);
 	let busy = $state(false);
 	const p = $derived(panels[Math.min(i, panels.length - 1)]);
@@ -149,11 +149,11 @@
 	{/if}
 	<div class="side">
 	<div class="nav">
-		<button class="btn btn-secondary" type="button" onclick={() => i--} disabled={i === 0}><Icon name="left" />Previous</button>
-		<span class="count" aria-hidden="true">{i + 1} of {panels.length}</span>
-		<button class="btn btn-secondary" type="button" onclick={() => i++} disabled={i >= panels.length - 1}>Next<Icon name="right" /></button>
+		<button class="btn btn-secondary" type="button" onclick={() => i--} disabled={i === 0} aria-label="Previous card ({i + 1} of {panels.length})"><Icon name="left" />Previous</button>
+		<span class="count" aria-live="polite">{i + 1} of {panels.length}</span>
+		<button class="btn btn-secondary" type="button" onclick={() => i++} disabled={i >= panels.length - 1} aria-label="Next card ({i + 1} of {panels.length})">Next<Icon name="right" /></button>
 	</div>
-	<button class="btn btn-primary save" type="button" onclick={save} disabled={busy || photoLoading}><Icon name="download" />{busy ? 'Making your image' : 'Save this card'}</button>
+	<button class="btn btn-primary save" type="button" onclick={save} disabled={busy || photoLoading}><Icon name="download" />{busy ? 'Making your image' : 'Save card'}</button>
 
 	{#if p.frame}
 		<div class="opts">
@@ -213,6 +213,8 @@
 		flex-direction: column;
 		gap: 14px;
 	}
+
+	@media (max-width: 899px) { .side { display: contents; } .opts { order: -2; } .nav { order: -3; } .save { order: 3; } }
 
 	.side {
 		display: flex;

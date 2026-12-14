@@ -125,10 +125,24 @@ export interface ManualCourse {
 	grade: string;
 }
 
+/** Next unused "Course N" label for a term when the student leaves the code blank. */
+export function nextCourseLabel(data: GradesData | null, ayStart: number, sem: SemNo): string {
+	const key = manualTermKey(ayStart, sem);
+	const existing = new Set((data?.student_grades[key]?.values ?? []).map((v) => (v.course?.course_code ?? '').toLowerCase()));
+	let n = 1;
+	while (existing.has(`course ${n}`)) n++;
+	return `Course ${n}`;
+}
+
 /** Returns a copy of the data with the course added to the term (created when missing). */
 export function addCourse(data: GradesData | null, ayStart: number, sem: SemNo, course: ManualCourse, id: string): GradesData {
 	const key = manualTermKey(ayStart, sem);
-	const code = course.code.toUpperCase().replace(/\s+/g, ' ').trim();
+	const trimmed = course.code.replace(/\s+/g, ' ').trim();
+	const code = !trimmed
+		? nextCourseLabel(data, ayStart, sem)
+		: /^course \d+$/i.test(trimmed)
+			? `Course ${trimmed.slice(7)}`
+			: trimmed.toUpperCase();
 	const next: GradesData = { student_grades: { ...(data?.student_grades || {}) } };
 	const term = next.student_grades[key] || { values: [] };
 	const value: AmisGradeValue = {
