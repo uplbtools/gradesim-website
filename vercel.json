@@ -5,6 +5,14 @@
 	"buildCommand": "npm run build",
 	"outputDirectory": "build",
 	"trailingSlash": true,
+	"redirects": [
+		{
+			"source": "/(.*)",
+			"has": [{ "type": "host", "value": "gradesim.stimmie.dev" }],
+			"destination": "https://gradesim.uplb.tools/$1",
+			"permanent": true
+		}
+	],
 	"headers": [
 		{
 			"source": "/((?!amis-planner/?$).*)",
