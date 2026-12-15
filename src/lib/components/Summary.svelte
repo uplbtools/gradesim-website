@@ -47,11 +47,11 @@
 				<p class="sem-meta">{unitsText(latestSem.units)}, {latestSem.courses} {latestSem.courses === 1 ? 'course' : 'courses'}</p>
 			</div>
 			{#if g.gwa > 0}
-				<p class="overall-row">
+				<div class="overall-row">
 					<span class="overall-label">Overall GWA</span>
 					<strong class="overall-score" data-testid="gwa">{g.gwa.toFixed(4)}</strong>
 					{#if honor && !surplus.length}<span class="overall-badge">{@render badge()}</span>{/if}
-				</p>
+				</div>
 			{/if}
 		{:else}
 			<h2 class="gwa">
@@ -133,12 +133,17 @@
 		gap: 4px 12px;
 	}
 
+	.gwa {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+
 	.sem-hero-kicker {
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: var(--brand);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
+		font-size: 0.92rem;
+		font-weight: 600;
+		color: var(--body);
 	}
 
 	.sem-hero-term {
@@ -169,6 +174,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 6px 12px;
+		max-width: none;
 		margin: 14px 0 0;
 		padding: 12px 0 0;
 		border-top: 1px solid var(--border);
@@ -176,7 +182,7 @@
 	}
 
 	.overall-label {
-		color: var(--muted);
+		color: var(--body);
 		font-size: 0.9rem;
 		font-weight: 600;
 	}
@@ -189,7 +195,8 @@
 	}
 
 	.overall-badge {
-		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
 	}
 
 	.result-link {
