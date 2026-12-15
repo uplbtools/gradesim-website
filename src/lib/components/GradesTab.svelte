@@ -40,7 +40,7 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
-	let sharing = $state(false);
+	let sharing = $state(true);
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');

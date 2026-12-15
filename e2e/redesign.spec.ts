@@ -19,7 +19,7 @@ test('a semester draft survives navigation and reload, then saves once to the se
 	await expect(page.getByRole('button', { name: 'Save semester' })).toBeDisabled();
 	await expect(page.getByTestId('gwa')).toHaveText('1.0000');
 	await expect(page.getByText('3/130', { exact: true })).toHaveCount(0);
-	await expect(page.locator('.home-card')).toHaveCount(0);
+	await expect(page.locator('.home-card')).toHaveCount(1);
 	const data = await page.evaluate(() => JSON.parse(localStorage.getItem('gradesim:v1')!).gradesData);
 	expect(data.student_grades['1252'].values).toHaveLength(1);
 });
