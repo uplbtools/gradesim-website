@@ -68,8 +68,11 @@
 </script>
 
 <Seo
-	title="UPLB curriculum checklists | Elbi GradeSim"
-	description="Browse official UPLB undergraduate curriculum checklists by college. Open any degree program in the Elbi GradeSim planner."
+	title="UPLB Curriculum Checklists by College | Course & Degree Planner | Elbi GradeSim"
+	description="Browse official UPLB undergraduate curriculum checklists across CAS, CAFS, CDC, CEM, CEAT, CFNR, CHE, and CVM. Open any degree program in the Elbi GradeSim course planner and shifting calculator."
+	ogTitle="UPLB curriculum checklists | Elbi GradeSim"
+	ogDescription="Browse official UPLB undergraduate curriculum checklists by college. Open any degree program in the Elbi GradeSim planner."
+	keywords="UPLB curriculum checklists, UPLB degree programs, UPLB course planner, UPLB shifting calculator, CAS, CAFS, CDC, CEM, CEAT, CFNR, CHE, CVM, Elbi GradeSim"
 	path="/curricula/"
 	image="og-curricula.jpg"
 	imageAlt="Elbi GradeSim preview showing UPLB undergraduate curriculum checklists"
@@ -117,12 +120,12 @@
 
 <style>
 	.college {
-		margin-top: 28px;
+		margin-top: 24px;
 	}
 
 	.college h2 {
 		font-size: 1.15rem;
-		margin-bottom: 10px;
+		margin-bottom: 12px;
 	}
 
 	.college ul {

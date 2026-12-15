@@ -293,8 +293,14 @@
 		}
 	] as const;
 
-	const HOME_DESCRIPTION =
+	const HOME_OG_TITLE = 'Elbi GradeSim | UP GWA calculator and UPLB course planner';
+	const HOME_OG_DESCRIPTION =
 		'Compute semestral and overall UP GWA for any UP campus. Check Latin honors targets or plan UPLB courses in your browser.';
+	const HOME_TITLE = 'UP GWA Calculator & UPLB Course Planner | Semestral, Overall & Latin Honors | Elbi GradeSim';
+	const HOME_DESCRIPTION =
+		'Free UP GWA calculator for semestral and overall GWA across UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU. Check University Scholar (1.45), College Scholar (1.75), Summa, Magna, and Cum Laude targets, import UPLB AMIS grades, and use the UPLB course planner, curriculum checklists, and shifting calculator.';
+	const HOME_KEYWORDS =
+		'UP GWA calculator, UPLB GWA calculator, UP semestral GWA calculator, overall GWA calculator UP, UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, UPOU, University Scholar 1.45, College Scholar 1.75, Summa Cum Laude, Magna Cum Laude, Cum Laude, Latin honors calculator, UPLB AMIS grade importer, UPLB course planner, UPLB shifting calculator, UPLB curriculum checklists';
 
 	const HOME_SCHEMA = {
 		'@context': 'https://schema.org',
@@ -319,8 +325,10 @@
 				'@type': ['WebApplication', 'SoftwareApplication'],
 				'@id': 'https://gradesim.uplb.tools/#app',
 				name: 'Elbi GradeSim — UP GWA Calculator & UPLB Course Planner',
+				alternateName: ['UP GWA Calculator', 'UPLB GWA Calculator', 'UP Semestral GWA Calculator'],
 				url: 'https://gradesim.uplb.tools/',
 				description: HOME_DESCRIPTION,
+				keywords: HOME_KEYWORDS,
 				applicationCategory: 'EducationalApplication',
 				operatingSystem: 'Any',
 				browserRequirements: 'Requires JavaScript',
@@ -328,12 +336,12 @@
 				isAccessibleForFree: true,
 				audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
 				featureList: [
-					'Instant UP semestral GWA calculator for UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU',
+					'Instant UP semestral and overall GWA calculator for UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU',
 					'Automatic PE, HK, and NSTP exclusion from GWA',
-					'Overall GWA and Latin honors (Summa, Magna, Cum Laude) target calculator',
-					'University Scholar, College Scholar, and Honor Roll standing check',
-					'One-click UPLB AMIS grade import via browser extension',
-					'UPLB degree-program checklists and prerequisite graduation planner'
+					'University Scholar (1.45), College Scholar (1.75), and Honor Roll standing check',
+					'Latin honors calculator for Summa Cum Laude, Magna Cum Laude, and Cum Laude targets',
+					'One-click UPLB AMIS grade importer via browser extension',
+					'UPLB course planner, curriculum checklists, and UPLB shifting calculator'
 				],
 				offers: { '@type': 'Offer', price: '0', priceCurrency: 'PHP' },
 				publisher: { '@id': 'https://www.uplb.tools/#org' }
@@ -367,8 +375,11 @@
 <svelte:window onhashchange={readHash} />
 
 <Seo
-	title="Elbi GradeSim | UP GWA calculator and UPLB course planner"
+	title={HOME_TITLE}
 	description={HOME_DESCRIPTION}
+	ogTitle={HOME_OG_TITLE}
+	ogDescription={HOME_OG_DESCRIPTION}
+	keywords={HOME_KEYWORDS}
 	path="/"
 	imageAlt="Elbi GradeSim preview showing UP GWA calculator and UPLB graduation planner"
 	jsonLd={HOME_SCHEMA}
@@ -456,10 +467,10 @@
 <style>
 	.app-title { font-size: clamp(1.2rem, 3vw, 1.7rem); margin-bottom: 16px; }
 	.semester-entry, .import-entry { margin: 20px 0; }
-	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; padding: 10px 0; }
-	.empty-feature { display: grid; justify-items: start; gap: 16px; max-width: 44rem; padding: 28px 0; }
-	.empty-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-	.faq { margin: 36px 0 20px; max-width: 48rem; }
+	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; padding: 8px 0; }
+	.empty-feature { display: grid; justify-items: start; gap: 16px; max-width: 44rem; padding: 24px 0; }
+	.empty-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+	.faq { margin: 32px 0 24px; max-width: 48rem; }
 	.faq h2 { font-size: 1.1rem; margin-bottom: 12px; }
 	.faq-list details { border-top: 1px solid var(--border); padding: 4px 0; }
 	.faq-list summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; padding: 8px 0; }
@@ -487,13 +498,13 @@
 
 
 	.dash {
-		padding-top: 16px;
+		padding: 16px 0 24px;
 	}
 
 	.tabs {
 		display: flex;
 		gap: 4px;
-		margin: 16px 0 16px;
+		margin: 16px 0 20px;
 		border-bottom: 1px solid var(--border);
 		overflow-x: auto;
 	}

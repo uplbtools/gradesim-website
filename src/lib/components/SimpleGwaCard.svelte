@@ -238,11 +238,17 @@
 	.story-card {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 16px;
 		padding: 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
 		background: var(--bg-elevated);
+	}
+
+	@media (min-width: 720px) {
+		.story-card {
+			padding: 20px;
+		}
 	}
 
 	.story-head {

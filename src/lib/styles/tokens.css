@@ -14,27 +14,29 @@
 :root {
   color-scheme: light dark;
 
-  --brand: hsl(359, 76%, 27%);
-  --brand-fill: hsl(359, 76%, 27%);
-  --brand-deep: hsl(359, 76%, 22%);
-  --brand-tint: hsl(359 76% 27% / 0.08);
-  --brand-tint-strong: hsl(359 76% 27% / 0.14);
-  --brand-line: hsl(359 76% 27% / 0.25);
-  --brand-green: hsl(145, 63%, 22%);
-  --on-brand: hsl(0, 0%, 100%);
+  --brand: #7b1113;
+  --brand-fill: #7b1113;
+  --brand-deep: #5e0d0f;
+  --brand-tint: rgba(123, 17, 19, 0.08);
+  --brand-tint-strong: rgba(123, 17, 19, 0.14);
+  --brand-line: rgba(123, 17, 19, 0.28);
+  --brand-green: #146c43;
+  --on-brand: #ffffff;
 
-  --bg-page: hsl(5, 22%, 96%);
-  --bg-card: hsl(5, 20%, 98%);
-  --bg-elevated: hsl(0, 0%, 100%);
-  --border: hsl(5, 30%, 88%);
-  --border-input: hsl(5, 30%, 80%);
+  --bg-page: #f4f4f5;
+  --bg-card: #ffffff;
+  --bg-elevated: #ffffff;
+  --border: #e4e4e7;
+  --border-input: #9ca3af;
 
-  --ink: hsl(5, 12%, 16%);
-  --body: hsl(0, 0%, 28%);
-  --muted: hsl(0, 0%, 40%);
+  --ink: #18181b;
+  --body: #3f3f46;
+  --muted: #62626c;
 
   /* Status colors. Always pair with an icon and a word, never color alone. */
-  --ok: hsl(145, 63%, 28%);
+  --ok: #146c43;
+  --ok-tint: rgba(20, 108, 67, 0.12);
+  --ok-line: rgba(20, 108, 67, 0.3);
   --bad: hsl(0, 65%, 42%);
   --warn: hsl(38, 80%, 30%);
   --info: hsl(212, 60%, 40%);
@@ -47,78 +49,82 @@
   --radius-lg: 1.125rem;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px hsl(5 35% 18% / 0.06), 0 2px 6px hsl(5 35% 18% / 0.05);
-  --shadow-md: 0 2px 4px hsl(5 35% 18% / 0.06), 0 10px 24px hsl(5 35% 18% / 0.08);
-  --shadow-lg: 0 4px 10px hsl(5 35% 18% / 0.07), 0 20px 44px hsl(5 35% 18% / 0.11);
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.06), 0 2px 6px rgba(24, 24, 27, 0.04);
+  --shadow-md: 0 2px 4px rgba(24, 24, 27, 0.06), 0 10px 24px rgba(24, 24, 27, 0.08);
+  --shadow-lg: 0 4px 10px rgba(24, 24, 27, 0.08), 0 20px 44px rgba(24, 24, 27, 0.12);
 
   --focus-ring: 2px solid var(--brand);
   --transition-fast: 0.15s ease;
 }
 
-/* Dark values follow Room TBA's DARK_THEME_TOKENS (room-tba/src/lib/theme.ts).
+/* Dark tokens: neutral charcoal surfaces with UP Maroon + UP Forest Green contrast.
    Written twice: once for system dark and once for forced dark. Keep in sync. */
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --brand: #f2a69c;
-    --brand-fill: #a8362b;
-    --brand-deep: #be4135;
-    --brand-tint: #3a2422;
-    --brand-tint-strong: #4a2c29;
-    --brand-line: #8a4a44;
-    --brand-green: #66cc90;
+    --brand: #f28b82;
+    --brand-fill: #b42327;
+    --brand-deep: #c92a2e;
+    --brand-tint: rgba(242, 139, 130, 0.12);
+    --brand-tint-strong: rgba(242, 139, 130, 0.2);
+    --brand-line: rgba(242, 139, 130, 0.35);
+    --brand-green: #34d399;
     --on-brand: #ffffff;
 
-    --bg-page: #211d1c;
-    --bg-card: #2a2625;
-    --bg-elevated: #36312f;
-    --border: #47413e;
-    --border-input: #7a716d;
+    --bg-page: #111113;
+    --bg-card: #1a1a1e;
+    --bg-elevated: #232329;
+    --border: #2e2e36;
+    --border-input: #5a5a68;
 
-    --ink: #ebe8e5;
-    --body: #cbc7c3;
-    --muted: #b3ada8;
+    --ink: #f4f4f5;
+    --body: #d4d4d8;
+    --muted: #9e9ea9;
 
-    --ok: #66cc90;
-    --bad: #f28888;
-    --warn: #f0b44c;
-    --info: #7ebff1;
+    --ok: #34d399;
+    --ok-tint: rgba(52, 211, 153, 0.14);
+    --ok-line: rgba(52, 211, 153, 0.32);
+    --bad: #f87171;
+    --warn: #fbbf24;
+    --info: #60a5fa;
 
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3);
-    --shadow-md: 0 2px 4px hsl(0 0% 0% / 0.3), 0 10px 24px hsl(0 0% 0% / 0.35);
-    --shadow-lg: 0 4px 10px hsl(0 0% 0% / 0.35), 0 20px 44px hsl(0 0% 0% / 0.45);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.5);
   }
 }
 
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --brand: #f2a69c;
-    --brand-fill: #a8362b;
-    --brand-deep: #be4135;
-    --brand-tint: #3a2422;
-    --brand-tint-strong: #4a2c29;
-    --brand-line: #8a4a44;
-    --brand-green: #66cc90;
+    --brand: #f28b82;
+    --brand-fill: #b42327;
+    --brand-deep: #c92a2e;
+    --brand-tint: rgba(242, 139, 130, 0.12);
+    --brand-tint-strong: rgba(242, 139, 130, 0.2);
+    --brand-line: rgba(242, 139, 130, 0.35);
+    --brand-green: #34d399;
     --on-brand: #ffffff;
 
-    --bg-page: #211d1c;
-    --bg-card: #2a2625;
-    --bg-elevated: #36312f;
-    --border: #47413e;
-    --border-input: #7a716d;
+    --bg-page: #111113;
+    --bg-card: #1a1a1e;
+    --bg-elevated: #232329;
+    --border: #2e2e36;
+    --border-input: #5a5a68;
 
-    --ink: #ebe8e5;
-    --body: #cbc7c3;
-    --muted: #b3ada8;
+    --ink: #f4f4f5;
+    --body: #d4d4d8;
+    --muted: #9e9ea9;
 
-    --ok: #66cc90;
-    --bad: #f28888;
-    --warn: #f0b44c;
-    --info: #7ebff1;
+    --ok: #34d399;
+    --ok-tint: rgba(52, 211, 153, 0.14);
+    --ok-line: rgba(52, 211, 153, 0.32);
+    --bad: #f87171;
+    --warn: #fbbf24;
+    --info: #60a5fa;
 
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3);
-    --shadow-md: 0 2px 4px hsl(0 0% 0% / 0.3), 0 10px 24px hsl(0 0% 0% / 0.35);
-    --shadow-lg: 0 4px 10px hsl(0 0% 0% / 0.35), 0 20px 44px hsl(0 0% 0% / 0.45);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.5);
   }
 }
 

@@ -106,18 +106,20 @@
 	<div class="result-bar">
 		<div class="gwa-block">
 			<h2 id="quick-gwa-title" class="label">Semester GWA</h2>
-			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : 'Add grades'}</p>
+			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : '—'}</p>
 		</div>
-		<div class="meta">
-			{#if standing}
-				<span class="pill good" data-testid="quick-standing">{standing}</span>
-			{/if}
-			<p class="counts">
-				{stats.totalUnits > 0
-					? `${unitsText(stats.totalUnits)}, ${stats.creditedCourses} ${stats.creditedCourses === 1 ? 'course' : 'courses'}`
-					: 'Pick grades below to compute'}
-			</p>
-		</div>
+		{#if standing || stats.totalUnits > 0}
+			<div class="meta">
+				{#if standing}
+					<span class="pill good" data-testid="quick-standing">{standing}</span>
+				{/if}
+				{#if stats.totalUnits > 0}
+					<p class="counts">
+						{unitsText(stats.totalUnits)}, {stats.creditedCourses} {stats.creditedCourses === 1 ? 'course' : 'courses'}
+					</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 
 	{#if scholar && !scholar.qualified}
@@ -125,7 +127,6 @@
 	{/if}
 
 	{#if saved}<p class="receipt" role="status" tabindex="-1" bind:this={receipt}>{saved}</p>{/if}
-	{#if !draft.showCodes}<p class="counts">Enter academic courses only. Add course codes to identify PE, HK, and NSTP.</p>{/if}
 	<div class="cols" class:with-codes={draft.showCodes} aria-hidden="true">
 		<span>Grade</span>
 		<span>Units</span>
@@ -200,7 +201,7 @@
 		{/each}
 	</datalist>
 
-	<button class="textbtn" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
+	<button class="textbtn toggle-codes" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
 		{draft.showCodes ? 'Hide course codes' : 'Add course codes'}
 	</button>
 
@@ -209,14 +210,11 @@
 		<label for="semester-year">Academic year</label><select id="semester-year" class="select" bind:value={draft.ay}>{#each [...new Set([draft.ay, ...years])].sort((a,b) => b-a) as year (year)}<option value={year}>{year}–{String(year + 1).slice(2)}</option>{/each}</select>
 		<label for="semester-term">Semester</label><select id="semester-term" class="select" bind:value={draft.sem}><option value={1}>1st sem</option><option value={2}>2nd sem</option><option value={3}>Midyear</option></select>
 	</div>
-	<p class="counts">
-		{#if existingTermCount > 0}
+	{#if existingTermCount > 0}
+		<p class="counts">
 			{targetTermLabel} already has {existingTermCount} saved {existingTermCount === 1 ? 'course' : 'courses'}. Saving adds these rows to it.
-		{:else}
-			These courses will be added to {targetTermLabel}.
-		{/if}
-	</p>
-	{#if !filledCount}<p class="counts">Choose a grade to save this semester.</p>{/if}
+		</p>
+	{/if}
 
 	<div class="actions">
 		<button class="btn btn-secondary" type="button" onclick={addRow}>
@@ -234,14 +232,15 @@
 <style>
 	.term-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 	.term-fields label:nth-of-type(2) { grid-column: 2; grid-row: 1; }
-	.term-fields label { display: grid; gap: 6px; }
-	.score.empty { font-family: var(--font-sans); font-size: 1rem; font-weight: 500; color: var(--body); }
+	.term-fields label { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+	.score.empty { color: var(--muted); }
 	.receipt { color: var(--ok); }
+	.toggle-codes { align-self: flex-start; padding-inline: 0; }
 
 	.calc {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 	}
 
 	.result-bar {
@@ -257,7 +256,7 @@
 	.gwa-block {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
+		gap: 12px;
 	}
 
 	.label {
@@ -279,19 +278,20 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 10px;
+		gap: 8px 12px;
 	}
 
 	.pill {
-		padding: 3px 10px;
+		padding: 4px 12px;
 		border-radius: var(--radius-pill);
 		font-size: 0.82rem;
 		font-weight: 700;
 	}
 
 	.pill.good {
-		background: var(--brand-tint-strong);
-		color: var(--brand);
+		border: 1px solid var(--ok-line);
+		background: var(--ok-tint);
+		color: var(--ok);
 	}
 
 	.counts {
@@ -342,7 +342,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 4px;
 	}
 
 	.excl-tag {
@@ -352,7 +352,7 @@
 
 	.cell-units .input {
 		text-align: center;
-		padding-inline: 6px;
+		padding-inline: 8px;
 	}
 
 	.cell-grade .select {
@@ -382,7 +382,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 		padding-top: 4px;
 	}
 
@@ -396,7 +396,7 @@
 		.cols,
 		.row {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
-			gap: 6px;
+			gap: 8px;
 		}
 
 		.cols.with-codes,
