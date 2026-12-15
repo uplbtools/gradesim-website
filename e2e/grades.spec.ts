@@ -127,10 +127,8 @@ test('progress in one tab syncs live to another open tab', async ({ page, contex
 	await second.close();
 });
 
-test('shareable GWA story card opens on demand on home page and in Wrapped Simple style', async ({ page }) => {
+test('shareable GWA story card is visible by default on home page and in Wrapped Simple style', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByRole('region', { name: 'Simple GWA story card' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Show GWA card' }).click();
 	const card = page.getByRole('region', { name: 'Simple GWA story card' });
 	await expect(card).toBeVisible();
 	const preview = card.locator('img.story-preview');
