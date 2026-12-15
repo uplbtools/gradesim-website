@@ -4,7 +4,7 @@
 		description,
 		path,
 		image = 'og.jpg',
-		imageAlt = 'Elbi GradeSim by UPLB Tools — UP GWA calculator for all UP campuses, with UPLB AMIS import and course planner',
+		imageAlt = 'Elbi GradeSim preview showing UP GWA calculator and UPLB graduation planner',
 		jsonLd
 	}: {
 		title: string;

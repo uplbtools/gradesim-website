@@ -88,11 +88,11 @@ test('manual entry: add courses by hand with or without course codes and the GWA
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 });
 
-test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
+test('Grades stays uncluttered while Target and Planner hold honors and graduation details', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByTestId('honors-need')).toContainText(/\d\.\d\d average or better|No Latin honor/);
-	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
-	await page.getByRole('link', { name: 'See your plan' }).click();
+	await expect(page.getByTestId('honors-need')).toHaveCount(0);
+	await expect(page.getByTestId('grad-line')).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Planner' }).click();
 	await expect(page.getByTestId('grad-term')).toBeVisible();
 });
 

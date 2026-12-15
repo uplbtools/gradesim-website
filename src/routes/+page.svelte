@@ -294,7 +294,7 @@
 	] as const;
 
 	const HOME_DESCRIPTION =
-		'Free UP GWA calculator for UPD, UPLB, UPM, UPV, UPB, UPC, UPMin, and UPOU. Compute semestral and overall GWA with PE, HK, and NSTP excluded, check University Scholar, College Scholar, and Latin honors standing, plus UPLB AMIS import and degree checklists.';
+		'Compute semestral and overall UP GWA for any UP campus. Check Latin honors targets or plan UPLB courses in your browser.';
 
 	const HOME_SCHEMA = {
 		'@context': 'https://schema.org',
@@ -367,10 +367,10 @@
 <svelte:window onhashchange={readHash} />
 
 <Seo
-	title="UP GWA Calculator (Semestral & Overall) & UPLB Course Planner | Elbi GradeSim"
+	title="Elbi GradeSim | UP GWA calculator and UPLB course planner"
 	description={HOME_DESCRIPTION}
 	path="/"
-	imageAlt="Elbi GradeSim — UP GWA calculator for all UP campuses, with UPLB AMIS import and course planner"
+	imageAlt="Elbi GradeSim preview showing UP GWA calculator and UPLB graduation planner"
 	jsonLd={HOME_SCHEMA}
 />
 

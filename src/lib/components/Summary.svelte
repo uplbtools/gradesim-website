@@ -2,8 +2,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { groupCourses } from '#lib/grades.ts';
 	import { groupGWA, honorFor, lightSems, scholarFor, scholarHolds, STANDING_MESSAGES, standingFor } from '#lib/rules.ts';
-	import { compute, DEFAULT_PLANNER_OPTIONS, summary, unitsText } from '#lib/planner.ts';
-	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
+	import { unitsText } from '#lib/planner.ts';
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
@@ -26,34 +25,7 @@
 		}
 		return null;
 	});
-	const model = $derived(app.model);
-	const passed = $derived(amisCourses(app.grades).filter((r) => r.result === 'passed'));
 	const surplus = $derived(app.surplus);
-	const need = $derived.by(() => {
-		if (app.needsProgram || !model || !(g.gwa > 0)) return '';
-		const left = remainingRequirements(model.courses, passed, { substitutions: app.s.substitutions, overrides: app.s.customCourseStatus }).gwaUnits;
-		if (left <= 0) return '';
-		const best = gwaOutlook(honors.gwa, honors.totalUnits, left, 1.75).bestHonor;
-		if (!best) return 'No Latin honor is in reach now.';
-		const o = gwaOutlook(honors.gwa, honors.totalUnits, left, best[1]);
-		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
-	});
-	const needParts = $derived(need.match(/^(.*?)( needs an average of )(\d+\.\d+)( or better from here\.)$/));
-	const grad = $derived(
-		!app.needsProgram && model
-			? summary(
-					compute(model, {
-						gradesData: app.grades,
-						substitutions: app.s.substitutions,
-						customCourseStatus: app.s.customCourseStatus,
-						plannerPins: app.s.plannerPins,
-						plannerPetitions: app.s.plannerPetitions,
-						plannerOptions: app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS,
-						whatif: null
-					})
-				).headline
-			: ''
-	);
 	const honors = $derived(app.honorsGwa);
 	const honor = $derived(app.needsProgram ? null : honorFor(honors.gwa, honors.totalUnits));
 	const light = $derived(honor ? lightSems(app.courses) : []);
@@ -72,7 +44,7 @@
 					<span class="sem-score">{latestSem.gwa.toFixed(4)}</span>
 					{#if latestSem.scholar}<span class="scholar-pill">{latestSem.scholar}</span>{/if}
 				</h2>
-				<p class="sem-meta">{unitsText(latestSem.units)} · {latestSem.courses} {latestSem.courses === 1 ? 'course' : 'courses'}</p>
+				<p class="sem-meta">{unitsText(latestSem.units)}, {latestSem.courses} {latestSem.courses === 1 ? 'course' : 'courses'}</p>
 			</div>
 			{#if g.gwa > 0}
 				<p class="overall-row">
@@ -99,20 +71,18 @@
 		</details>
 	{/if}
 	<div class="summary-results">
-		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a class="result-link" href="#whatif">Set a target</a></div>{/if}
-		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a class="result-link" href="#planner">See your plan</a></div>{/if}
 		<div class="result units-result" data-testid="units-summary">
 			<div class="result-copy"><span>Academic units passed</span><strong>{u.academic}{#if programUnits}/{programUnits}{/if}</strong></div>
 			{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}
 			{#if programUnits}<progress class="units-progress" max={programUnits} value={Math.min(u.academic, programUnits)} aria-label={`Academic units passed toward ${app.program.name}`}>{u.academic} of {programUnits}</progress>{/if}
 			{#if hasNonGwaUnits}
 				<p class="non-gwa-units" data-testid="non-gwa-units">
-					PE / HK {u.hk}{#if u.hkRequired}/{u.hkRequired}{/if} · NSTP {u.nstp}{#if u.nstpRequired}/{u.nstpRequired}{/if} (not in GWA)
+					PE / HK {u.hk}{#if u.hkRequired}/{u.hkRequired}{/if}, NSTP {u.nstp}{#if u.nstpRequired}/{u.nstpRequired}{/if} (not in GWA)
 				</p>
 			{/if}
 		</div>
 	</div>
-	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
+	<p class="sub">Unofficial estimate. Check with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING_MESSAGES[standing.level]}

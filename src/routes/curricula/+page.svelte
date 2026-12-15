@@ -68,11 +68,11 @@
 </script>
 
 <Seo
-	title="UPLB curriculum checklists, Elbi GradeSim"
-	description="Official curriculum checklists for UPLB undergraduate programs, grouped by college, with a link to plan each one in Elbi GradeSim."
+	title="UPLB curriculum checklists | Elbi GradeSim"
+	description="Browse official UPLB undergraduate curriculum checklists by college. Open any degree program in the Elbi GradeSim planner."
 	path="/curricula/"
 	image="og-curricula.jpg"
-	imageAlt="UPLB program checklists in Elbi GradeSim"
+	imageAlt="Elbi GradeSim preview showing UPLB undergraduate curriculum checklists"
 />
 
 <div class="wrap">
