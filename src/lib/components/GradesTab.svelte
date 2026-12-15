@@ -40,7 +40,7 @@
 
 	let view = $state<'term' | 'year'>('term');
 	let editing = $state(false);
-	let sharing = $state(false);
+	let sharing = $state(true);
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
@@ -293,7 +293,7 @@
 	.standing-guide { color: var(--muted); }
 	.standing-guide summary { cursor: pointer; color: var(--ink); font-weight: 600; }
 	.standing-scale { list-style: none; padding: 0; margin: 12px 0 0; max-width: 620px; border-top: 1px solid var(--border); }
-	.standing-scale li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 9px 0 9px 14px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); font-size: 0.9rem; }
+	.standing-scale li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 8px 0 8px 12px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); font-size: 0.9rem; }
 	.standing-scale li.current { border-left-color: var(--brand); }
 	.standing-scale strong { color: var(--ink); min-width: 170px; }
 	.standing-scale .current-label { color: var(--brand); font-weight: 600; }
@@ -302,12 +302,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 8px 12px;
 	}
 
 	.seg {
 		display: inline-flex;
-		padding: 3px;
+		padding: 4px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
 		background: var(--bg-elevated);
@@ -315,7 +315,7 @@
 
 	.seg button {
 		min-height: 38px;
-		padding: 4px 14px;
+		padding: 4px 12px;
 		border: 0;
 		border-radius: calc(var(--radius-sm) - 2px);
 		background: none;
@@ -331,7 +331,7 @@
 
 	.h {
 		font-size: 1.1rem;
-		margin-bottom: 6px;
+		margin-bottom: 12px;
 	}
 
 	.small {
@@ -350,9 +350,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		gap: 4px 12px;
 		min-height: 48px;
-		padding: 8px 12px;
+		padding: 12px 16px;
 		cursor: pointer;
 		list-style: none;
 	}
@@ -391,10 +391,11 @@
 	}
 
 	.badge {
-		padding: 1px 9px;
+		padding: 4px 12px;
+		border: 1px solid var(--ok-line);
 		border-radius: var(--radius-pill);
-		background: var(--brand-tint-strong);
-		color: var(--brand);
+		background: var(--ok-tint);
+		color: var(--ok);
 		font-size: 0.8125rem;
 		font-weight: 700;
 	}
@@ -408,8 +409,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
-		padding: 8px 12px;
+		gap: 12px;
+		padding: 12px 16px;
 		min-height: 52px;
 	}
 
@@ -451,7 +452,7 @@
 	.units {
 		font-size: 0.8125rem;
 		font-weight: 600;
-		padding: 1px 7px;
+		padding: 4px 8px;
 		border-radius: var(--radius-pill);
 		background: var(--brand-tint);
 		color: var(--body);
@@ -461,7 +462,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 3px;
+		gap: 4px;
 		min-width: 3.6em;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
@@ -488,7 +489,7 @@
 
 	.excl {
 		min-height: 32px;
-		padding: 2px 10px;
+		padding: 4px 12px;
 		border: 1px solid var(--border-input);
 		border-radius: var(--radius-pill);
 		background: var(--bg-card);
@@ -543,8 +544,8 @@
 
 	.subform {
 		display: grid;
-		gap: 10px;
-		margin-top: 10px;
+		gap: 12px;
+		margin-top: 12px;
 	}
 
 	.folds {
@@ -572,7 +573,7 @@
 	.subs {
 		list-style: none;
 		padding: 0;
-		margin-top: 10px;
+		margin-top: 12px;
 	}
 
 	.subs li {
@@ -580,7 +581,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
-		padding: 6px 0;
+		padding: 8px 0;
 	}
 
 	.actions {
@@ -597,7 +598,7 @@
 	}
 
 	.fold .hint {
-		margin-top: 6px;
+		margin-top: 8px;
 	}
 
 	.qr {
@@ -673,7 +674,7 @@
 
 		.group li:has(.mini) {
 			flex-wrap: wrap;
-			row-gap: 6px;
+			row-gap: 8px;
 		}
 
 		.group li:has(.mini) .info {

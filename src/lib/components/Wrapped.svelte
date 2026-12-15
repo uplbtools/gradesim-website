@@ -15,6 +15,7 @@
 	let show = $state<GwaShow>('none');
 	let semShow = $state<GwaShow>('full');
 	let semStyle = $state<'tin' | 'lunch' | 'simple'>('tin');
+	let showUnits = $state(true);
 	let idStyle = $state<'tin' | 'simple'>('tin');
 	let photo = $state(true);
 	let photoImage = $state<HTMLImageElement>();
@@ -43,7 +44,7 @@
 		};
 	});
 	const alt = $derived(
-		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), isSimple ? 'simple GWA story card' : 'drawn on a picnic blanket']
+		[p.title, (p.frame === 'id' || p.frame === 'sem') && id.show !== 'none' ? `GWA ${shownGwa(p.value, id.show!)}` : '', amis && `from AMIS on ${amis}`, p.frame === 'sem' && showUnits && `${p.units} units`, ...(p.highlights ?? []).map((h) => `${bare(h.label)} ${h.name}, ${h.detail}`), isSimple ? 'simple GWA story card' : 'drawn on a picnic blanket']
 			.filter(Boolean)
 			.join(', ')
 	);
@@ -77,7 +78,8 @@
 
 	async function card() {
 		const canvas = document.createElement('canvas');
-		await drawCard(canvas, p, id);
+		const panel = p.frame === 'sem' && !showUnits ? { ...p, units: undefined } : p;
+		await drawCard(canvas, panel, id);
 		return new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
 	}
 
@@ -174,6 +176,9 @@
 					<label class="field">Your name on the card<input class="input" bind:value={name} maxlength="40" autocomplete="name" /></label>
 				{/if}
 				{@render gwaPick(semShow, (v) => (semShow = v))}
+				{#if !isSimple}
+					<label class="check"><input type="checkbox" bind:checked={showUnits} />Show units on the card</label>
+				{/if}
 			{:else if p.frame === 'id'}
 				<label class="field">Card
 					<select class="input" bind:value={idStyle}>
@@ -211,7 +216,7 @@
 		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 16px;
 	}
 
 	@media (max-width: 899px) { .side { display: contents; } .opts { order: -2; } .nav { order: -3; } .save { order: 3; } }
@@ -219,7 +224,7 @@
 	.side {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 16px;
 	}
 
 	.panel {
@@ -227,7 +232,7 @@
 		flex-direction: column;
 		align-items: center;
 		text-align: center;
-		gap: 6px;
+		gap: 8px;
 		min-height: 440px;
 		padding: 32px 24px;
 		border-radius: 24px;
@@ -276,12 +281,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 6px;
-		margin-top: 6px;
+		gap: 8px;
+		margin-top: 8px;
 	}
 
 	.badges li {
-		padding: 3px 10px;
+		padding: 4px 12px;
 		border-radius: var(--radius-pill);
 		background: hsl(0 0% 100% / 0.22);
 		font-weight: 700;
@@ -304,8 +309,8 @@
 	.highlights li {
 		display: flex;
 		flex-direction: column;
-		padding: 10px 12px;
-		border-radius: 14px;
+		padding: 12px;
+		border-radius: 12px;
 		background: hsl(0 0% 100% / 0.12);
 	}
 
@@ -323,8 +328,8 @@
 	.opts {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-		padding-top: 14px;
+		gap: 16px;
+		padding-top: 16px;
 		border-top: 1px solid var(--border);
 	}
 
@@ -347,7 +352,7 @@
 			flex-direction: row;
 			justify-content: center;
 			align-items: flex-start;
-			gap: 32px;
+			gap: 24px;
 		}
 
 		.frame,

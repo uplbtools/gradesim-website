@@ -14,9 +14,18 @@ test('quick sem GWA calculator computes without course codes and saves to grades
 	await expect(page.getByTestId('quick-gwa')).toHaveText('1.2500');
 	await page.getByLabel('Course 1 units').fill('13');
 	await expect(page.getByRole('button', { name: 'Save semester' })).toBeDisabled();
+	await page.getByLabel('Course 1 units').fill('abc');
+	await expect(page.getByRole('button', { name: 'Save semester' })).toBeDisabled();
+	await page.getByLabel('Course 1 units').fill('');
+	await expect(page.getByRole('button', { name: 'Save semester' })).toBeEnabled();
+	await expect(page.getByTestId('quick-gwa')).toHaveText('1.2500');
+	await page.getByRole('button', { name: 'Hide units (all 3)' }).click();
+	await expect(page.getByLabel('Course 1 units')).toHaveCount(0);
+	await expect(page.getByTestId('quick-gwa')).toHaveText('1.2500');
+	await page.getByRole('button', { name: 'Edit units' }).click();
 	await page.getByLabel('Course 1 units').fill('3');
 	await expect(page.getByTestId('quick-standing')).toHaveText('University Scholar GWA');
-	await expect(page.getByText('Scholar recognition requires at least 15 academic units.')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Simple GWA story card' })).toBeVisible();
 	await page.getByRole('button', { name: 'Save semester' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.2500');
 	await expect(page.locator('details.group').first()).toContainText('Course 1');
@@ -88,11 +97,11 @@ test('manual entry: add courses by hand with or without course codes and the GWA
 	await expect(page.getByTestId('gwa')).toHaveText('2.0000');
 });
 
-test('the Grades tab says what honors need and when you graduate', async ({ page }) => {
+test('Grades stays uncluttered while Target and Planner hold honors and graduation details', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByTestId('honors-need')).toContainText(/\d\.\d\d average or better|No Latin honor/);
-	await expect(page.getByTestId('grad-line')).toContainText('Graduate');
-	await page.getByRole('link', { name: 'See your plan' }).click();
+	await expect(page.getByTestId('honors-need')).toHaveCount(0);
+	await expect(page.getByTestId('grad-line')).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Planner' }).click();
 	await expect(page.getByTestId('grad-term')).toBeVisible();
 });
 
@@ -118,10 +127,8 @@ test('progress in one tab syncs live to another open tab', async ({ page, contex
 	await second.close();
 });
 
-test('shareable GWA story card opens on demand on home page and in Wrapped Simple style', async ({ page }) => {
+test('shareable GWA story card is visible by default on home page and in Wrapped Simple style', async ({ page }) => {
 	await importFixture(page);
-	await expect(page.getByRole('region', { name: 'Simple GWA story card' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Show GWA card' }).click();
 	const card = page.getByRole('region', { name: 'Simple GWA story card' });
 	await expect(card).toBeVisible();
 	const preview = card.locator('img.story-preview');

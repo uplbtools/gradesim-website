@@ -19,7 +19,7 @@ test('a semester draft survives navigation and reload, then saves once to the se
 	await expect(page.getByRole('button', { name: 'Save semester' })).toBeDisabled();
 	await expect(page.getByTestId('gwa')).toHaveText('1.0000');
 	await expect(page.getByText('3/130', { exact: true })).toHaveCount(0);
-	await expect(page.locator('.home-card')).toHaveCount(0);
+	await expect(page.locator('.home-card')).toHaveCount(1);
 	const data = await page.evaluate(() => JSON.parse(localStorage.getItem('gradesim:v1')!).gradesData);
 	expect(data.student_grades['1252'].values).toHaveLength(1);
 });
@@ -34,7 +34,7 @@ test('empty feature states stay reachable and removing a draft row can be undone
 	await page.getByRole('tab', { name: 'Grades', exact: true }).click();
 	await page.getByLabel('Course 1 grade').selectOption('1.50');
 	await page.getByRole('button', { name: 'Remove Course 1' }).click();
-	await expect(page.getByTestId('quick-gwa')).toHaveText('Add grades');
+	await expect(page.getByTestId('quick-gwa')).toHaveText('?.????');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByTestId('quick-gwa')).toHaveText('1.5000');
 });

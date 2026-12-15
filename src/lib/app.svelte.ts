@@ -17,12 +17,13 @@ export interface SemesterDraft {
 	ay: number;
 	sem: 1 | 2 | 3;
 	showCodes: boolean;
-	rows: { id: number; code: string; units: number; grade: string }[];
+	hideUnits?: boolean;
+	rows: { id: number; code: string; units: number | string | null; grade: string }[];
 }
 
 export function emptySemester(): SemesterDraft {
 	const now = calendarAbs();
-	return { ay: Math.floor(now / 3), sem: ((now % 3) + 1) as 1 | 2 | 3, showCodes: false,
+	return { ay: Math.floor(now / 3), sem: ((now % 3) + 1) as 1 | 2 | 3, showCodes: false, hideUnits: false,
 		rows: [1, 2, 3].map((id) => ({ id, code: '', units: 3, grade: '' })) };
 }
 
@@ -85,7 +86,8 @@ function parseSaved(raw: string | null): Saved {
 			const merged = { ...blank(), ...s };
 			merged.gradesData = mergeTermKeys(merged.gradesData);
 			const d = merged.semesterDraft;
-			if (!d || !Number.isInteger(d.ay) || d.ay < 1900 || d.ay > 2200 || ![1, 2, 3].includes(d.sem) || typeof d.showCodes !== 'boolean' || !Array.isArray(d.rows) || d.rows.length > 500 || !d.rows.every((v: SemesterDraft['rows'][number]) => v && Number.isFinite(v.id) && typeof v.code === 'string' && typeof v.grade === 'string' && typeof v.units === 'number') || new Set(d.rows.map((v: SemesterDraft['rows'][number]) => v.id)).size !== d.rows.length) merged.semesterDraft = emptySemester();
+			if (!d || !Number.isInteger(d.ay) || d.ay < 1900 || d.ay > 2200 || ![1, 2, 3].includes(d.sem) || typeof d.showCodes !== 'boolean' || (d.hideUnits !== undefined && typeof d.hideUnits !== 'boolean') || !Array.isArray(d.rows) || d.rows.length > 500 || !d.rows.every((v: SemesterDraft['rows'][number]) => v && Number.isFinite(v.id) && typeof v.code === 'string' && typeof v.grade === 'string' && (typeof v.units === 'number' || typeof v.units === 'string' || v.units === null)) || new Set(d.rows.map((v: SemesterDraft['rows'][number]) => v.id)).size !== d.rows.length) merged.semesterDraft = emptySemester();
+			else d.hideUnits ??= false;
 			if (!UPLB_PROGRAMS[merged.selectedProgram]) merged.selectedProgram = DEFAULT_PROGRAM;
 			// Marks saved on the old HK 1 to HK 4 slots move to HK 11 and HK 12.
 			for (const k of ['customCourseStatus', 'plannerPins', 'plannerPetitions'] as const) {

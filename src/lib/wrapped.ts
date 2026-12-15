@@ -383,7 +383,7 @@ function paintSimpleGwaCard(ctx: CanvasRenderingContext2D, font: string, data: S
 	ctx.textAlign = 'center';
 
 	// Term / Overall label (+ optional program code).
-	const headerLine = data.program ? `${data.termLabel}  ·  ${data.program}` : data.termLabel;
+	const headerLine = data.program ? `${data.termLabel}, ${data.program}` : data.termLabel;
 	ctx.font = `600 34px ${font}`;
 	ctx.fillStyle = MUTED;
 	ctx.fillText(headerLine, cx, 492, cardW - 120);
@@ -466,7 +466,7 @@ function paintSimpleGwaCard(ctx: CanvasRenderingContext2D, font: string, data: S
 	// Optional AMIS badge at the bottom of the card.
 	if (data.amis) {
 		ctx.font = `600 26px ${font}`;
-		const label = `From AMIS · ${data.amis}`;
+		const label = `From AMIS, ${data.amis}`;
 		const bw = Math.min(cardW - 120, ctx.measureText(label).width + 82);
 		const bx = cx - bw / 2;
 		const by = 1460;
@@ -790,15 +790,15 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		ctx.textAlign = 'center';
 	}
 
-	ctx.font = `600 28px ${font}`;
-	const cw = ctx.measureText(CREDIT).width + 48;
-	ctx.fillStyle = 'rgba(28,25,23,0.82)';
-	ctx.beginPath();
-	const cy = p.frame === 'sem' ? 1646 : 1590;
-	ctx.roundRect(540 - cw / 2, cy, cw, 50, 25);
-	ctx.fill();
-	ctx.fillStyle = '#ffffff';
-	ctx.fillText(CREDIT, 540, cy + 35);
+	ctx.save();
+	ctx.font = `500 22px ${font}`;
+	ctx.fillStyle = 'rgba(255,255,255,0.72)';
+	ctx.shadowColor = 'rgba(0,0,0,0.45)';
+	ctx.shadowBlur = 8;
+	ctx.shadowOffsetY = 1;
+	const cy = p.frame === 'sem' ? 1680 : 1624;
+	ctx.fillText(CREDIT, 540, cy);
+	ctx.restore();
 
 	if (id.photo && (p.frame === 'tin' || p.frame === 'note')) polaroid(728, 498, 264, 0.06);
 	if (id.photo && p.frame === 'tray') polaroid(760, 445, 210, 0.08);

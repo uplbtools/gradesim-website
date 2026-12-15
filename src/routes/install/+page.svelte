@@ -84,26 +84,12 @@
 {#snippet afterInstalling()}
 	<section class="prose steps">
 		<h2>After installing</h2>
-		<div class="tutorial-grid">
-			<ol>
-				<li>Use the same browser profile for AMIS and GradeSim.</li>
-				<li>Sign in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a> and open <strong>Grades</strong>. The extension reads them there, and you can retry with Refresh in the browser's Extensions menu.</li>
-				<li>Return to <a href={resolve('/')}>GradeSim</a>. It imports your grades the first time. If you've already entered grades here, choose <strong>Import from the extension</strong> to replace them.</li>
-				<li>Pick your degree program at the top of the Planner if it isn't set automatically.</li>
-			</ol>
-			<figure class="tutorial-video">
-				<video
-					controls
-					playsinline
-					preload="metadata"
-					poster="/videos/extension-tutorial-poster.jpg"
-					aria-label="37-second walkthrough: connect AMIS to Elbi GradeSim using the browser extension"
-				>
-					<source src="/videos/extension-tutorial.mp4" type="video/mp4" />
-				</video>
-				<figcaption class="muted">37-second walkthrough. Add the extension, open your AMIS grades, then return to GradeSim in the same browser profile.</figcaption>
-			</figure>
-		</div>
+		<ol>
+			<li>Use the same browser profile for AMIS and GradeSim.</li>
+			<li>Sign in to <a href="https://amis.uplb.edu.ph" rel="noopener" target="_blank">AMIS</a> and open <strong>Grades</strong>. The extension reads them there, and you can retry with Refresh in the browser's Extensions menu.</li>
+			<li>Return to <a href={resolve('/')}>GradeSim</a>. It imports your grades the first time. If you've already entered grades here, choose <strong>Import from the extension</strong> to replace them.</li>
+			<li>Pick your degree program at the top of the Planner if it isn't set automatically.</li>
+		</ol>
 	</section>
 {/snippet}
 
@@ -162,10 +148,9 @@
 		{@render afterInstalling()}
 
 		<section class="prose steps">
-			<h2 id="phone">On a phone, or a computer that blocks extensions</h2>
+			<h2 id="phone">On a phone, or without extensions</h2>
 			<p>
-				Firefox for Android can install the extension from <a href={stores[1].href} rel="noopener" target="_blank">Firefox Add-ons</a>.
-				Chrome and Safari on phones can't install extensions, and some school or office computers block them. A bookmark opens GradeSim with your grades there too.
+				Firefox for Android can use <a href={stores[1].href} rel="noopener" target="_blank">Firefox Add-ons</a>. Otherwise, use this bookmark:
 			</p>
 			{@render bookmarkSteps()}
 		</section>
@@ -231,33 +216,6 @@
 		margin-top: 0.4rem;
 	}
 
-	.tutorial-grid {
-		display: grid;
-		gap: 24px;
-		align-items: start;
-		margin-top: 12px;
-	}
-
-	.tutorial-video {
-		margin: 0;
-		max-width: 300px;
-	}
-
-	.tutorial-video video {
-		display: block;
-		width: 100%;
-		aspect-ratio: 9 / 16;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--border);
-		background: var(--bg-card);
-	}
-
-	.tutorial-video figcaption {
-		margin-top: 8px;
-		font-size: 0.84rem;
-		line-height: 1.4;
-	}
-
 	.waiting {
 		visibility: hidden;
 	}
@@ -278,11 +236,6 @@
 
 		.stores.one {
 			grid-template-columns: minmax(0, 420px);
-		}
-
-		.tutorial-grid {
-			grid-template-columns: minmax(0, 1fr) 280px;
-			gap: 32px;
 		}
 	}
 </style>

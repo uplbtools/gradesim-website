@@ -839,7 +839,7 @@
 							<li class:on={app.specialization === m.key}>
 								<div class="mj-head">
 									<strong>{m.name}</strong>
-									<span class="mj-meta">{m.gradLabel} · {unitsText(m.unitsLeft)} left{#if app.hasData} · {m.counted} counted{/if}</span>
+									<span class="mj-meta">{m.gradLabel}, {unitsText(m.unitsLeft)} left{#if app.hasData}, {m.counted} counted{/if}</span>
 								</div>
 								{#if m.note}<p class="pl-muted mj-note">{m.note}</p>{/if}
 								{#if app.specialization === m.key}

@@ -6,7 +6,15 @@
 	import { drawCard, shownGwa, type GwaShow, type SimpleGwaCardData } from '#lib/wrapped.ts';
 	import Icon from './Icon.svelte';
 
-	let { onClose }: { onClose: () => void } = $props();
+	export interface SimpleGwaOverride {
+		gwa: number;
+		termLabel: string;
+		standing: string;
+		units?: number;
+		courses?: number;
+	}
+
+	let { onClose, override }: { onClose?: () => void; override?: SimpleGwaOverride } = $props();
 
 	let scope = $state('latest');
 	let name = $state('');
@@ -49,8 +57,28 @@
 
 	const selectedTerm = $derived((scope === 'latest' ? termOptions[0] : termOptions.find((t) => t.key === scope)) ?? null);
 
+	const usingOverride = $derived(Boolean(override && !(app.gwa.gwa > 0)));
+
 	const cardData: SimpleGwaCardData | null = $derived.by(() => {
 		const program = app.needsProgram ? undefined : app.program.code;
+		if (usingOverride && override) {
+			const hasGwa = override.gwa > 0;
+			const stand = hasGwa
+				? simpleStanding('sem', override.gwa, { units: override.units ?? 0 })
+				: { key: 'preview', label: 'Semester GWA', filled: 0, highlighted: false };
+			return {
+				mode: 'sem',
+				gwa: hasGwa ? override.gwa.toFixed(4) : '?.????',
+				show,
+				termLabel: override.termLabel,
+				standing: (hasGwa && override.standing) || stand.label,
+				filled: stand.filled,
+				highlighted: stand.highlighted,
+				units: override.units ?? 0,
+				courses: override.courses ?? 0,
+				program
+			};
+		}
 		if (selectedTerm) {
 			const stand = simpleStanding('sem', selectedTerm.gwa, {
 				units: selectedTerm.units,
@@ -123,7 +151,11 @@
 		try {
 			const blob = await renderBlob(cardData);
 			if (!blob) return;
-			const slug = selectedTerm ? selectedTerm.key.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'overall';
+			const slug = selectedTerm
+				? selectedTerm.key.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+				: usingOverride
+					? cardData.termLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+					: 'overall';
 			const filename = `elbi-gradesim-gwa-${slug}.png`;
 			const file = new File([blob], filename, { type: 'image/png' });
 			if (navigator.canShare?.({ files: [file] })) {
@@ -178,9 +210,11 @@
 			<div>
 				<h2 class="story-title">Shareable GWA card</h2>
 			</div>
-			<button class="btn btn-secondary close-btn" type="button" onclick={onClose}>
-				<Icon name="x" size={16} />Close
-			</button>
+			{#if onClose}
+				<button class="btn btn-secondary close-btn" type="button" onclick={onClose}>
+					<Icon name="x" size={16} />Close
+				</button>
+			{/if}
 		</div>
 		<div class="story-body">
 			{#if preview}
@@ -197,16 +231,18 @@
 					Name on the card
 					<input class="input" type="text" maxlength="60" bind:value={name} />
 				</label>
-				<label class="field">
-					What to show
-					<select class="input" bind:value={scope}>
-						<option value="latest">Latest sem</option>
-						<option value="overall">Overall GWA</option>
-						{#each termOptions as t (t.key)}
-							<option value={t.key}>{t.label}</option>
-						{/each}
-					</select>
-				</label>
+				{#if !usingOverride}
+					<label class="field">
+						What to show
+						<select class="input" bind:value={scope}>
+							<option value="latest">Latest sem</option>
+							<option value="overall">Overall GWA</option>
+							{#each termOptions as t (t.key)}
+								<option value={t.key}>{t.label}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 				<label class="field">
 					GWA on the card
 					<select class="input" bind:value={show}>
@@ -238,11 +274,17 @@
 	.story-card {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 16px;
 		padding: 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
 		background: var(--bg-elevated);
+	}
+
+	@media (min-width: 720px) {
+		.story-card {
+			padding: 20px;
+		}
 	}
 
 	.story-head {

@@ -2,8 +2,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { groupCourses } from '#lib/grades.ts';
 	import { groupGWA, honorFor, lightSems, scholarFor, scholarHolds, STANDING_MESSAGES, standingFor } from '#lib/rules.ts';
-	import { compute, DEFAULT_PLANNER_OPTIONS, summary, unitsText } from '#lib/planner.ts';
-	import { amisCourses, gwaOutlook, remainingRequirements } from '#lib/requirements.ts';
+	import { unitsText } from '#lib/planner.ts';
 	import Icon from './Icon.svelte';
 
 	const g = $derived(app.gwa);
@@ -26,34 +25,7 @@
 		}
 		return null;
 	});
-	const model = $derived(app.model);
-	const passed = $derived(amisCourses(app.grades).filter((r) => r.result === 'passed'));
 	const surplus = $derived(app.surplus);
-	const need = $derived.by(() => {
-		if (app.needsProgram || !model || !(g.gwa > 0)) return '';
-		const left = remainingRequirements(model.courses, passed, { substitutions: app.s.substitutions, overrides: app.s.customCourseStatus }).gwaUnits;
-		if (left <= 0) return '';
-		const best = gwaOutlook(honors.gwa, honors.totalUnits, left, 1.75).bestHonor;
-		if (!best) return 'No Latin honor is in reach now.';
-		const o = gwaOutlook(honors.gwa, honors.totalUnits, left, best[1]);
-		return o.status === 'any-pass' ? `${best[0]} holds if you pass everything left.` : `${best[0]} needs an average of ${o.required!.toFixed(2)} or better from here.`;
-	});
-	const needParts = $derived(need.match(/^(.*?)( needs an average of )(\d+\.\d+)( or better from here\.)$/));
-	const grad = $derived(
-		!app.needsProgram && model
-			? summary(
-					compute(model, {
-						gradesData: app.grades,
-						substitutions: app.s.substitutions,
-						customCourseStatus: app.s.customCourseStatus,
-						plannerPins: app.s.plannerPins,
-						plannerPetitions: app.s.plannerPetitions,
-						plannerOptions: app.s.plannerOptions ?? DEFAULT_PLANNER_OPTIONS,
-						whatif: null
-					})
-				).headline
-			: ''
-	);
 	const honors = $derived(app.honorsGwa);
 	const honor = $derived(app.needsProgram ? null : honorFor(honors.gwa, honors.totalUnits));
 	const light = $derived(honor ? lightSems(app.courses) : []);
@@ -72,14 +44,14 @@
 					<span class="sem-score">{latestSem.gwa.toFixed(4)}</span>
 					{#if latestSem.scholar}<span class="scholar-pill">{latestSem.scholar}</span>{/if}
 				</h2>
-				<p class="sem-meta">{unitsText(latestSem.units)} · {latestSem.courses} {latestSem.courses === 1 ? 'course' : 'courses'}</p>
+				<p class="sem-meta">{unitsText(latestSem.units)}, {latestSem.courses} {latestSem.courses === 1 ? 'course' : 'courses'}</p>
 			</div>
 			{#if g.gwa > 0}
-				<p class="overall-row">
+				<div class="overall-row">
 					<span class="overall-label">Overall GWA</span>
 					<strong class="overall-score" data-testid="gwa">{g.gwa.toFixed(4)}</strong>
 					{#if honor && !surplus.length}<span class="overall-badge">{@render badge()}</span>{/if}
-				</p>
+				</div>
 			{/if}
 		{:else}
 			<h2 class="gwa">
@@ -99,20 +71,17 @@
 		</details>
 	{/if}
 	<div class="summary-results">
-		{#if need}<div class="result" data-testid="honors-need"><div class="result-copy"><span>{#if needParts}For {needParts[1]}{:else}Latin honors{/if}</span><strong>{#if needParts}{needParts[3]} average or better{:else}{need}{/if}</strong></div><a class="result-link" href="#whatif">Set a target</a></div>{/if}
-		{#if grad}<div class="result" data-testid="grad-line"><div class="result-copy"><span>Graduate</span><strong>{grad.startsWith('Graduate ') ? grad.slice(9) : grad}</strong></div><a class="result-link" href="#planner">See your plan</a></div>{/if}
 		<div class="result units-result" data-testid="units-summary">
 			<div class="result-copy"><span>Academic units passed</span><strong>{u.academic}{#if programUnits}/{programUnits}{/if}</strong></div>
 			{#if g.excludedCount}<span>{g.excludedUnits} left out</span>{/if}
 			{#if programUnits}<progress class="units-progress" max={programUnits} value={Math.min(u.academic, programUnits)} aria-label={`Academic units passed toward ${app.program.name}`}>{u.academic} of {programUnits}</progress>{/if}
 			{#if hasNonGwaUnits}
 				<p class="non-gwa-units" data-testid="non-gwa-units">
-					PE / HK {u.hk}{#if u.hkRequired}/{u.hkRequired}{/if} · NSTP {u.nstp}{#if u.nstpRequired}/{u.nstpRequired}{/if} (not in GWA)
+					PE / HK {u.hk}{#if u.hkRequired}/{u.hkRequired}{/if}, NSTP {u.nstp}{#if u.nstpRequired}/{u.nstpRequired}{/if} (not in GWA)
 				</p>
 			{/if}
 		</div>
 	</div>
-	<p class="sub">This estimate is unofficial. Check it with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING_MESSAGES[standing.level]}
@@ -131,14 +100,14 @@
 
 <style>
 	.summary {
-		margin: 6px 0 4px;
+		margin: 0;
 	}
 
 	.gwa {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 4px 12px;
+		align-items: center;
+		gap: 8px 12px;
 		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: clamp(1.6rem, 3.2vw, 2.4rem);
@@ -147,7 +116,18 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.screenshot-summary { padding: 20px; border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid var(--border); }
+	.screenshot-summary {
+		padding: 16px;
+		border-radius: var(--radius-md);
+		background: var(--bg-elevated);
+		border: 1px solid var(--border);
+	}
+
+	@media (min-width: 720px) {
+		.screenshot-summary {
+			padding: 20px;
+		}
+	}
 
 	.sem-hero {
 		display: flex;
@@ -164,11 +144,9 @@
 	}
 
 	.sem-hero-kicker {
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: var(--brand);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
+		font-size: 0.92rem;
+		font-weight: 600;
+		color: var(--body);
 	}
 
 	.sem-hero-term {
@@ -179,10 +157,11 @@
 	.scholar-pill {
 		display: inline-flex;
 		align-items: center;
-		padding: 3px 10px;
+		padding: 4px 12px;
+		border: 1px solid var(--ok-line);
 		border-radius: var(--radius-pill);
-		background: var(--brand-tint-strong);
-		color: var(--brand);
+		background: var(--ok-tint);
+		color: var(--ok);
 		font-family: var(--font-sans);
 		font-weight: 700;
 		font-size: 0.88rem;
@@ -198,15 +177,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 12px;
-		margin: 14px 0 0;
-		padding: 12px 0 0;
+		gap: 8px 12px;
+		max-width: none;
+		margin: 16px 0 0;
+		padding: 16px 0 0;
 		border-top: 1px solid var(--border);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.overall-label {
-		color: var(--muted);
+		color: var(--body);
 		font-size: 0.9rem;
 		font-weight: 600;
 	}
@@ -219,7 +199,8 @@
 	}
 
 	.overall-badge {
-		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
 	}
 
 	.result-link {
@@ -235,7 +216,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 4px 12px;
-		margin: 2px 0 4px;
+		margin: 12px 0 4px;
 		font-weight: 600;
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
@@ -248,8 +229,8 @@
 	.honor {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		padding: 3px 10px;
+		gap: 8px;
+		padding: 4px 12px;
 		border-radius: var(--radius-pill);
 		border: 1px solid var(--brand-line);
 		background: var(--brand-tint);
@@ -259,9 +240,9 @@
 		font-size: 0.88rem;
 	}
 
-	.summary-results { display: grid; gap: 8px; margin-top: 12px; }
-	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
-	.units-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+	.summary-results { display: grid; gap: 12px; margin-top: 12px; }
+	.result { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); font-size: 0.9rem; }
+	.units-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
 	.units-progress { display: block; grid-column: 1 / -1; width: 100%; height: 0.6rem; margin: 0; border: 0; border-radius: 999px; overflow: hidden; appearance: none; background: var(--brand-tint); }
 	.units-progress::-webkit-progress-bar { border-radius: inherit; background: var(--brand-tint); }
 	.units-progress::-webkit-progress-value { border-radius: inherit; background: var(--brand); }
@@ -273,7 +254,7 @@
 	@media (max-width: 480px) { .result { flex-wrap: wrap; } }
 
 	.sub {
-		margin-top: 4px;
+		margin-top: 8px;
 		max-width: 60ch;
 		color: var(--muted);
 		font-size: 0.88rem;
