@@ -34,7 +34,7 @@ test('empty feature states stay reachable and removing a draft row can be undone
 	await page.getByRole('tab', { name: 'Grades', exact: true }).click();
 	await page.getByLabel('Course 1 grade').selectOption('1.50');
 	await page.getByRole('button', { name: 'Remove Course 1' }).click();
-	await expect(page.getByTestId('quick-gwa')).toHaveText('—');
+	await expect(page.getByTestId('quick-gwa')).toHaveText('?.????');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByTestId('quick-gwa')).toHaveText('1.5000');
 });

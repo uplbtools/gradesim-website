@@ -106,7 +106,7 @@
 	<div class="result-bar">
 		<div class="gwa-block">
 			<h2 id="quick-gwa-title" class="label">Semester GWA</h2>
-			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : '—'}</p>
+			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : '?.????'}</p>
 		</div>
 		{#if standing || stats.totalUnits > 0}
 			<div class="meta">
