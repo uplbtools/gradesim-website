@@ -1,3 +1,10 @@
+# [0.59.0](https://github.com/uplbtools/gradesim-website/compare/v0.58.0...v0.59.0) (2026-12-15)
+
+
+### Features
+
+* add unified Room TBA-style OG previews and declutter Grades summary ([#613](https://github.com/uplbtools/gradesim-website/issues/613)) ([c1baf82](https://github.com/uplbtools/gradesim-website/commit/c1baf8255fb44d2e4c0af898a918556635cbbed6))
+
 # [0.58.0](https://github.com/uplbtools/gradesim-website/compare/v0.57.0...v0.58.0) (2026-12-14)
 
 
