@@ -114,7 +114,7 @@
 			{/if}
 			<p class="counts">
 				{stats.totalUnits > 0
-					? `${unitsText(stats.totalUnits)} · ${stats.creditedCourses} ${stats.creditedCourses === 1 ? 'course' : 'courses'}`
+					? `${unitsText(stats.totalUnits)}, ${stats.creditedCourses} ${stats.creditedCourses === 1 ? 'course' : 'courses'}`
 					: 'Pick grades below to compute'}
 			</p>
 		</div>
@@ -235,7 +235,7 @@
 	.term-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 	.term-fields label:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 	.term-fields label { display: grid; gap: 6px; }
-	.score.empty { font-family: var(--font-sans); font-size: 1rem; font-weight: 500; color: var(--muted); }
+	.score.empty { font-family: var(--font-sans); font-size: 1rem; font-weight: 500; color: var(--body); }
 	.receipt { color: var(--ok); }
 
 	.calc {
@@ -263,7 +263,7 @@
 	.label {
 		font-size: 0.9rem;
 		font-weight: 700;
-		color: var(--muted);
+		color: var(--ink);
 	}
 
 	.score {
@@ -306,7 +306,7 @@
 		gap: 8px;
 		font-size: 0.82rem;
 		font-weight: 600;
-		color: var(--muted);
+		color: var(--body);
 	}
 
 	.cols.with-codes,

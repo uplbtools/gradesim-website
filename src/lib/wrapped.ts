@@ -383,7 +383,7 @@ function paintSimpleGwaCard(ctx: CanvasRenderingContext2D, font: string, data: S
 	ctx.textAlign = 'center';
 
 	// Term / Overall label (+ optional program code).
-	const headerLine = data.program ? `${data.termLabel}  ·  ${data.program}` : data.termLabel;
+	const headerLine = data.program ? `${data.termLabel}, ${data.program}` : data.termLabel;
 	ctx.font = `600 34px ${font}`;
 	ctx.fillStyle = MUTED;
 	ctx.fillText(headerLine, cx, 492, cardW - 120);
@@ -466,7 +466,7 @@ function paintSimpleGwaCard(ctx: CanvasRenderingContext2D, font: string, data: S
 	// Optional AMIS badge at the bottom of the card.
 	if (data.amis) {
 		ctx.font = `600 26px ${font}`;
-		const label = `From AMIS · ${data.amis}`;
+		const label = `From AMIS, ${data.amis}`;
 		const bw = Math.min(cardW - 120, ctx.measureText(label).width + 82);
 		const bx = cx - bw / 2;
 		const by = 1460;
