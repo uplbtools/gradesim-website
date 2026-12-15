@@ -203,8 +203,6 @@
 						{/each}
 						{#if spec.note}<p class="muted small">{spec.note}</p>{/if}
 						<p class="muted small">From the {spec.source}.</p>
-					{:else}
-						<p class="muted small">Pick yours to see its courses. They fill the matching slots in your checklist.</p>
 					{/if}
 				</details>
 			{/if}
@@ -216,7 +214,7 @@
 		{#if !left}
 			<Notice tone="info">GradeSim doesn't have the {app.program.name} checklist yet, so it can't count your remaining units. Your GWA on the Grades tab still works.</Notice>
 		{:else if !validTarget}
-			<p class="muted">Enter a target GWA from 1.00 to 5.00.</p>
+			{#if custom.trim() !== ''}<p class="muted" role="status">Use a GWA from 1.00 to 5.00.</p>{/if}
 		{:else if answer}
 			<div class="big">
 				<span class="label">{answer.label}</span>
@@ -240,8 +238,6 @@
 							Your GWA would be <strong>{projected.gwa.toFixed(4)}</strong>{projected.honor ? `, ${projected.honor.name.toLowerCase()}` : ', no Latin honor'}.
 							<span class="muted small">{projected.n} of {tryRows.length} courses have a grade.</span>
 						</p>
-					{:else}
-						<p class="muted small">Pick a grade for any course and see your GWA.</p>
 					{/if}
 					<ul class="trylist">
 						{#each tryRows as c (c.code)}
@@ -265,7 +261,7 @@
 <style>
 	.whatif {
 		display: grid;
-		gap: 28px;
+		gap: 24px;
 	}
 
 	.whatif > .card {
@@ -277,16 +273,16 @@
 
 	.h {
 		font-size: 1.1rem;
-		margin-bottom: 10px;
+		margin-bottom: 12px;
 	}
 
 	.now {
-		margin: -6px 0 10px;
+		margin: -4px 0 12px;
 	}
 
 	.targets {
 		display: grid;
-		gap: 8px;
+		gap: 12px;
 		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 	}
 
@@ -294,8 +290,8 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 12px 14px;
+		gap: 4px;
+		padding: 12px 16px;
 		border: 1px solid var(--border-input);
 		border-radius: var(--radius-md);
 		background: var(--bg-card);
@@ -341,16 +337,22 @@
 	.big {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		margin-bottom: 12px;
-		padding: 12px 14px;
+		gap: 4px;
+		margin-bottom: 16px;
+		padding: 16px;
 		border-radius: var(--radius-sm);
 		background: var(--brand-tint);
 	}
 
+	@media (min-width: 720px) {
+		.big {
+			padding: 20px;
+		}
+	}
+
 	.big :global(.notice) {
-		margin-top: 10px;
-		padding: 10px 0 0;
+		margin-top: 12px;
+		padding: 12px 0 0;
 		border: 0;
 		border-top: 1px solid var(--border);
 		border-radius: 0;
@@ -372,10 +374,10 @@
 	}
 
 	dl {
-		margin: 14px 0 10px;
+		margin: 16px 0 12px;
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
-		gap: 10px;
+		gap: 12px;
 	}
 
 	dt {
@@ -402,7 +404,7 @@
 	.track summary {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 8px;
 		min-height: 44px;
 		cursor: pointer;
 		list-style: none;
@@ -435,7 +437,7 @@
 	}
 
 	.tried {
-		margin: 4px 0 10px;
+		margin: 8px 0 12px;
 	}
 
 	.trylist {
@@ -443,7 +445,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 	}
 
 	.trylist li {
@@ -459,7 +461,7 @@
 
 	.pool {
 		font-size: 0.95rem;
-		margin: 14px 0 2px;
+		margin: 16px 0 4px;
 	}
 
 	.tracks {
@@ -483,7 +485,7 @@
 			justify-content: space-between;
 			gap: 8px;
 			min-height: 48px;
-			padding: 6px 12px;
+			padding: 8px 12px;
 		}
 
 		.tname,

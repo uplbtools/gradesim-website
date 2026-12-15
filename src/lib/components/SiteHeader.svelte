@@ -115,7 +115,7 @@
 	.brand {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		min-height: 44px;
 		text-decoration: none;
 		color: var(--ink);
@@ -130,7 +130,7 @@
 	.words {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
+		gap: 8px;
 	}
 
 	.by {
@@ -181,11 +181,11 @@
 	.menu-pop {
 		position: absolute;
 		right: 0;
-		top: calc(100% + 6px);
+		top: calc(100% + 8px);
 		width: 250px;
 		display: flex;
 		flex-direction: column;
-		padding: 6px;
+		padding: 8px;
 		background: var(--bg-elevated);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
@@ -195,7 +195,7 @@
 	.menu-pop a {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		min-height: 44px;
 		padding: 8px 12px;
 		border-radius: var(--radius-sm);

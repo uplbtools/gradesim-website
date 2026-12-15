@@ -8,28 +8,53 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { app, emptySemester } from '#lib/app.svelte.ts';
 	import { isPrefixExcluded, manualTermKey, termNameOfAbs, type Course } from '#lib/grades.ts';
-	import { groupGWA, scholarHolds, scholarStatus } from '#lib/rules.ts';
+	import { groupGWA, scholarHolds, scholarStatus, simpleStanding } from '#lib/rules.ts';
 	import { addCourse, VALID_GRADES } from '#lib/importers.ts';
 	import { calendarAbs, unitsText } from '#lib/planner.ts';
 	
 	import Icon from './Icon.svelte';
+	import SimpleGwaCard from './SimpleGwaCard.svelte';
 
 	interface Row {
 		id: number;
 		code: string;
-		units: number;
+		units: number | string | null;
 		grade: string;
 	}
 
 	const all = getOptions();
 	const byCode = new Map(all.map((o) => [o.code, o]));
 	const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
+	const editedUnits = new SvelteSet<number>();
+
+	function parseUnits(raw: Row['units']): { valid: boolean; value: number } {
+		if (raw === null || raw === undefined) return { valid: true, value: 3 };
+		if (typeof raw === 'number') {
+			return Number.isFinite(raw) && raw >= 0 && raw <= 12 ? { valid: true, value: raw } : { valid: false, value: 0 };
+		}
+		const trimmed = raw.trim();
+		if (trimmed === '') return { valid: true, value: 3 };
+		if (!/^\d+(\.\d+)?$/.test(trimmed)) return { valid: false, value: 0 };
+		const n = Number(trimmed);
+		return Number.isFinite(n) && n >= 0 && n <= 12 ? { valid: true, value: n } : { valid: false, value: 0 };
+	}
+
+	const sorted = $derived.by(() => {
+		const spec = app.specialization ? app.program.specializations?.[app.specialization] : null;
+		const mine = new Set([
+			...app.programCourses.map((c) => norm(c.code)),
+			...(spec?.pools ?? []).flatMap((p) => p.courses).map(norm)
+		]);
+		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
+	});
 
 	const draft = $derived(app.s.semesterDraft);
+	const effectiveUnits = (raw: Row['units']) => (draft.hideUnits ? 3 : parseUnits(raw).value);
 	const years = Array.from({ length: 16 }, (_, i) => Math.floor(calendarAbs() / 3) + 1 - i);
-	const courses = $derived(draft.rows.map((r): Course => ({ id: String(r.id), code: norm(r.code), title: '', units: Number(r.units) || 0, grade: r.grade, termKey: 'draft', termLabel: '', ay: '' })));
+	const courses = $derived(draft.rows.map((r): Course => ({ id: String(r.id), code: norm(r.code), title: '', units: effectiveUnits(r.units), grade: r.grade, termKey: 'draft', termLabel: '', ay: '' })));
 	const stats = $derived(groupGWA(courses));
 	let saved = $state('');
 	let receipt: HTMLParagraphElement | undefined = $state();
@@ -37,14 +62,23 @@
 
 	const scholar = $derived(scholarStatus({ ...stats, hasHold: scholarHolds(courses).size > 0 }));
 	const standing = $derived(scholar?.label ?? null);
+	const cardStanding = $derived(
+		standing ??
+			simpleStanding('sem', stats.gwa, {
+				units: stats.totalUnits,
+				hasFailOrInc: stats.hasFailOrInc,
+				hasHold: scholarHolds(courses).size > 0
+			}).label
+	);
 
 	const filledCount = $derived(draft.rows.filter((r) => r.code.trim() || r.grade).length);
-	const invalidUnits = $derived(draft.rows.some((r) => (r.code.trim() || r.grade) && (typeof r.units !== 'number' || !Number.isFinite(r.units) || r.units < 0 || r.units > 12)));
+	const invalidUnits = $derived(!draft.hideUnits && draft.rows.some((r) => (r.code.trim() || r.grade) && !parseUnits(r.units).valid));
 	const targetTermLabel = $derived(termNameOfAbs(draft.ay * 3 + draft.sem - 1));
 	const existingTermCount = $derived(app.s.gradesData?.student_grades?.[manualTermKey(draft.ay, draft.sem)]?.values.length ?? 0);
 	let saving = $state(false);
 
 	function onCodeInput(row: Row) {
+		if (editedUnits.has(row.id)) return;
 		const hit = byCode.get(norm(row.code));
 		if (hit) row.units = hit.units;
 	}
@@ -70,6 +104,7 @@
 
 	function reset() {
 		draft.rows = emptySemester().rows;
+		editedUnits.clear();
 		removed = null;
 	}
 
@@ -84,7 +119,7 @@
 			active.forEach((r, idx) => {
 				const c = norm(r.code);
 				const hit = c ? byCode.get(c) : undefined;
-				const units = r.units;
+				const units = effectiveUnits(r.units);
 				const id = `q-${Date.now().toString(36)}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
 				next = addCourse(next, ay, sem, { code: c, title: hit?.title ?? '', units, grade: r.grade }, id);
 			});
@@ -94,7 +129,9 @@
 				saved = `Saved ${active.length} ${active.length === 1 ? 'course' : 'courses'} to ${termNameOfAbs(ay * 3 + sem - 1)}.`;
 				reset();
 				await tick();
-				receipt?.focus();
+				receipt?.focus({ preventScroll: true });
+				const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+				window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 			}
 		} finally {
 			saving = false;
@@ -102,33 +139,31 @@
 	}
 </script>
 
+<div class="quick-wrap">
 <section class="card calc" aria-labelledby="quick-gwa-title">
 	<div class="result-bar">
 		<div class="gwa-block">
 			<h2 id="quick-gwa-title" class="label">Semester GWA</h2>
-			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : 'Add grades'}</p>
+			<p class="score" class:empty={!(stats.gwa > 0)} data-testid="quick-gwa">{stats.gwa > 0 ? stats.gwa.toFixed(4) : '?.????'}</p>
 		</div>
-		<div class="meta">
-			{#if standing}
-				<span class="pill good" data-testid="quick-standing">{standing}</span>
-			{/if}
-			<p class="counts">
-				{stats.totalUnits > 0
-					? `${unitsText(stats.totalUnits)} · ${stats.creditedCourses} ${stats.creditedCourses === 1 ? 'course' : 'courses'}`
-					: 'Pick grades below to compute'}
-			</p>
-		</div>
+		{#if standing || stats.totalUnits > 0}
+			<div class="meta">
+				{#if standing}
+					<span class="pill good" data-testid="quick-standing">{standing}</span>
+				{/if}
+				{#if stats.totalUnits > 0}
+					<p class="counts">
+						{unitsText(stats.totalUnits)}, {stats.creditedCourses} {stats.creditedCourses === 1 ? 'course' : 'courses'}
+					</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 
-	{#if scholar && !scholar.qualified}
-		<p>Scholar recognition requires at least 15 academic units.</p>
-	{/if}
-
 	{#if saved}<p class="receipt" role="status" tabindex="-1" bind:this={receipt}>{saved}</p>{/if}
-	{#if !draft.showCodes}<p class="counts">Enter academic courses only. Add course codes to identify PE, HK, and NSTP.</p>{/if}
-	<div class="cols" class:with-codes={draft.showCodes} aria-hidden="true">
+	<div class="cols" class:with-codes={draft.showCodes} class:hide-units={draft.hideUnits} aria-hidden="true">
 		<span>Grade</span>
-		<span>Units</span>
+		{#if !draft.hideUnits}<span>Units</span>{/if}
 		{#if draft.showCodes}<span>Course <small>(optional)</small></span>{/if}
 		<span></span>
 	</div>
@@ -136,7 +171,8 @@
 	<ul class="rows">
 		{#each draft.rows as row, i (row.id)}
 			{@const excluded = !!norm(row.code) && isPrefixExcluded(norm(row.code))}
-			<li class="row" class:excluded class:with-codes={draft.showCodes}>
+			{@const unitsOk = parseUnits(row.units).valid}
+			<li class="row" class:excluded class:with-codes={draft.showCodes} class:hide-units={draft.hideUnits}>
 				<div class="cell-grade">
 					<label class="visually-hidden" for="qg-grade-{row.id}">Course {i + 1} grade</label>
 					<select id="qg-grade-{row.id}" class="select" bind:value={row.grade}>
@@ -146,22 +182,23 @@
 						{/each}
 					</select>
 				</div>
+				{#if !draft.hideUnits}
 				<div class="cell-units">
 					<label class="visually-hidden" for="qg-units-{row.id}">Course {i + 1} units</label>
 					<input
 						id="qg-units-{row.id}"
 						class="input"
-						type="number"
-						min="0"
-						max="12"
-						step="1"
-						inputmode="numeric"
+						type="text"
+						inputmode="decimal"
+						placeholder="3"
 						bind:value={row.units}
-						aria-invalid={!(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12)}
-						aria-describedby={!(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12) ? `units-error-${row.id}` : undefined}
+						oninput={() => editedUnits.add(row.id)}
+						aria-invalid={!unitsOk}
+						aria-describedby={!unitsOk ? `units-error-${row.id}` : undefined}
 					/>
-					{#if !(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12)}<small id="units-error-{row.id}" role="status">Use 0 to 12 units.</small>{/if}
+					{#if !unitsOk}<small id="units-error-{row.id}" role="status">Use 0 to 12 units.</small>{/if}
 				</div>
+				{/if}
 				{#if draft.showCodes}
 				<div class="cell-code">
 					<label class="visually-hidden" for="qg-code-{row.id}">Course {i + 1} code (optional)</label>
@@ -194,29 +231,33 @@
 		{/each}
 	</ul>
 
-	<datalist id="quick-course-codes">
-		{#each all as o (o.code)}
-			<option value={o.code}>{o.title}</option>
-		{/each}
-	</datalist>
+	{#if draft.showCodes}
+		<datalist id="quick-course-codes">
+			{#each sorted as o (o.code)}
+				<option value={o.code}>{o.title}</option>
+			{/each}
+		</datalist>
+	{/if}
 
-	<button class="textbtn" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
-		{draft.showCodes ? 'Hide course codes' : 'Add course codes'}
-	</button>
+	<div class="toggles">
+		<button class="textbtn toggle-codes" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
+			{draft.showCodes ? 'Hide course codes' : 'Add course codes'}
+		</button>
+		<button class="textbtn toggle-units" type="button" onclick={() => (draft.hideUnits = !draft.hideUnits)} aria-pressed={!!draft.hideUnits}>
+			{draft.hideUnits ? 'Edit units' : 'Hide units (all 3)'}
+		</button>
+	</div>
 
 	{#if removed}<p role="status">Course removed. <button class="textbtn" type="button" onclick={undoRemove}>Undo</button></p>{/if}
 	<div class="term-fields">
 		<label for="semester-year">Academic year</label><select id="semester-year" class="select" bind:value={draft.ay}>{#each [...new Set([draft.ay, ...years])].sort((a,b) => b-a) as year (year)}<option value={year}>{year}–{String(year + 1).slice(2)}</option>{/each}</select>
 		<label for="semester-term">Semester</label><select id="semester-term" class="select" bind:value={draft.sem}><option value={1}>1st sem</option><option value={2}>2nd sem</option><option value={3}>Midyear</option></select>
 	</div>
-	<p class="counts">
-		{#if existingTermCount > 0}
+	{#if existingTermCount > 0}
+		<p class="counts">
 			{targetTermLabel} already has {existingTermCount} saved {existingTermCount === 1 ? 'course' : 'courses'}. Saving adds these rows to it.
-		{:else}
-			These courses will be added to {targetTermLabel}.
-		{/if}
-	</p>
-	{#if !filledCount}<p class="counts">Choose a grade to save this semester.</p>{/if}
+		</p>
+	{/if}
 
 	<div class="actions">
 		<button class="btn btn-secondary" type="button" onclick={addRow}>
@@ -230,18 +271,36 @@
 		{/if}
 	</div>
 </section>
+{#if !(app.gwa.gwa > 0)}
+	<div class="quick-card">
+		<SimpleGwaCard
+			override={{
+				gwa: stats.gwa,
+				termLabel: targetTermLabel,
+				standing: stats.gwa > 0 ? cardStanding : 'Semester GWA',
+				units: stats.totalUnits,
+				courses: stats.creditedCourses
+			}}
+		/>
+	</div>
+{/if}
+</div>
 
 <style>
+	.quick-wrap { display: grid; gap: 16px; }
+	@media (min-width: 900px) { .quick-wrap:has(.quick-card) { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 	.term-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 	.term-fields label:nth-of-type(2) { grid-column: 2; grid-row: 1; }
-	.term-fields label { display: grid; gap: 6px; }
-	.score.empty { font-family: var(--font-sans); font-size: 1rem; font-weight: 500; color: var(--muted); }
+	.term-fields label { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+	.score.empty { color: var(--muted); }
 	.receipt { color: var(--ok); }
+	.toggles { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+	.toggle-codes, .toggle-units { padding-inline: 0; }
 
 	.calc {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 	}
 
 	.result-bar {
@@ -257,13 +316,13 @@
 	.gwa-block {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
+		gap: 12px;
 	}
 
 	.label {
 		font-size: 0.9rem;
 		font-weight: 700;
-		color: var(--muted);
+		color: var(--ink);
 	}
 
 	.score {
@@ -279,19 +338,20 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 10px;
+		gap: 8px 12px;
 	}
 
 	.pill {
-		padding: 3px 10px;
+		padding: 4px 12px;
 		border-radius: var(--radius-pill);
 		font-size: 0.82rem;
 		font-weight: 700;
 	}
 
 	.pill.good {
-		background: var(--brand-tint-strong);
-		color: var(--brand);
+		border: 1px solid var(--ok-line);
+		background: var(--ok-tint);
+		color: var(--ok);
 	}
 
 	.counts {
@@ -306,12 +366,22 @@
 		gap: 8px;
 		font-size: 0.82rem;
 		font-weight: 600;
-		color: var(--muted);
+		color: var(--body);
 	}
 
 	.cols.with-codes,
 	.row.with-codes {
 		grid-template-columns: 104px 68px minmax(0, 1fr) 44px;
+	}
+
+	.cols.hide-units,
+	.row.hide-units {
+		grid-template-columns: minmax(0, 1fr) 44px;
+	}
+
+	.cols.with-codes.hide-units,
+	.row.with-codes.hide-units {
+		grid-template-columns: 104px minmax(0, 1fr) 44px;
 	}
 
 	.cols small {
@@ -342,7 +412,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 4px;
 	}
 
 	.excl-tag {
@@ -352,7 +422,7 @@
 
 	.cell-units .input {
 		text-align: center;
-		padding-inline: 6px;
+		padding-inline: 8px;
 	}
 
 	.cell-grade .select {
@@ -382,7 +452,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 		padding-top: 4px;
 	}
 
@@ -396,12 +466,22 @@
 		.cols,
 		.row {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
-			gap: 6px;
+			gap: 8px;
 		}
 
 		.cols.with-codes,
 		.row.with-codes {
 			grid-template-columns: 86px 52px minmax(0, 1fr) 44px;
+		}
+
+		.cols.hide-units,
+		.row.hide-units {
+			grid-template-columns: minmax(0, 1fr) 44px;
+		}
+
+		.cols.with-codes.hide-units,
+		.row.with-codes.hide-units {
+			grid-template-columns: 86px minmax(0, 1fr) 44px;
 		}
 
 		.iconbtn {

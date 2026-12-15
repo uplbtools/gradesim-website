@@ -5,7 +5,7 @@ test('first visit shows the sem GWA calculator immediately and offers AMIS impor
 	await open(page);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('UP GWA calculator');
 	await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-	await expect(page.getByTestId('quick-gwa')).toHaveText('Add grades');
+	await expect(page.getByTestId('quick-gwa')).toHaveText('?.????');
 
 	await openImport(page);
 	await expect(page.getByText('Your grades stay in this browser.')).toBeVisible();

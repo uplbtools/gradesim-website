@@ -58,21 +58,46 @@
 		CVM: [['Doctor of Veterinary Medicine', 'Doctor-of-Veterinary-Medicine', 1]]
 	};
 
+	const MIN_ZOOM = 1;
+	const MAX_ZOOM = 3;
+	const ZOOM_STEP = 0.25;
+
 	let dialog: HTMLDialogElement | undefined = $state();
 	let open = $state<{ college: string; name: string; slug: string; pages: number } | null>(null);
+	let zoom = $state(1);
 
 	function show(college: string, name: string, slug: string, pages: number) {
 		open = { college, name, slug, pages };
+		zoom = 1;
 		dialog?.showModal();
+	}
+
+	function zoomOut() {
+		zoom = Math.max(MIN_ZOOM, Math.round((zoom - ZOOM_STEP) * 100) / 100);
+	}
+
+	function zoomIn() {
+		zoom = Math.min(MAX_ZOOM, Math.round((zoom + ZOOM_STEP) * 100) / 100);
+	}
+
+	function resetZoom() {
+		zoom = 1;
+	}
+
+	function toggleZoom() {
+		zoom = zoom > 1 ? 1 : 1.75;
 	}
 </script>
 
 <Seo
-	title="UPLB curriculum checklists, Elbi GradeSim"
-	description="Official curriculum checklists for UPLB undergraduate programs, grouped by college, with a link to plan each one in Elbi GradeSim."
+	title="UPLB Curriculum Checklists by College | Course & Degree Planner | Elbi GradeSim"
+	description="Browse official UPLB undergraduate curriculum checklists across CAS, CAFS, CDC, CEM, CEAT, CFNR, CHE, and CVM. Open any degree program in the Elbi GradeSim course planner and shifting calculator."
+	ogTitle="UPLB curriculum checklists | Elbi GradeSim"
+	ogDescription="Browse official UPLB undergraduate curriculum checklists by college. Open any degree program in the Elbi GradeSim planner."
+	keywords="UPLB curriculum checklists, UPLB degree programs, UPLB course planner, UPLB shifting calculator, CAS, CAFS, CDC, CEM, CEAT, CFNR, CHE, CVM, Elbi GradeSim"
 	path="/curricula/"
 	image="og-curricula.jpg"
-	imageAlt="UPLB program checklists in Elbi GradeSim"
+	imageAlt="Elbi GradeSim preview showing UPLB undergraduate curriculum checklists"
 />
 
 <div class="wrap">
@@ -95,7 +120,7 @@
 	{/each}
 </div>
 
-<dialog bind:this={dialog} aria-labelledby="dlg-title" onclose={() => (open = null)}>
+<dialog bind:this={dialog} aria-labelledby="dlg-title" onclose={() => { open = null; zoom = 1; }}>
 	{#if open}
 		<div class="dlg-head">
 			<div>
@@ -104,25 +129,43 @@
 			</div>
 			<button class="btn btn-secondary close" type="button" onclick={() => dialog?.close()} aria-label="Close checklist"><Icon name="x" /></button>
 		</div>
-		{#if CHECKLIST_PROGRAM[open.slug]}
-			<a class="btn btn-primary plan" href="{resolve('/')}?program={CHECKLIST_PROGRAM[open.slug]}#planner">Plan {open.name} in GradeSim</a>
-		{/if}
-		<div class="pages">
-			{#each Array.from({ length: open.pages }, (_, i) => i + 1) as n (n)}
-				<img src="/curricula/{open.college}/{open.slug}-{n}.png" alt="{open.name} checklist, page {n}" loading="lazy" decoding="async" />
-			{/each}
+		<div class="dlg-bar">
+			{#if CHECKLIST_PROGRAM[open.slug]}
+				<a class="btn btn-primary" href="{resolve('/')}?program={CHECKLIST_PROGRAM[open.slug]}#planner">Plan {open.name} in GradeSim</a>
+			{/if}
+			<div class="zoom-controls" role="group" aria-label="Zoom checklist">
+				<button class="btn btn-secondary zoom-btn" type="button" onclick={zoomOut} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out">&minus;</button>
+				<button class="btn btn-secondary zoom-reset" type="button" onclick={resetZoom} disabled={zoom === 1} aria-label="Reset zoom to 100%">{Math.round(zoom * 100)}%</button>
+				<button class="btn btn-secondary zoom-btn" type="button" onclick={zoomIn} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in">+</button>
+			</div>
+			<a class="btn btn-secondary" href="{resolve('/')}curricula/{open.college}/{open.slug}-1.png" target="_blank" rel="external noopener">Open full image<Icon name="external" size={16} /></a>
+		</div>
+		<div class="pages-viewport">
+			<div class="pages" style:--zoom={zoom}>
+				{#each Array.from({ length: open.pages }, (_, i) => i + 1) as n (n)}
+					<button
+						type="button"
+						class="page-btn"
+						class:zoomed={zoom > 1}
+						onclick={toggleZoom}
+						aria-label={zoom > 1 ? `Reset zoom on ${open.name} checklist, page ${n}` : `Zoom in on ${open.name} checklist, page ${n}`}
+					>
+						<img src="/curricula/{open.college}/{open.slug}-{n}.png" alt="{open.name} checklist, page {n}" loading="lazy" decoding="async" />
+					</button>
+				{/each}
+			</div>
 		</div>
 	{/if}
 </dialog>
 
 <style>
 	.college {
-		margin-top: 28px;
+		margin-top: 24px;
 	}
 
 	.college h2 {
 		font-size: 1.15rem;
-		margin-bottom: 10px;
+		margin-bottom: 12px;
 	}
 
 	.college ul {
@@ -161,12 +204,18 @@
 
 	dialog {
 		width: min(960px, calc(100vw - 24px));
-		max-height: calc(100vh - 24px);
+		max-height: calc(100dvh - 24px);
 		padding: 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--bg-elevated);
 		color: var(--body);
+		overflow: hidden;
+	}
+
+	dialog[open] {
+		display: flex;
+		flex-direction: column;
 	}
 
 	dialog::backdrop {
@@ -178,6 +227,7 @@
 		justify-content: space-between;
 		align-items: flex-start;
 		gap: 12px;
+		flex-shrink: 0;
 	}
 
 	.dlg-head h2 {
@@ -187,20 +237,72 @@
 	.close {
 		width: 44px;
 		padding: 0;
+		flex-shrink: 0;
 	}
 
-	.plan {
+	.dlg-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
 		margin-top: 12px;
+		flex-shrink: 0;
+	}
+
+	.zoom-controls {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.zoom-btn {
+		min-width: 44px;
+		padding-inline: 12px;
+		font-size: 1.1rem;
+		font-weight: 700;
+	}
+
+	.zoom-reset {
+		min-width: 64px;
+		padding-inline: 10px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pages-viewport {
+		flex: 1 1 auto;
+		min-height: 0;
+		margin-top: 16px;
+		overflow: auto;
+		-webkit-overflow-scrolling: touch;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border);
+		background: var(--bg-card);
 	}
 
 	.pages {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		margin-top: 16px;
+		width: calc(var(--zoom, 1) * 100%);
+		min-width: 100%;
+		padding: 8px;
+	}
+
+	.page-btn {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: zoom-in;
+	}
+
+	.page-btn.zoomed {
+		cursor: zoom-out;
 	}
 
 	.pages img {
+		display: block;
 		width: 100%;
 		height: auto;
 		border-radius: var(--radius-sm);

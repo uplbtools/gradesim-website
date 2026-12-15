@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import FeedbackDialog from './FeedbackDialog.svelte';
+
+	let feedbackDialog: FeedbackDialog | undefined = $state();
 </script>
 
 <footer class="site-footer">
@@ -10,12 +13,14 @@
 			<a href={resolve('install/')}>Get the extension</a>
 			<a href={resolve('privacy/')}>Privacy</a>
 			<a href={resolve('terms/')}>Terms</a>
+			<button class="footer-btn" type="button" onclick={() => feedbackDialog?.open()}>Send feedback</button>
 			<a href="https://github.com/uplbtools/gradesim" rel="noopener" target="_blank">GitHub</a>
 			<a href="https://github.com/uplbtools/gradesim/discussions/categories/q-a" rel="noopener" target="_blank">Ask a question</a>
 		</nav>
 		<p>A student project by <a href="https://uplb.tools" rel="noopener" target="_blank">UPLB Tools</a>. It isn't an official UPLB website. All GWA numbers, targets and graduation plans are unofficial estimates. Always confirm with the OUR or your adviser.</p>
 	</div>
 </footer>
+<FeedbackDialog bind:this={feedbackDialog} />
 
 <style>
 	.site-footer {
@@ -33,10 +38,25 @@
 		margin-bottom: 8px;
 	}
 
-	nav a {
+	nav a,
+	.footer-btn {
 		display: inline-flex;
 		align-items: center;
 		min-height: 32px;
 		color: var(--body);
+	}
+
+	.footer-btn {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+		cursor: pointer;
+	}
+
+	.footer-btn:hover {
+		color: var(--brand);
 	}
 </style>
