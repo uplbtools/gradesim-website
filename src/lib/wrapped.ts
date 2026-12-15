@@ -790,15 +790,15 @@ async function drawFrame(ctx: CanvasRenderingContext2D, p: Panel, font: string, 
 		ctx.textAlign = 'center';
 	}
 
-	ctx.font = `600 28px ${font}`;
-	const cw = ctx.measureText(CREDIT).width + 48;
-	ctx.fillStyle = 'rgba(28,25,23,0.82)';
-	ctx.beginPath();
-	const cy = p.frame === 'sem' ? 1646 : 1590;
-	ctx.roundRect(540 - cw / 2, cy, cw, 50, 25);
-	ctx.fill();
-	ctx.fillStyle = '#ffffff';
-	ctx.fillText(CREDIT, 540, cy + 35);
+	ctx.save();
+	ctx.font = `500 22px ${font}`;
+	ctx.fillStyle = 'rgba(255,255,255,0.72)';
+	ctx.shadowColor = 'rgba(0,0,0,0.45)';
+	ctx.shadowBlur = 8;
+	ctx.shadowOffsetY = 1;
+	const cy = p.frame === 'sem' ? 1680 : 1624;
+	ctx.fillText(CREDIT, 540, cy);
+	ctx.restore();
 
 	if (id.photo && (p.frame === 'tin' || p.frame === 'note')) polaroid(728, 498, 264, 0.06);
 	if (id.photo && p.frame === 'tray') polaroid(760, 445, 210, 0.08);

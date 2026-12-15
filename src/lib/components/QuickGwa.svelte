@@ -8,6 +8,7 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { app, emptySemester } from '#lib/app.svelte.ts';
 	import { isPrefixExcluded, manualTermKey, termNameOfAbs, type Course } from '#lib/grades.ts';
 	import { groupGWA, scholarHolds, scholarStatus, simpleStanding } from '#lib/rules.ts';
@@ -20,17 +21,40 @@
 	interface Row {
 		id: number;
 		code: string;
-		units: number;
+		units: number | string | null;
 		grade: string;
 	}
 
 	const all = getOptions();
 	const byCode = new Map(all.map((o) => [o.code, o]));
 	const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
+	const editedUnits = new SvelteSet<number>();
+
+	function parseUnits(raw: Row['units']): { valid: boolean; value: number } {
+		if (raw === null || raw === undefined) return { valid: true, value: 3 };
+		if (typeof raw === 'number') {
+			return Number.isFinite(raw) && raw >= 0 && raw <= 12 ? { valid: true, value: raw } : { valid: false, value: 0 };
+		}
+		const trimmed = raw.trim();
+		if (trimmed === '') return { valid: true, value: 3 };
+		if (!/^\d+(\.\d+)?$/.test(trimmed)) return { valid: false, value: 0 };
+		const n = Number(trimmed);
+		return Number.isFinite(n) && n >= 0 && n <= 12 ? { valid: true, value: n } : { valid: false, value: 0 };
+	}
+
+	const sorted = $derived.by(() => {
+		const spec = app.specialization ? app.program.specializations?.[app.specialization] : null;
+		const mine = new Set([
+			...app.programCourses.map((c) => norm(c.code)),
+			...(spec?.pools ?? []).flatMap((p) => p.courses).map(norm)
+		]);
+		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
+	});
 
 	const draft = $derived(app.s.semesterDraft);
+	const effectiveUnits = (raw: Row['units']) => (draft.hideUnits ? 3 : parseUnits(raw).value);
 	const years = Array.from({ length: 16 }, (_, i) => Math.floor(calendarAbs() / 3) + 1 - i);
-	const courses = $derived(draft.rows.map((r): Course => ({ id: String(r.id), code: norm(r.code), title: '', units: Number(r.units) || 0, grade: r.grade, termKey: 'draft', termLabel: '', ay: '' })));
+	const courses = $derived(draft.rows.map((r): Course => ({ id: String(r.id), code: norm(r.code), title: '', units: effectiveUnits(r.units), grade: r.grade, termKey: 'draft', termLabel: '', ay: '' })));
 	const stats = $derived(groupGWA(courses));
 	let saved = $state('');
 	let receipt: HTMLParagraphElement | undefined = $state();
@@ -48,12 +72,13 @@
 	);
 
 	const filledCount = $derived(draft.rows.filter((r) => r.code.trim() || r.grade).length);
-	const invalidUnits = $derived(draft.rows.some((r) => (r.code.trim() || r.grade) && (typeof r.units !== 'number' || !Number.isFinite(r.units) || r.units < 0 || r.units > 12)));
+	const invalidUnits = $derived(!draft.hideUnits && draft.rows.some((r) => (r.code.trim() || r.grade) && !parseUnits(r.units).valid));
 	const targetTermLabel = $derived(termNameOfAbs(draft.ay * 3 + draft.sem - 1));
 	const existingTermCount = $derived(app.s.gradesData?.student_grades?.[manualTermKey(draft.ay, draft.sem)]?.values.length ?? 0);
 	let saving = $state(false);
 
 	function onCodeInput(row: Row) {
+		if (editedUnits.has(row.id)) return;
 		const hit = byCode.get(norm(row.code));
 		if (hit) row.units = hit.units;
 	}
@@ -79,6 +104,7 @@
 
 	function reset() {
 		draft.rows = emptySemester().rows;
+		editedUnits.clear();
 		removed = null;
 	}
 
@@ -93,7 +119,7 @@
 			active.forEach((r, idx) => {
 				const c = norm(r.code);
 				const hit = c ? byCode.get(c) : undefined;
-				const units = r.units;
+				const units = effectiveUnits(r.units);
 				const id = `q-${Date.now().toString(36)}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
 				next = addCourse(next, ay, sem, { code: c, title: hit?.title ?? '', units, grade: r.grade }, id);
 			});
@@ -103,7 +129,9 @@
 				saved = `Saved ${active.length} ${active.length === 1 ? 'course' : 'courses'} to ${termNameOfAbs(ay * 3 + sem - 1)}.`;
 				reset();
 				await tick();
-				receipt?.focus();
+				receipt?.focus({ preventScroll: true });
+				const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+				window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 			}
 		} finally {
 			saving = false;
@@ -133,9 +161,9 @@
 	</div>
 
 	{#if saved}<p class="receipt" role="status" tabindex="-1" bind:this={receipt}>{saved}</p>{/if}
-	<div class="cols" class:with-codes={draft.showCodes} aria-hidden="true">
+	<div class="cols" class:with-codes={draft.showCodes} class:hide-units={draft.hideUnits} aria-hidden="true">
 		<span>Grade</span>
-		<span>Units</span>
+		{#if !draft.hideUnits}<span>Units</span>{/if}
 		{#if draft.showCodes}<span>Course <small>(optional)</small></span>{/if}
 		<span></span>
 	</div>
@@ -143,7 +171,8 @@
 	<ul class="rows">
 		{#each draft.rows as row, i (row.id)}
 			{@const excluded = !!norm(row.code) && isPrefixExcluded(norm(row.code))}
-			<li class="row" class:excluded class:with-codes={draft.showCodes}>
+			{@const unitsOk = parseUnits(row.units).valid}
+			<li class="row" class:excluded class:with-codes={draft.showCodes} class:hide-units={draft.hideUnits}>
 				<div class="cell-grade">
 					<label class="visually-hidden" for="qg-grade-{row.id}">Course {i + 1} grade</label>
 					<select id="qg-grade-{row.id}" class="select" bind:value={row.grade}>
@@ -153,22 +182,23 @@
 						{/each}
 					</select>
 				</div>
+				{#if !draft.hideUnits}
 				<div class="cell-units">
 					<label class="visually-hidden" for="qg-units-{row.id}">Course {i + 1} units</label>
 					<input
 						id="qg-units-{row.id}"
 						class="input"
-						type="number"
-						min="0"
-						max="12"
-						step="1"
-						inputmode="numeric"
+						type="text"
+						inputmode="decimal"
+						placeholder="3"
 						bind:value={row.units}
-						aria-invalid={!(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12)}
-						aria-describedby={!(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12) ? `units-error-${row.id}` : undefined}
+						oninput={() => editedUnits.add(row.id)}
+						aria-invalid={!unitsOk}
+						aria-describedby={!unitsOk ? `units-error-${row.id}` : undefined}
 					/>
-					{#if !(typeof row.units === 'number' && Number.isFinite(row.units) && row.units >= 0 && row.units <= 12)}<small id="units-error-{row.id}" role="status">Use 0 to 12 units.</small>{/if}
+					{#if !unitsOk}<small id="units-error-{row.id}" role="status">Use 0 to 12 units.</small>{/if}
 				</div>
+				{/if}
 				{#if draft.showCodes}
 				<div class="cell-code">
 					<label class="visually-hidden" for="qg-code-{row.id}">Course {i + 1} code (optional)</label>
@@ -201,15 +231,22 @@
 		{/each}
 	</ul>
 
-	<datalist id="quick-course-codes">
-		{#each all as o (o.code)}
-			<option value={o.code}>{o.title}</option>
-		{/each}
-	</datalist>
+	{#if draft.showCodes}
+		<datalist id="quick-course-codes">
+			{#each sorted as o (o.code)}
+				<option value={o.code}>{o.title}</option>
+			{/each}
+		</datalist>
+	{/if}
 
-	<button class="textbtn toggle-codes" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
-		{draft.showCodes ? 'Hide course codes' : 'Add course codes'}
-	</button>
+	<div class="toggles">
+		<button class="textbtn toggle-codes" type="button" onclick={() => (draft.showCodes = !draft.showCodes)} aria-expanded={draft.showCodes}>
+			{draft.showCodes ? 'Hide course codes' : 'Add course codes'}
+		</button>
+		<button class="textbtn toggle-units" type="button" onclick={() => (draft.hideUnits = !draft.hideUnits)} aria-pressed={!!draft.hideUnits}>
+			{draft.hideUnits ? 'Edit units' : 'Hide units (all 3)'}
+		</button>
+	</div>
 
 	{#if removed}<p role="status">Course removed. <button class="textbtn" type="button" onclick={undoRemove}>Undo</button></p>{/if}
 	<div class="term-fields">
@@ -257,7 +294,8 @@
 	.term-fields label { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
 	.score.empty { color: var(--muted); }
 	.receipt { color: var(--ok); }
-	.toggle-codes { align-self: flex-start; padding-inline: 0; }
+	.toggles { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+	.toggle-codes, .toggle-units { padding-inline: 0; }
 
 	.calc {
 		display: flex;
@@ -334,6 +372,16 @@
 	.cols.with-codes,
 	.row.with-codes {
 		grid-template-columns: 104px 68px minmax(0, 1fr) 44px;
+	}
+
+	.cols.hide-units,
+	.row.hide-units {
+		grid-template-columns: minmax(0, 1fr) 44px;
+	}
+
+	.cols.with-codes.hide-units,
+	.row.with-codes.hide-units {
+		grid-template-columns: 104px minmax(0, 1fr) 44px;
 	}
 
 	.cols small {
@@ -424,6 +472,16 @@
 		.cols.with-codes,
 		.row.with-codes {
 			grid-template-columns: 86px 52px minmax(0, 1fr) 44px;
+		}
+
+		.cols.hide-units,
+		.row.hide-units {
+			grid-template-columns: minmax(0, 1fr) 44px;
+		}
+
+		.cols.with-codes.hide-units,
+		.row.with-codes.hide-units {
+			grid-template-columns: 86px minmax(0, 1fr) 44px;
 		}
 
 		.iconbtn {
