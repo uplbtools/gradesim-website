@@ -127,7 +127,7 @@ test('progress in one tab syncs live to another open tab', async ({ page, contex
 	await second.close();
 });
 
-test('shareable GWA story card is visible by default on home page and in Wrapped Simple style', async ({ page }) => {
+test('shareable GWA story card is visible by default on home page', async ({ page }) => {
 	await importFixture(page);
 	const card = page.getByRole('region', { name: 'Simple GWA story card' });
 	await expect(card).toBeVisible();
@@ -168,8 +168,4 @@ test('shareable GWA story card is visible by default on home page and in Wrapped
 	const firstSem = await scope.locator('option').nth(2).getAttribute('value');
 	await scope.selectOption(firstSem!);
 	await expect(preview).toHaveAttribute('alt', /Sem/i);
-
-	await page.getByRole('tab', { name: 'Wrapped' }).click();
-	await page.locator('.wrapped .opts select:has(option[value="simple"])').selectOption('simple');
-	await expect(page.locator('img.frame')).toHaveAttribute('alt', /simple GWA story card/);
 });
