@@ -19,6 +19,7 @@
 	let scope = $state('latest');
 	let name = $state('');
 	let show = $state<GwaShow>('full');
+	let showUnits = $state(true);
 	let preview = $state('');
 	let busy = $state(false);
 	let photoImage = $state<HTMLImageElement>();
@@ -118,7 +119,7 @@
 
 	async function renderBlob(data: SimpleGwaCardData) {
 		const canvas = document.createElement('canvas');
-		await drawCard(canvas, { emoji: '', title: data.standing, value: data.gwa, subtitle: data.termLabel, message: '', frame: data.mode === 'sem' ? 'sem' : 'id', units: data.units }, { name, year: '', course: data.program ?? '', show: data.show, amis: data.amis, photoImage });
+		await drawCard(canvas, { emoji: '', title: data.standing, value: data.gwa, subtitle: data.termLabel, message: '', frame: data.mode === 'sem' ? 'sem' : 'id', units: data.mode === 'sem' && showUnits ? data.units : undefined }, { name, year: '', course: data.program ?? '', show: data.show, amis: data.amis, photoImage });
 		return new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
 	}
 
@@ -251,6 +252,9 @@
 						{/each}
 					</select>
 				</label>
+				{#if cardData.mode === 'sem'}
+					<label class="check"><input type="checkbox" bind:checked={showUnits} />Show units on the card</label>
+				{/if}
 				<label class="field">Your photo
 					<input class="input" type="file" accept="image/*" onchange={loadBackground} disabled={photoLoading} />
 				</label>
