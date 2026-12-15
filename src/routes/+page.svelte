@@ -421,10 +421,10 @@
 		<div id="panel-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="-1" hidden={tab !== 'grades'}>
 			{#if app.hasData}<GradesTab {extension} onExtension={fromExtension} onFile={fromFile} />{/if}
 			<details class="semester-entry" open>
-				<summary>{app.hasData ? 'Add a semester' : 'Calculate a semester GWA'}</summary>
+				<summary><Icon name="chevron" size={16} />{app.hasData ? 'Add a semester' : 'Calculate a semester GWA'}</summary>
 				<QuickGwa />
 			</details>
-			<details class="import-entry" bind:this={importDetails}><summary>Import grades</summary>
+			<details class="import-entry" bind:this={importDetails}><summary><Icon name="chevron" size={16} />Import grades</summary>
 				{#if extensionFetchedAt}<p>AMIS last read {new Date(extensionFetchedAt).toLocaleString()}.</p>{/if}
 				{#if previousImport}<button class="textbtn" type="button" onclick={() => { if (confirm('Restore the grades from before your last import?')) fromText(previousImport!, 'your recovery copy', true); }}>Restore grades from before import</button>{/if}
 				<Welcome {extension} {extensionError} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} />
@@ -455,7 +455,7 @@
 			<div class="faq-list">
 				{#each HOME_FAQ as item, idx (item.q)}
 					<details open={idx === 0}>
-						<summary>{item.q}</summary>
+						<summary><Icon name="chevron" size={16} />{item.q}</summary>
 						<p>{item.a}</p>
 					</details>
 				{/each}
@@ -467,13 +467,27 @@
 <style>
 	.app-title { font-size: clamp(1.2rem, 3vw, 1.7rem); margin-bottom: 16px; }
 	.semester-entry, .import-entry { margin: 20px 0; }
-	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; padding: 8px 0; }
+	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 650; padding: 8px 0; list-style: none; }
 	.empty-feature { display: grid; justify-items: start; gap: 16px; max-width: 44rem; padding: 24px 0; }
 	.empty-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 	.faq { margin: 32px 0 24px; max-width: 48rem; }
 	.faq h2 { font-size: 1.1rem; margin-bottom: 12px; }
 	.faq-list details { border-top: 1px solid var(--border); padding: 4px 0; }
-	.faq-list summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; padding: 8px 0; }
+	.faq-list summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; padding: 8px 0; list-style: none; }
+	.semester-entry > summary::-webkit-details-marker,
+	.import-entry > summary::-webkit-details-marker,
+	.faq-list summary::-webkit-details-marker { display: none; }
+	.semester-entry > summary > :global(.icon),
+	.import-entry > summary > :global(.icon),
+	.faq-list summary > :global(.icon) { flex-shrink: 0; color: var(--muted); transform: rotate(-90deg); transition: transform var(--transition-fast); }
+	.semester-entry[open] > summary > :global(.icon),
+	.import-entry[open] > summary > :global(.icon),
+	.faq-list details[open] > summary > :global(.icon) { transform: none; }
+	@media (prefers-reduced-motion: reduce) {
+		.semester-entry > summary > :global(.icon),
+		.import-entry > summary > :global(.icon),
+		.faq-list summary > :global(.icon) { transition: none; }
+	}
 	.faq-list p { margin: 4px 0 12px; }
 	.flash {
 		scroll-margin-top: 76px;

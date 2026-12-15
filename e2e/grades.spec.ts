@@ -16,7 +16,7 @@ test('quick sem GWA calculator computes without course codes and saves to grades
 	await expect(page.getByRole('button', { name: 'Save semester' })).toBeDisabled();
 	await page.getByLabel('Course 1 units').fill('3');
 	await expect(page.getByTestId('quick-standing')).toHaveText('University Scholar GWA');
-	await expect(page.getByText('Scholar recognition requires at least 15 academic units.')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Simple GWA story card' })).toBeVisible();
 	await page.getByRole('button', { name: 'Save semester' }).click();
 	await expect(page.getByTestId('gwa')).toHaveText('1.2500');
 	await expect(page.locator('details.group').first()).toContainText('Course 1');

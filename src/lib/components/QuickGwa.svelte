@@ -10,11 +10,12 @@
 	import { tick } from 'svelte';
 	import { app, emptySemester } from '#lib/app.svelte.ts';
 	import { isPrefixExcluded, manualTermKey, termNameOfAbs, type Course } from '#lib/grades.ts';
-	import { groupGWA, scholarHolds, scholarStatus } from '#lib/rules.ts';
+	import { groupGWA, scholarHolds, scholarStatus, simpleStanding } from '#lib/rules.ts';
 	import { addCourse, VALID_GRADES } from '#lib/importers.ts';
 	import { calendarAbs, unitsText } from '#lib/planner.ts';
 	
 	import Icon from './Icon.svelte';
+	import SimpleGwaCard from './SimpleGwaCard.svelte';
 
 	interface Row {
 		id: number;
@@ -37,6 +38,14 @@
 
 	const scholar = $derived(scholarStatus({ ...stats, hasHold: scholarHolds(courses).size > 0 }));
 	const standing = $derived(scholar?.label ?? null);
+	const cardStanding = $derived(
+		standing ??
+			simpleStanding('sem', stats.gwa, {
+				units: stats.totalUnits,
+				hasFailOrInc: stats.hasFailOrInc,
+				hasHold: scholarHolds(courses).size > 0
+			}).label
+	);
 
 	const filledCount = $derived(draft.rows.filter((r) => r.code.trim() || r.grade).length);
 	const invalidUnits = $derived(draft.rows.some((r) => (r.code.trim() || r.grade) && (typeof r.units !== 'number' || !Number.isFinite(r.units) || r.units < 0 || r.units > 12)));
@@ -102,6 +111,7 @@
 	}
 </script>
 
+<div class="quick-wrap">
 <section class="card calc" aria-labelledby="quick-gwa-title">
 	<div class="result-bar">
 		<div class="gwa-block">
@@ -121,10 +131,6 @@
 			</div>
 		{/if}
 	</div>
-
-	{#if scholar && !scholar.qualified}
-		<p>Scholar recognition requires at least 15 academic units.</p>
-	{/if}
 
 	{#if saved}<p class="receipt" role="status" tabindex="-1" bind:this={receipt}>{saved}</p>{/if}
 	<div class="cols" class:with-codes={draft.showCodes} aria-hidden="true">
@@ -228,8 +234,24 @@
 		{/if}
 	</div>
 </section>
+{#if !(app.gwa.gwa > 0)}
+	<div class="quick-card">
+		<SimpleGwaCard
+			override={{
+				gwa: stats.gwa,
+				termLabel: targetTermLabel,
+				standing: stats.gwa > 0 ? cardStanding : 'Semester GWA',
+				units: stats.totalUnits,
+				courses: stats.creditedCourses
+			}}
+		/>
+	</div>
+{/if}
+</div>
 
 <style>
+	.quick-wrap { display: grid; gap: 16px; }
+	@media (min-width: 900px) { .quick-wrap:has(.quick-card) { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 	.term-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 	.term-fields label:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 	.term-fields label { font-size: 0.88rem; font-weight: 600; color: var(--ink); }

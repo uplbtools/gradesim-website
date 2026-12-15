@@ -82,7 +82,6 @@
 			{/if}
 		</div>
 	</div>
-	<p class="sub">Unofficial estimate. Check with the OUR.</p>
 	{#if standing}
 		<p class="sub" data-testid="standing">
 			{standing.low} of {standing.units} units in {standing.label} got grades below 3.00. {STANDING_MESSAGES[standing.level]}
