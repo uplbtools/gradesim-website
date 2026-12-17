@@ -32,11 +32,12 @@ test('unknown URLs get the branded 404', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Open GradeSim' })).toHaveAttribute('href', '/');
 });
 
-test('curricula opens a checklist with a link to plan it', async ({ page }) => {
+test('curricula links to a checklist page with a link to plan it', async ({ page }) => {
 	await page.goto('/curricula/');
-	await page.getByRole('button', { name: 'BS Computer Science' }).click();
-	await expect(page.getByAltText('BS Computer Science checklist, page 1')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Plan BS Computer Science in GradeSim' })).toHaveAttribute('href', '/?program=BSCS#planner');
+	await page.getByRole('link', { name: 'BS Computer Science' }).click();
+	await expect(page).toHaveURL(/\/curricula\/BS-Computer-Science\/$/);
+	await expect(page.getByRole('cell', { name: 'Foundations of Computer Science' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Plan BS Computer Science in GradeSim' })).toHaveAttribute('href', /\?program=BSCS#planner$/);
 });
 
 test('theme toggle cycles and persists', async ({ page }) => {
