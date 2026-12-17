@@ -145,3 +145,10 @@ test("programCourses lists each program's courses without slot rows", () => {
 test("a newer AMIS record with no requisites keeps the older ones", () => {
   expect(UPLB_CATALOG["PHYS 72"].pre).toEqual([["PHYS 71"]]);
 });
+
+test("BS Accountancy follows the CEM plan of study prerequisites", () => {
+  const pre = (code: string) =>
+    UPLB_PROGRAMS.BSACCT.majorCourses.find((c) => c.code === code)?.prereqs;
+  expect(pre("BA 114.2")).toEqual(["BA 114.1"]);
+  expect(pre("BA 184.1")).toEqual(["BA 183", "BA 114.2", "BA 117"]);
+});
