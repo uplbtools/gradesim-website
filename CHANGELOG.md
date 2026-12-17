@@ -1,3 +1,10 @@
+# [0.60.0](https://github.com/uplbtools/gradesim-website/compare/v0.59.1...v0.60.0) (2026-12-17)
+
+
+### Features
+
+* **seo:** a page for each program checklist ([#629](https://github.com/uplbtools/gradesim-website/issues/629)) ([ec21a54](https://github.com/uplbtools/gradesim-website/commit/ec21a5437e5bc2aeb1415a9c0dba9d5e9f11bfb8))
+
 ## [0.59.1](https://github.com/uplbtools/gradesim-website/compare/v0.59.0...v0.59.1) (2026-12-17)
 
 
