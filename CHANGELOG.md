@@ -1,3 +1,10 @@
+## [0.59.1](https://github.com/uplbtools/gradesim-website/compare/v0.59.0...v0.59.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **curriculum:** BS Accountancy prerequisites from the CEM plan of study ([#624](https://github.com/uplbtools/gradesim-website/issues/624)) ([1b122b6](https://github.com/uplbtools/gradesim-website/commit/1b122b610e70f908c7d2c400ecd65f2a837391f3))
+
 # [0.59.0](https://github.com/uplbtools/gradesim-website/compare/v0.58.0...v0.59.0) (2026-12-15)
 
 
