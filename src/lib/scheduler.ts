@@ -615,13 +615,16 @@ function schedulePass(opts: ScheduleOptions, semBound: Set<number>): ScheduleRes
 		let candidates = Array.from(remaining).filter((code) => {
 			const course = byCode.get(code)!;
 			if (!offeredIn(course, sem) && !course.petition) return false;
-			// Most students skip midyear. Only checklist midyear courses, and courses
-			// AMIS only ever offers in midyear (BA 183), go there unless opted in.
+			// Most students skip midyear. Only checklist midyear courses, courses
+			// AMIS only ever offers in midyear (BA 183) and courses the student moved
+			// there (with their coreqs) go there unless opted in.
 			if (
 				sem === 'midyear' &&
 				opts.useMidyear === false &&
 				course.sem !== 'midyear' &&
-				(offeredIn(course, '1') || offeredIn(course, '2'))
+				(offeredIn(course, '1') || offeredIn(course, '2')) &&
+				prefer[code] !== t &&
+				!coOf.get(code)!.some((c) => prefer[c] === t)
 			)
 				return false;
 			if ((notBefore[code] || 0) > t) return false;

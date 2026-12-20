@@ -301,6 +301,17 @@ test('scheduler: a moved course goes first in its term', () => {
 	eq(scheduleEarliest({ courses, startSem: '1', prefer: { Z: 0 } }).assignedTerm.Z, 0);
 });
 
+test('scheduler: a course moved to midyear goes there with its coreq', () => {
+	const any = { 1: 4, 2: 4, 3: 2 };
+	const C = (code: string, co: string[]): PlanCourse => ({ code, title: code, units: 2, prereqs: [], co, offered: any }) as PlanCourse;
+	const courses = [C('CHEM 32', ['CHEM 32.1']), C('CHEM 32.1', ['CHEM 32'])];
+	const base = { courses, startSem: '1' as const, useMidyear: false };
+	eq(scheduleEarliest({ ...base, notBefore: { 'CHEM 32': 2, 'CHEM 32.1': 2 } }).assignedTerm['CHEM 32'], 3);
+	const moved = scheduleEarliest({ ...base, notBefore: { 'CHEM 32': 2 }, prefer: { 'CHEM 32': 2 } });
+	eq(moved.assignedTerm['CHEM 32'], 2);
+	eq(moved.assignedTerm['CHEM 32.1'], 2);
+});
+
 test('scheduler: a second HK 12 slot keeps HK 12 offerings', () => {
 	const hk = { code: 'HK 12 (2)', title: 'HK', units: 2, prereqs: [], genericRequirement: 'hk' } as never;
 	const [out] = enrichCourses([hk], { 'HK 12': { title: 'HK', units: 2, offered: { 1: 4, 2: 4, 3: 2 } } } as never);

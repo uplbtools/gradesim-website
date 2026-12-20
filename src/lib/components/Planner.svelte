@@ -295,7 +295,7 @@
 		if (!view) return [];
 		const out: number[] = [];
 		const end = view.startAbs + Math.max(view.now.result.gradTermIndex, 0) + 3;
-		for (let abs = view.startAbs; abs <= end; abs++) if (abs % 3 !== 2 || view.input.plannerOptions.midyear) out.push(abs);
+		for (let abs = view.startAbs; abs <= end; abs++) out.push(abs);
 		return out;
 	});
 
@@ -762,6 +762,7 @@
 					<label class="pl-menu-item pl-field">
 						Max load per sem
 						<select class="select" value={String(options.cap)} onchange={(e) => setOptions({ cap: Number(e.currentTarget.value) || 'checklist' })}>
+							<option value="15">15 units</option>
 							<option value="18">18 units</option>
 							<option value="21">21 units (labs)</option>
 							<option value="checklist">The checklist's load</option>

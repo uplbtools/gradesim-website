@@ -160,7 +160,8 @@ function runsIn(c: PlanCourse, sem: Sem) {
 const allowed = (c: PlanCourse, o: ScheduleOptions, t: number) => {
 	const sem = semOf(o, t);
 	if (!runsIn(c, sem) && !c.petition) return false;
-	return !(sem === 'midyear' && o.useMidyear === false && c.sem !== 'midyear' && (runsIn(c, '1') || runsIn(c, '2')));
+	const moved = o.prefer?.[c.code] === t || (c.co ?? []).some((x) => o.prefer?.[x] === t);
+	return !(sem === 'midyear' && o.useMidyear === false && c.sem !== 'midyear' && (runsIn(c, '1') || runsIn(c, '2')) && !moved);
 };
 
 /** Counts every rule a plan breaks. */

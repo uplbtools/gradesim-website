@@ -882,7 +882,7 @@ export function checkPlan(p: unknown): string {
 		all(p.plannerPetitions, (x) => x === true) &&
 		all(p.substitutions, (x) => typeof x === 'string') &&
 		isObj(o) &&
-		(o.cap === 'checklist' || [18, 21].includes(Number(o.cap))) &&
+		(o.cap === 'checklist' || [15, 18, 21].includes(Number(o.cap))) &&
 		(o.minLoad == null || [0, 12, 15, 18].includes(Number(o.minLoad))) &&
 		(o.skip == null || (Array.isArray(o.skip) && o.skip.every(Number.isInteger))) &&
 		(w == null || (isObj(w) && typeof w.code === 'string' && ['fail', '1', '3'].includes(w.mode as string)));
