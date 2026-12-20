@@ -1,3 +1,11 @@
+# [0.61.0](https://github.com/uplbtools/gradesim-website/compare/v0.60.0...v0.61.0) (2026-12-20)
+
+
+### Features
+
+* **planner:** 15 units max load for students on probation ([3f39bb1](https://github.com/uplbtools/gradesim-website/commit/3f39bb17b2853d8155b9873d3464be305d164560))
+* **planner:** move a course to midyear without turning on midyear classes ([9b60c43](https://github.com/uplbtools/gradesim-website/commit/9b60c43138c3f8de0c8029a06a608dece05692e9))
+
 # [0.60.0](https://github.com/uplbtools/gradesim-website/compare/v0.59.1...v0.60.0) (2026-12-17)
 
 
