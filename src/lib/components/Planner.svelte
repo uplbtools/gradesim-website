@@ -295,7 +295,7 @@
 		if (!view) return [];
 		const out: number[] = [];
 		const end = view.startAbs + Math.max(view.now.result.gradTermIndex, 0) + 3;
-		for (let abs = view.startAbs; abs <= end; abs++) if (abs % 3 !== 2 || view.input.plannerOptions.midyear) out.push(abs);
+		for (let abs = view.startAbs; abs <= end; abs++) out.push(abs);
 		return out;
 	});
 
