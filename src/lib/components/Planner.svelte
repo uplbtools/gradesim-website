@@ -762,6 +762,7 @@
 					<label class="pl-menu-item pl-field">
 						Max load per sem
 						<select class="select" value={String(options.cap)} onchange={(e) => setOptions({ cap: Number(e.currentTarget.value) || 'checklist' })}>
+							<option value="15">15 units</option>
 							<option value="18">18 units</option>
 							<option value="21">21 units (labs)</option>
 							<option value="checklist">The checklist's load</option>
