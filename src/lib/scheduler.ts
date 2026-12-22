@@ -412,6 +412,9 @@ function unitsFor(course: ChecklistCourse, c: CatalogEntry | null): number {
 	return c ? c.units : 3;
 }
 
+/** A GE or free elective slot that any course can fill, midyear ones included. */
+const isOpenSlot = (c: ChecklistCourse) => !c.options && !c.allow && (c.genericRequirement === 'ge' || /^FE \d/.test(c.code));
+
 export function enrichCourses(
 	list: ChecklistCourse[] | null | undefined,
 	catalog: Record<string, CatalogEntry> | null | undefined
@@ -443,7 +446,7 @@ export function enrichCourses(
 			standing: inferredStanding(code, title, course.year, pre, rawStanding),
 			coi: !!(c && c.coi),
 			note: (c && c.note) || null,
-			offered: c ? c.offered : null,
+			offered: c ? c.offered : isOpenSlot(course) ? { 1: 1, 2: 1, 3: 1 } : null,
 			catalogSem: c ? c.catalogSem || null : course.catalogSem || null,
 			inCatalog: !!c
 		});
@@ -453,7 +456,7 @@ export function enrichCourses(
 		const raw = normCode(row.code);
 		if (!raw || raw === 'ELECTIVE' || /^\d+$/.test(raw)) return;
 		if (row.genericRequirement || CLEAN_CODE_RE.test(raw) || !/\d/.test(raw)) {
-			// GE/HK/NSTP/elective slots can be filled any regular sem.
+			// HK/NSTP/major elective slots can be filled any regular sem.
 			add(
 				CLEAN_CODE_RE.test(raw) && !row.genericRequirement
 					? { ...row, code: raw }

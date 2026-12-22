@@ -312,6 +312,15 @@ test('scheduler: a course moved to midyear goes there with its coreq', () => {
 	eq(moved.assignedTerm['CHEM 32.1'], 2);
 });
 
+test('scheduler: GE and free elective slots can be moved to midyear, NSTP slots cannot', () => {
+	const slot = (code: string, genericRequirement: string) => ({ code, title: code, units: 3, prereqs: [], genericRequirement }) as never;
+	const courses = enrichCourses([slot('GE 1', 'ge'), slot('FE 1', 'elective'), slot('NSTP 3', 'nstp')], {});
+	deq(courses.map((c) => offeredIn(c, 'midyear')), [true, true, false]);
+	const base = { courses, startSem: '1' as const, useMidyear: false, unitCaps: { '1': 3, '2': 3, midyear: 6 } };
+	eq(scheduleEarliest({ ...base, notBefore: { 'GE 1': 2 }, prefer: { 'GE 1': 2 } }).assignedTerm['GE 1'], 2);
+	eq(scheduleEarliest({ ...base, notBefore: { 'GE 1': 2 } }).assignedTerm['GE 1'], 3);
+});
+
 test('scheduler: a second HK 12 slot keeps HK 12 offerings', () => {
 	const hk = { code: 'HK 12 (2)', title: 'HK', units: 2, prereqs: [], genericRequirement: 'hk' } as never;
 	const [out] = enrichCourses([hk], { 'HK 12': { title: 'HK', units: 2, offered: { 1: 4, 2: 4, 3: 2 } } } as never);
