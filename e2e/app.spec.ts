@@ -105,3 +105,16 @@ test('page counts carry a path and nothing after it', async ({ page }) => {
 	expect(sent.paths).toContain('/');
 	expect(sent.paths).toContain('/tab/grades/');
 });
+
+test.describe('The Crib', () => {
+	test.use({ storageState: { cookies: [], origins: [] } });
+
+	test('the overlay stays closed after dismissal and reload', async ({ page }) => {
+		await open(page);
+		const dialog = page.getByRole('dialog', { name: 'Play Minecraft on The Crib' });
+		await dialog.getByRole('button', { name: 'Close overlay' }).click();
+		await expect(dialog).toBeHidden();
+		await open(page);
+		await expect(dialog).toBeHidden();
+	});
+});
