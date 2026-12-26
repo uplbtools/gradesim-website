@@ -133,6 +133,12 @@ test('groups by term and year with their own GWA', () => {
 	expect(byYear.map((g) => g.label)).toEqual(['AY 2024-25', 'AY 2023-24']);
 });
 
+test('repeated course labels across semesters give one substitution option per code', () => {
+	const latest = { code: 'Course 1', title: '', units: 3, grade: 2 };
+	const done = [latest, { ...latest, grade: 1 }, { ...latest, code: 'COURSE 1' }];
+	expect(substituteOptions(UPLB_PROGRAMS.BSCS, done, {})).toEqual([latest]);
+});
+
 test('substitute options leave out required, GE and already used courses', () => {
 	const done = [
 		{ code: 'CMSC 12', title: '', units: 3, grade: 1 },
