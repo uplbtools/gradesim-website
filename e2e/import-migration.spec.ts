@@ -209,7 +209,7 @@ test('the phone bookmark opens GradeSim with the AMIS grades in the link', async
 	await page.evaluate(() => localStorage.setItem('auth._token.local', 'Bearer test'));
 	page.once('dialog', (d) => d.dismiss());
 	await page.route('https://gradesim.uplb.tools/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>GradeSim</p>' }));
-	await Promise.all([page.waitForURL(/gradesim\.uplb\.tools\/#d=/), page.evaluate(decodeURIComponent(BOOKMARKLET.slice('javascript:'.length)))]);
+	await Promise.all([page.waitForURL(/gradesim\.uplb\.tools\/#d=/), page.evaluate((url) => location.assign(url), BOOKMARKLET)]);
 	await open(page, '/' + new URL(page.url()).hash);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 	await expect(page.getByRole('status').first()).toContainText('from your link');
