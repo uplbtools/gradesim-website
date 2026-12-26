@@ -209,7 +209,7 @@ test('the phone bookmark opens GradeSim with the AMIS grades in the link', async
 	await page.evaluate(() => localStorage.setItem('auth._token.local', 'Bearer test'));
 	page.once('dialog', (d) => d.dismiss());
 	await page.route('https://gradesim.uplb.tools/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>GradeSim</p>' }));
-	await Promise.all([page.waitForURL(/gradesim\.uplb\.tools\/#d=/), page.evaluate(decodeURIComponent(BOOKMARKLET.slice('javascript:'.length)))]);
+	await Promise.all([page.waitForURL(/gradesim\.uplb\.tools\/#d=/), page.evaluate((url) => location.assign(url), BOOKMARKLET)]);
 	await open(page, '/' + new URL(page.url()).hash);
 	await expect(page.getByTestId('gwa')).toHaveText('1.9773');
 	await expect(page.getByRole('status').first()).toContainText('from your link');
@@ -224,7 +224,7 @@ test('a copied link opens the grades in another browser, and asks before it repl
 	const link = await copied(page, 'Copy a link to my grades');
 
 	const other = await (await browser.newContext()).newPage();
-	await other.goto(link);
+	await open(other, link);
 	await expect(other.getByTestId('gwa')).toHaveText('1.9773');
 	await other.context().close();
 
@@ -249,7 +249,7 @@ test('a plan link opens the same plan for someone else, with no grades and nothi
 	await expect(page.getByText('The link is copied.')).toHaveCount(0);
 
 	const other = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-	await other.goto(link);
+	await open(other, link);
 	await expect(other.getByText("This shared plan isn't saved in this browser.")).toBeVisible();
 	await expect(other.getByTestId('grad-term').locator('span').first()).toHaveText(grad!);
 	await expect(other.locator('.pm-card[data-primary][data-code="CMSC 12"]')).toHaveClass(/st-passed/);

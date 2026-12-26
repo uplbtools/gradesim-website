@@ -5,6 +5,7 @@
 	import '#lib/styles/app.css';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import TheCribOverlay from '#lib/components/TheCribOverlay.svelte';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -23,4 +24,5 @@
 		{@render children()}
 	</main>
 	<SiteFooter />
+	<TheCribOverlay />
 {/if}
