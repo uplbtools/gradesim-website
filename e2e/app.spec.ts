@@ -32,6 +32,21 @@ test('unknown URLs get the branded 404', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Open GradeSim' })).toHaveAttribute('href', '/');
 });
 
+test('sports search distinguishes the two programs', async ({ page }) => {
+	await page.goto('/curricula/');
+	const search = page.getByRole('searchbox');
+	await expect(async () => {
+		await page.keyboard.press('Control+k');
+		await expect(search).toBeFocused({ timeout: 500 });
+	}).toPass({ timeout: 5000 });
+	await search.fill('sports');
+	await expect(page.locator('.college li')).toHaveCount(2);
+	await expect(page.getByText('Bachelor of Sports Science')).toContainText('Checklist unavailable');
+	await expect(page.getByRole('link', { name: /Sports Studies/ })).toBeVisible();
+	await search.fill('BS Sports Science');
+	await expect(page.locator('.college li')).toHaveCount(1);
+});
+
 test('curricula links to a checklist page with a link to plan it', async ({ page }) => {
 	await page.goto('/curricula/');
 	await page.getByRole('link', { name: 'BS Computer Science' }).click();

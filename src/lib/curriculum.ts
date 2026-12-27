@@ -433,7 +433,7 @@ export function programCourses() {
 	const base = (code: string) => normalizeCourseCode(code).replace(/ \(\d+\)$/, '');
 	const uniq = (codes: string[]) => [...new Set(codes.map(base))].sort();
 	return Object.fromEntries(
-		Object.values(UPLB_PROGRAMS).map((p) => [
+		Object.values(UPLB_PROGRAMS).filter((p) => p.available).map((p) => [
 			p.code,
 			{
 				name: p.name,

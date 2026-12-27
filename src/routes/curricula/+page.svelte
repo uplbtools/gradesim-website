@@ -1,9 +1,30 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CHECKLISTS, COLLEGES } from '#lib/curriculum.ts';
+	import { CHECKLIST_PROGRAM, programsByCollege } from '#lib/curriculum.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
+
+	const slugs = new Map(Object.entries(CHECKLIST_PROGRAM).map(([slug, code]) => [code, slug]));
+	const groups = programsByCollege();
+	let search: HTMLInputElement;
+	let query = $state('');
+	let term = $derived(query.trim().toLowerCase().replaceAll(' ', ''));
+	let matches = $derived(groups.map((group) => ({
+		...group,
+		programs: group.programs.filter((p) => [p.name, p.name.replace('Bachelor of ', 'BS '), p.code, p.college, group.name].some((value) =>
+			value.toLowerCase().replaceAll(' ', '').includes(term)))
+	})).filter((group) => group.programs.length));
+
+	function shortcut(event: KeyboardEvent) {
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+			event.preventDefault();
+			search.focus();
+			search.select();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={shortcut} />
 
 <Seo
 	title="UPLB Curriculum Checklists by College | Course & Degree Planner | Elbi GradeSim"
@@ -18,24 +39,42 @@
 
 <div class="wrap">
 	<PageHead title="UPLB program checklists">
-		Official checklists for undergraduate programs, grouped by college. Open one to see its courses, or plan it sem by sem in GradeSim.
+		Open a checklist to see the courses or plan your semesters.
 	</PageHead>
 
-	{#each Object.entries(CHECKLISTS) as [college, programs] (college)}
-		<section class="college" aria-labelledby="c-{college}">
-			<h2 id="c-{college}">{COLLEGES[college]}</h2>
+	<input class="input" type="search" aria-label="Search programs" placeholder="Search by program or college" aria-keyshortcuts="Control+k Meta+k" bind:this={search} bind:value={query} />
+
+	{#each matches as group (group.college)}
+		<section class="college" aria-labelledby="c-{group.college}">
+			<h2 id="c-{group.college}">{group.name}</h2>
 			<ul>
-				{#each programs as [name, slug] (slug)}
+				{#each group.programs as program (program.code)}
+					{@const slug = slugs.get(program.code)}
 					<li>
-						<a class="program" href="{resolve('/')}curricula/{slug}/">{name}</a>
+						{#if slug && program.available}
+							<a class="program" href="{resolve('/')}curricula/{slug}/">{program.name}</a>
+						{:else}
+							<span class="program">{program.name} <small>Checklist unavailable</small></span>
+						{/if}
 					</li>
 				{/each}
 			</ul>
 		</section>
+	{:else}
+		<p role="status">No programs match your search.</p>
 	{/each}
 </div>
 
 <style>
+	.input {
+		width: min(100%, 32rem);
+		min-height: 44px;
+	}
+
+	small {
+		color: var(--muted);
+	}
+
 	.college {
 		margin-top: 24px;
 	}
@@ -70,7 +109,7 @@
 		text-decoration: none;
 	}
 
-	.program:hover {
+	a.program:hover {
 		color: var(--brand);
 	}
 </style>

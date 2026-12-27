@@ -78,16 +78,13 @@ test("generic requirement slots fill from completed courses", () => {
   expect(Array.from(listedOnly)).toEqual([]);
 });
 
-test("all 35 programs ship with a checklist, one of them coming soon", () => {
-  const programs = Object.values(UPLB_PROGRAMS);
-  expect(programs).toHaveLength(35);
-  programs.forEach((p) => expect(p.majorCourses.length).toBeGreaterThan(0));
-  expect(
-    programs
-      .filter((p) => !p.available)
-      .map((p) => p.code)
-      .sort(),
-  ).toEqual([]);
+test("Sports Science stays separate from the Sports Studies checklist", () => {
+  expect(UPLB_PROGRAMS.BSS.available).toBe(false);
+  expect(UPLB_PROGRAMS.BSS.majorCourses).toEqual([]);
+  expect(UPLB_PROGRAMS.AASS.available).toBe(true);
+  const ready = Object.values(UPLB_PROGRAMS).filter((p) => p.available);
+  expect(ready).toHaveLength(35);
+  ready.forEach((p) => expect(p.majorCourses.length).toBeGreaterThan(0));
 });
 
 test("tracks: SP or thesis, never both, with track-sized free electives", () => {
@@ -134,7 +131,8 @@ test("data quality for the rough guide notice", () => {
 
 test("programCourses lists each program's courses without slot rows", () => {
   const all = programCourses();
-  expect(Object.keys(all)).toEqual(Object.keys(UPLB_PROGRAMS));
+  expect(all).not.toHaveProperty("BSS");
+  expect(Object.keys(all)).toHaveLength(35);
   expect(all.BSCS.name).toBe(UPLB_PROGRAMS.BSCS.name);
   expect(all.BSCS.courses).toContain("CMSC 190");
   expect(all.BSCS.courses.some((c) => /\(\d+\)$|^(MAJ|GE|FE|HK|NSTP) \d+$/.test(c))).toBe(false);
