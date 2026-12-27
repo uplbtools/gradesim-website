@@ -312,7 +312,6 @@
 	}
 
 	.home-summary { display: grid; gap: 16px; }
-	.card-closed { display: none; }
 	@media (min-width: 900px) { .home-summary:has(.home-card) { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 
 	.standing-guide { color: var(--muted); }
