@@ -383,6 +383,7 @@
 			importOpen = false;
 			await tick();
 			semesterDetails?.scrollIntoView({ block: 'nearest' });
+			semesterDetails?.querySelector<HTMLElement>('select, input, button')?.focus({ preventScroll: true });
 		}
 	}
 	async function toggleImport() {
@@ -391,6 +392,7 @@
 			semesterOpen = false;
 			await tick();
 			importDetails?.scrollIntoView({ block: 'nearest' });
+			importDetails?.querySelector<HTMLElement>('button, a[href], input')?.focus({ preventScroll: true });
 		}
 	}
 	async function openImportOnGrades() {

@@ -55,6 +55,7 @@ test('Import grades sits above the manual calculator, Add a semester sits in the
 	expect(importBtnBox!.y).toBeLessThan(groupBox!.y);
 
 	await addBtn.click();
+	await expect(page.getByLabel('Course 1 grade')).toBeFocused();
 	const saveBtn = page.getByRole('button', { name: 'Save semester' });
 	await saveBtn.scrollIntoViewIfNeeded();
 	await page.getByLabel('Course 1 grade').selectOption('1.50');
@@ -65,6 +66,32 @@ test('Import grades sits above the manual calculator, Add a semester sits in the
 	await page.waitForTimeout(300);
 	const scrollAfter = await page.evaluate(() => window.scrollY);
 	expect(scrollAfter).toBeGreaterThan(100);
+});
+
+test('tab switching keeps container geometry stable and hiding GWA card collapses desktop summary grid', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 867 });
+	await page.goto('/');
+	await page.locator('html[data-app-ready]').waitFor();
+
+	const wrapBox = () => page.locator('.dash > .wrap').boundingBox();
+	const baseline = await wrapBox();
+	expect(baseline).not.toBeNull();
+	for (const label of ['Target', 'Planner', 'Wrapped', 'Grades']) {
+		await page.getByRole('tab', { name: label, exact: true }).click();
+		const box = await wrapBox();
+		expect(box!.x).toBe(baseline!.x);
+		expect(box!.width).toBe(baseline!.width);
+	}
+
+	await page.getByLabel('Course 1 grade').selectOption('1.50');
+	await page.getByRole('button', { name: 'Save semester' }).click();
+	await expect(page.locator('.home-card')).toHaveCount(1);
+	const twoCol = await page.locator('.home-summary').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+	expect(twoCol).toBe(2);
+	await page.getByRole('button', { name: 'Hide GWA card' }).click();
+	await expect(page.locator('.home-card')).toHaveCount(0);
+	const oneCol = await page.locator('.home-summary').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+	expect(oneCol).toBe(1);
 });
 
 test('empty feature states stay reachable and removing a draft row can be undone', async ({ page }) => {
