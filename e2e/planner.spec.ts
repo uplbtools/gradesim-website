@@ -3,6 +3,21 @@ import { backup, importFixture, open, useSheetView } from './helpers.ts';
 
 useSheetView();
 
+test('picking a program from Planner without grades reveals the navbar program switcher', async ({ page }) => {
+	await open(page);
+	await page.getByRole('tab', { name: 'Planner', exact: true }).click();
+	const switcher = page.locator('#header-program');
+	await expect(switcher).toHaveCount(0);
+
+	await page.getByLabel('Pick your degree program').selectOption('BSCS');
+	await expect(switcher).toBeVisible();
+	await expect(switcher).toHaveValue('BSCS');
+
+	await switcher.selectOption('BAPHILO');
+	await expect(switcher).toHaveValue('BAPHILO');
+	await expect(page.getByTestId('planner-sheet')).toBeVisible();
+});
+
 test('switching programs BSCS -> BAPHILO -> BASOCIO with populated grades produces zero page errors', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (err) => errors.push(err.message));
