@@ -24,6 +24,49 @@ test('a semester draft survives navigation and reload, then saves once to the se
 	expect(data.student_grades['1252'].values).toHaveLength(1);
 });
 
+test('Import grades sits above the manual calculator, Add a semester sits in the toolbar, and saving does not jump to top', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	await page.locator('html[data-app-ready]').waitFor();
+
+	const importSummary = page.locator('details.import-entry > summary');
+	const calcSummary = page.locator('details.semester-entry > summary');
+	const importBox = await importSummary.boundingBox();
+	const calcBox = await calcSummary.boundingBox();
+	expect(importBox).not.toBeNull();
+	expect(calcBox).not.toBeNull();
+	expect(importBox!.y).toBeLessThan(calcBox!.y);
+
+	// Enter a course grade, save it, then scroll down to the Add a semester form and save a second term.
+	await page.getByLabel('Course 1 grade').selectOption('1.25');
+	await page.getByRole('button', { name: 'Save semester' }).click();
+	await expect(page.getByTestId('gwa')).toHaveText('1.2500');
+
+	// Reload so the saved-data dashboard starts with Add a semester collapsed in the toolbar.
+	await page.reload();
+	await page.locator('html[data-app-ready]').waitFor();
+	const addBtn = page.getByRole('button', { name: 'Add a semester' });
+	const importBtn = page.getByRole('button', { name: 'Import grades' });
+	const firstGroup = page.locator('details.group').first();
+	const addBox = await addBtn.boundingBox();
+	const importBtnBox = await importBtn.boundingBox();
+	const groupBox = await firstGroup.boundingBox();
+	expect(addBox!.y).toBeLessThan(groupBox!.y);
+	expect(importBtnBox!.y).toBeLessThan(groupBox!.y);
+
+	await addBtn.click();
+	const saveBtn = page.getByRole('button', { name: 'Save semester' });
+	await saveBtn.scrollIntoViewIfNeeded();
+	await page.getByLabel('Course 1 grade').selectOption('1.50');
+	const scrollBefore = await page.evaluate(() => window.scrollY);
+	expect(scrollBefore).toBeGreaterThan(200);
+	await saveBtn.click();
+	await expect(page.getByRole('status').filter({ hasText: /Saved 1 course to/ })).toBeVisible();
+	await page.waitForTimeout(300);
+	const scrollAfter = await page.evaluate(() => window.scrollY);
+	expect(scrollAfter).toBeGreaterThan(100);
+});
+
 test('empty feature states stay reachable and removing a draft row can be undone', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('html[data-app-ready]').waitFor();

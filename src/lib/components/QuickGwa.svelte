@@ -51,12 +51,19 @@
 		return [...all].sort((a, b) => +!mine.has(a.code) - +!mine.has(b.code));
 	});
 
+	let {
+		saved = $bindable(''),
+		onSaved
+	}: {
+		saved?: string;
+		onSaved?: (msg: string) => void;
+	} = $props();
+
 	const draft = $derived(app.s.semesterDraft);
 	const effectiveUnits = (raw: Row['units']) => (draft.hideUnits ? 3 : parseUnits(raw).value);
 	const years = Array.from({ length: 16 }, (_, i) => Math.floor(calendarAbs() / 3) + 1 - i);
 	const courses = $derived(draft.rows.map((r): Course => ({ id: String(r.id), code: norm(r.code), title: '', units: effectiveUnits(r.units), grade: r.grade, termKey: 'draft', termLabel: '', ay: '' })));
 	const stats = $derived(groupGWA(courses));
-	let saved = $state('');
 	let receipt: HTMLParagraphElement | undefined = $state();
 	let removed = $state<{ row: Row; index: number } | null>(null);
 
@@ -126,12 +133,13 @@
 			if (next) {
 				app.editGrades(next);
 				if (!app.s.source) app.s.source = 'manual';
-				saved = `Saved ${active.length} ${active.length === 1 ? 'course' : 'courses'} to ${termNameOfAbs(ay * 3 + sem - 1)}.`;
+				const msg = `Saved ${active.length} ${active.length === 1 ? 'course' : 'courses'} to ${termNameOfAbs(ay * 3 + sem - 1)}.`;
+				saved = msg;
+				onSaved?.(msg);
 				reset();
 				await tick();
 				receipt?.focus({ preventScroll: true });
-				const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-				window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+				receipt?.scrollIntoView({ block: 'nearest' });
 			}
 		} finally {
 			saving = false;
