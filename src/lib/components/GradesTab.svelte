@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { app, download } from '#lib/app.svelte.ts';
 	import {
@@ -31,11 +31,23 @@
 	let {
 		extension,
 		onExtension,
-		onFile
+		onFile,
+		semesterOpen = false,
+		importOpen = false,
+		onToggleSemester,
+		onToggleImport,
+		semesterPanel,
+		importPanel
 	}: {
 		extension: 'checking' | 'found' | 'empty' | 'missing';
 		onExtension: () => void;
 		onFile: (f: File) => void;
+		semesterOpen?: boolean;
+		importOpen?: boolean;
+		onToggleSemester?: () => void;
+		onToggleImport?: () => void;
+		semesterPanel?: Snippet;
+		importPanel?: Snippet;
 	} = $props();
 
 	let view = $state<'term' | 'year'>('term');
@@ -123,12 +135,25 @@
 		<button class="btn btn-secondary" type="button" aria-expanded={editing} onclick={() => (editing = !editing)}>
 			<Icon name="pencil" />{editing ? 'Done editing' : 'Add or edit grades'}
 		</button>
+		{#if onToggleSemester}
+			<button class="btn btn-secondary toggle-action" type="button" aria-expanded={semesterOpen} onclick={onToggleSemester}>
+				<Icon name="plus" size={16} />Add a semester
+			</button>
+		{/if}
+		{#if onToggleImport}
+			<button class="btn btn-secondary toggle-action" type="button" aria-expanded={importOpen} onclick={onToggleImport}>
+				<Icon name="upload" size={16} />Import grades
+			</button>
+		{/if}
 		{#if app.gwa.gwa > 0}
 			<button class="btn btn-secondary card-action" type="button" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
 				<Icon name="award" />{sharing ? 'Hide GWA card' : 'Show GWA card'}
 			</button>
 		{/if}
 	</div>
+
+	{@render semesterPanel?.()}
+	{@render importPanel?.()}
 
 	{#if editing}
 		<section class="card" aria-labelledby="add-title">
@@ -287,7 +312,6 @@
 	}
 
 	.home-summary { display: grid; gap: 16px; }
-	.card-closed { display: none; }
 	@media (min-width: 900px) { .home-summary:has(.home-card) { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); align-items: start; } }
 
 	.standing-guide { color: var(--muted); }
@@ -303,6 +327,12 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px 12px;
+	}
+
+	.toggle-action[aria-expanded='true'] {
+		border-color: var(--brand);
+		color: var(--brand);
+		background: var(--brand-tint);
 	}
 
 	.seg {

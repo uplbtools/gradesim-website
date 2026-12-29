@@ -95,6 +95,7 @@
 
 	onMount(() => {
 		app.load();
+		if (app.hasData) semesterOpen = false;
 		try { previousImport = localStorage.getItem('gradesim:before-import'); } catch { /* storage unavailable */ }
 		document.documentElement.dataset.appReady = ''; // hydrated; e2e waits on this
 		readHash();
@@ -218,6 +219,8 @@
 		if (!prepareReplacement()) return;
 		app.blank = false;
 		app.applyGrades(r, 'extension');
+		semesterOpen = false;
+		importOpen = false;
 		syncBannerDismissed = true;
 		message = imported('the extension');
 
@@ -253,6 +256,8 @@
 		if (result.kind === 'grades') {
 			if (!approved && !prepareReplacement()) return;
 			app.applyGrades(result.patch, 'file');
+			semesterOpen = false;
+			importOpen = false;
 			message = imported(name);
 
 			return;
@@ -361,9 +366,38 @@
 		]
 	};
 
+	let semesterOpen = $state(true);
+	let importOpen = $state(false);
+	let lastSaved = $state('');
+	let semesterDetails: HTMLDetailsElement | undefined = $state();
 	let importDetails: HTMLDetailsElement | undefined = $state();
+	async function onSemesterSaved() {
+		await tick();
+		const receipt = semesterDetails?.querySelector<HTMLElement>('.receipt');
+		receipt?.focus({ preventScroll: true });
+		receipt?.scrollIntoView({ block: 'nearest' });
+	}
+	async function toggleSemester() {
+		semesterOpen = !semesterOpen;
+		if (semesterOpen) {
+			importOpen = false;
+			await tick();
+			semesterDetails?.scrollIntoView({ block: 'nearest' });
+			semesterDetails?.querySelector<HTMLElement>('select, input, button')?.focus({ preventScroll: true });
+		}
+	}
+	async function toggleImport() {
+		importOpen = !importOpen;
+		if (importOpen) {
+			semesterOpen = false;
+			await tick();
+			importDetails?.scrollIntoView({ block: 'nearest' });
+			importDetails?.querySelector<HTMLElement>('button, a[href], input')?.focus({ preventScroll: true });
+		}
+	}
 	async function openImportOnGrades() {
 		pickTab('grades');
+		importOpen = true;
 		await tick();
 		if (importDetails) {
 			importDetails.open = true;
@@ -419,16 +453,36 @@
 			</Notice>
 		{/if}
 		<div id="panel-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="-1" hidden={tab !== 'grades'}>
-			{#if app.hasData}<GradesTab {extension} onExtension={fromExtension} onFile={fromFile} />{/if}
-			<details class="semester-entry" open>
-				<summary><Icon name="chevron" size={16} />{app.hasData ? 'Add a semester' : 'Calculate a semester GWA'}</summary>
-				<QuickGwa />
-			</details>
-			<details class="import-entry" bind:this={importDetails}><summary><Icon name="chevron" size={16} />Import grades</summary>
-				{#if extensionFetchedAt}<p>AMIS last read {new Date(extensionFetchedAt).toLocaleString()}.</p>{/if}
-				{#if previousImport}<button class="textbtn" type="button" onclick={() => { if (confirm('Restore the grades from before your last import?')) fromText(previousImport!, 'your recovery copy', true); }}>Restore grades from before import</button>{/if}
-				<Welcome {extension} {extensionError} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} />
-			</details>
+			{#snippet semesterPanel()}
+				<details class="semester-entry" class:in-dashboard={app.hasData} bind:this={semesterDetails} bind:open={semesterOpen}>
+					<summary><Icon name="chevron" size={16} />{app.hasData ? 'Add a semester' : 'Calculate a semester GWA'}</summary>
+					<QuickGwa bind:saved={lastSaved} onSaved={onSemesterSaved} />
+				</details>
+			{/snippet}
+			{#snippet importPanel()}
+				<details class="import-entry" class:in-dashboard={app.hasData} bind:this={importDetails} bind:open={importOpen}>
+					<summary><Icon name="chevron" size={16} />Import grades</summary>
+					{#if extensionFetchedAt}<p>AMIS last read {new Date(extensionFetchedAt).toLocaleString()}.</p>{/if}
+					{#if previousImport}<button class="textbtn" type="button" onclick={() => { if (confirm('Restore the grades from before your last import?')) fromText(previousImport!, 'your recovery copy', true); }}>Restore grades from before import</button>{/if}
+					<Welcome {extension} {extensionError} onExtension={fromExtension} onRetryExtension={retryExtension} onFile={fromFile} />
+				</details>
+			{/snippet}
+			{#if app.hasData}
+				<GradesTab
+					{extension}
+					onExtension={fromExtension}
+					onFile={fromFile}
+					{semesterOpen}
+					{importOpen}
+					onToggleSemester={toggleSemester}
+					onToggleImport={toggleImport}
+					{semesterPanel}
+					{importPanel}
+				/>
+			{:else}
+				{@render importPanel()}
+				{@render semesterPanel()}
+			{/if}
 		</div>
 		{#if tab !== 'grades'}
 			<div id="panel-{tab}" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
@@ -466,8 +520,15 @@
 
 <style>
 	.app-title { font-size: clamp(1.2rem, 3vw, 1.7rem); margin-bottom: 16px; }
-	.semester-entry, .import-entry { margin: 20px 0; }
+	.semester-entry, .import-entry { margin: 12px 0; }
 	.semester-entry > summary, .import-entry > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 650; padding: 8px 0; list-style: none; }
+	.import-entry:not(.in-dashboard) { margin: 0 0 12px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); }
+	.import-entry:not(.in-dashboard)[open] { padding-bottom: 12px; }
+	.semester-entry.in-dashboard:not([open]), .import-entry.in-dashboard:not([open]) { display: none; }
+	.semester-entry.in-dashboard > summary, .import-entry.in-dashboard > summary { display: none; }
+	.semester-entry.in-dashboard[open], .import-entry.in-dashboard[open] { margin: 0; }
+	.semester-entry.in-dashboard :global(.quick-wrap) { max-width: 44rem; }
+	.import-entry.in-dashboard[open] { padding: 4px 16px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); }
 	.empty-feature { display: grid; justify-items: start; gap: 16px; max-width: 44rem; padding: 24px 0; }
 	.empty-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 	.faq { margin: 32px 0 24px; max-width: 48rem; }

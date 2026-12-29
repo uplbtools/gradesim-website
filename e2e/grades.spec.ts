@@ -3,6 +3,23 @@ import { importFixture, open, useSheetView } from './helpers.ts';
 
 useSheetView();
 
+test('both semesters keep their grades when each starts with Course 1', async ({ page }) => {
+	await open(page);
+	for (const [term, grade] of [['1', '1.00'], ['2', '1.50']]) {
+		if (term === '2') await page.getByRole('button', { name: 'Add a semester' }).click();
+		await page.getByLabel('Academic year', { exact: true }).selectOption('2025');
+		await page.getByLabel('Semester', { exact: true }).selectOption(term);
+		await page.getByLabel('Course 1 grade').selectOption(grade);
+		await page.getByRole('button', { name: 'Save semester' }).click();
+		await expect(page.getByRole('status').filter({ hasText: 'Saved 1 course' })).toBeVisible();
+		await open(page);
+	}
+	await expect(page.getByTestId('gwa')).toHaveText('1.2500');
+	const grades = await page.evaluate(() => JSON.parse(localStorage.getItem('gradesim:v1')!).gradesData.student_grades);
+	expect(grades['1251'].values).toHaveLength(1);
+	expect(grades['1252'].values).toHaveLength(1);
+});
+
 test('quick sem GWA calculator computes without course codes and saves to grades', async ({ page }) => {
 	await open(page);
 	await expect(page.getByLabel('Course 1 code (optional)')).toHaveCount(0);
