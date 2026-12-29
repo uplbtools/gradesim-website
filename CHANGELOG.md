@@ -1,3 +1,15 @@
+# [0.63.0](https://github.com/uplbtools/gradesim-website/compare/v0.62.0...v0.63.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* save semesters that reuse the same course name ([#647](https://github.com/uplbtools/gradesim-website/issues/647)) ([90c0615](https://github.com/uplbtools/gradesim-website/commit/90c0615738895e076547bef2dde7c45483cba53b))
+
+
+### Features
+
+* **grades:** move semester and import actions above the grade list ([#651](https://github.com/uplbtools/gradesim-website/issues/651)) ([9ea6f51](https://github.com/uplbtools/gradesim-website/commit/9ea6f511b9c34809b3153d84ce486a49a2fe5df8))
+
 # [0.62.0](https://github.com/uplbtools/gradesim-website/compare/v0.61.0...v0.62.0) (2026-12-22)
 
 
