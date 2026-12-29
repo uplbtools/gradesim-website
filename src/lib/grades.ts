@@ -216,10 +216,14 @@ const up = (s: string) => s.toUpperCase().trim();
 
 /** Passed courses that can stand in for a required course: not required, not a GE, not already used. */
 export function substituteOptions(program: Program, completed: Completed[], substitutions: Record<string, string>): Completed[] {
-	const requiredSet = new Set((program.requiredCodes || []).map(up));
-	const takenAsSub = new Set(Object.values(substitutions).map(up));
+	const unavailable = new Set([...(program.requiredCodes || []), ...Object.values(substitutions)].map(up));
 	return completed
-		.filter((c) => !requiredSet.has(up(c.code)) && !isGECourse(c.code, c.title) && !takenAsSub.has(up(c.code)))
+		.filter((c) => {
+			const code = up(c.code);
+			if (unavailable.has(code) || isGECourse(c.code, c.title)) return false;
+			unavailable.add(code);
+			return true;
+		})
 		.sort((a, b) => a.code.localeCompare(b.code));
 }
 
