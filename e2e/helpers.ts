@@ -12,7 +12,12 @@ export async function open(page: Page, path = '/') {
 export async function openImport(page: Page) {
 	const details = page.locator('details.import-entry');
 	if ((await details.count()) > 0 && (await details.getAttribute('open')) === null) {
-		await details.locator('> summary').click();
+		const toolbarBtn = page.locator('.toolbar').getByRole('button', { name: 'Import grades' });
+		if ((await toolbarBtn.count()) > 0 && (await toolbarBtn.isVisible())) {
+			await toolbarBtn.click();
+		} else {
+			await details.locator('> summary').click();
+		}
 	}
 }
 

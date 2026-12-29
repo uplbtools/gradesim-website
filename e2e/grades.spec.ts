@@ -6,6 +6,7 @@ useSheetView();
 test('both semesters keep their grades when each starts with Course 1', async ({ page }) => {
 	await open(page);
 	for (const [term, grade] of [['1', '1.00'], ['2', '1.50']]) {
+		if (term === '2') await page.getByRole('button', { name: 'Add a semester' }).click();
 		await page.getByLabel('Academic year', { exact: true }).selectOption('2025');
 		await page.getByLabel('Semester', { exact: true }).selectOption(term);
 		await page.getByLabel('Course 1 grade').selectOption(grade);
