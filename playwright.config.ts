@@ -1,9 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = 'http://localhost:4173';
+
 export default defineConfig({
 	testDir: 'e2e',
 	webServer: { command: 'npm run build && npm run preview -- --port 4173 --strictPort', port: 4173, reuseExistingServer: false },
-	use: { baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
+	use: {
+		baseURL,
+		serviceWorkers: 'block',
+		storageState: {
+			cookies: [],
+			origins: [{ origin: baseURL, localStorage: [{ name: 'gradesim-crib-overlay-seen-v1', value: '1' }] }]
+		}
+	},
 	projects: [
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
 		{ name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
