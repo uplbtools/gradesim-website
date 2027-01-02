@@ -7,7 +7,9 @@
 	import { makeBackup, parseBackup, parseImport } from '#lib/importers.ts';
 	import { absLabel, applyTakeCourses } from '#lib/planner.ts';
 	import Seo from '#lib/components/Seo.svelte';
+	import EnlistmentDates from '#lib/components/EnlistmentDates.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import PlannerNotice from '#lib/components/PlannerNotice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Welcome from '#lib/components/Welcome.svelte';
 	import GradesTab from '#lib/components/GradesTab.svelte';
@@ -442,6 +444,7 @@
 <div class="dash" class:welcome-pending={!app.ready}>
 	<div class="wrap">
 		<h1 class="app-title">{app.hasData ? 'Your grades and plans' : 'UP GWA calculator & UPLB course planner'}</h1>
+		{#if tab === 'grades' || tab === 'planner'}<EnlistmentDates />{/if}
 		<div class="tabs" role="tablist" aria-label="GradeSim sections">
 			{#each TABS as t, i (t.id)}
 				<button id="tab-{t.id}" role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel-{t.id}" tabindex={tab === t.id ? 0 : -1} onclick={() => pickTab(t.id)} onkeydown={(e) => onTabKey(e, i)}>{t.label}</button>
@@ -487,6 +490,7 @@
 		{#if tab !== 'grades'}
 			<div id="panel-{tab}" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
 				{#if tab === 'planner'}
+					<PlannerNotice />
 					{#if app.shared != null}<p>This shared plan isn't saved in this browser. <button class="textbtn" type="button" onclick={() => { app.closeShared(); setTab('grades'); }}>Close it</button></p>{/if}
 					{#if app.needsProgram}<ProgramPrompt />{:else}<Planner />{/if}
 				{:else if !app.hasData}

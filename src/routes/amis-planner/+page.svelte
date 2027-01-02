@@ -8,6 +8,7 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Planner from '#lib/components/Planner.svelte';
+	import PlannerNotice from '#lib/components/PlannerNotice.svelte';
 
 	const AMIS_ORIGIN = 'https://amis.uplb.edu.ph';
 	const groups = programsByCollege();
@@ -153,6 +154,7 @@
 		</div>
 	{/if}
 
+	<PlannerNotice />
 	{#if app.ready}
 		<label class="program">
 			<span>Degree program</span>
