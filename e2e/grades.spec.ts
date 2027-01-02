@@ -186,3 +186,23 @@ test('shareable GWA story card is visible by default on home page', async ({ pag
 	await scope.selectOption(firstSem!);
 	await expect(preview).toHaveAttribute('alt', /Sem/i);
 });
+
+test('editing grades lets users change the academic year and semester of a saved term', async ({ page }) => {
+	await open(page);
+	await page.getByLabel('Academic year', { exact: true }).selectOption('2025');
+	await page.getByLabel('Semester', { exact: true }).selectOption('2');
+	await page.getByLabel('Course 1 grade').selectOption('1.50');
+	await page.getByRole('button', { name: 'Save semester' }).click();
+	await expect(page.locator('details.group summary h2').first()).toHaveText('2nd sem AY 2025-26');
+
+	await page.getByRole('button', { name: 'Add or edit grades' }).click();
+	await page.getByLabel('Academic year for 2nd sem AY 2025-26').selectOption('2024');
+	await expect(page.locator('details.group summary h2').first()).toHaveText('2nd sem AY 2024-25');
+
+	await page.getByLabel('Semester for 2nd sem AY 2024-25').selectOption('1');
+	await expect(page.locator('details.group summary h2').first()).toHaveText('1st sem AY 2024-25');
+
+	const data = await page.evaluate(() => JSON.parse(localStorage.getItem('gradesim:v1')!).gradesData);
+	expect(Object.keys(data.student_grades)).toEqual(['1241']);
+	expect(data.student_grades['1241'].values).toHaveLength(1);
+});

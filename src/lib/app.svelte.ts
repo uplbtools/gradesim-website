@@ -3,9 +3,9 @@
 
 import type { ChecklistFix } from './fix.ts';
 import { activeProgramCourses, DEFAULT_PROGRAM, detectSpecialization, resolveSpecialization, UPLB_PROGRAMS } from './curriculum.ts';
-import { mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
+import { mergeTermKeys, parseAMISData, type GradesData, type SemNo } from './grades.ts';
 import { calculateGWA, calculateHonorsGWA, unitsBreakdown } from './rules.ts';
-import type { GradesPatch } from './importers.ts';
+import { moveTerm as moveSavedTerm, type GradesPatch } from './importers.ts';
 import { amisCourses, applyRemovals, surplusElectives } from './requirements.ts';
 import { calendarAbs, modelFor, planTrack, type CourseStatus, type PlannerOptions, type PlannerInput, type PlanFile } from './planner.ts';
 
@@ -227,6 +227,25 @@ class AppState {
 		}
 		this.s.gradesData = data;
 		this.s.handEdited = true;
+	}
+
+	/** Move a saved semester to a different academic year or semester, carrying exclusions and removal results along. */
+	moveTerm(fromTermKey: string, ayStart: number, sem: SemNo) {
+		if (!this.s.gradesData) return;
+		const { gradesData, toTermKey, idMap } = moveSavedTerm(this.s.gradesData, fromTermKey, ayStart, sem);
+		if (toTermKey === fromTermKey) return;
+		this.editGrades(gradesData);
+		if (Object.keys(idMap).length) {
+			this.s.excludedCourses = [...new Set(this.s.excludedCourses.map((id) => idMap[id] ?? id))];
+		}
+		const prefix = `${fromTermKey}:`;
+		if (Object.keys(this.s.removals).some((k) => k.startsWith(prefix))) {
+			const nextRemovals: Record<string, string> = {};
+			for (const [k, v] of Object.entries(this.s.removals)) {
+				nextRemovals[k.startsWith(prefix) ? `${toTermKey}:${k.slice(prefix.length)}` : k] = v;
+			}
+			this.s.removals = nextRemovals;
+		}
 	}
 
 	selectProgram(code: string) {

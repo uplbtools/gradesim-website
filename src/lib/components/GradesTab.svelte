@@ -6,7 +6,9 @@
 		formatGrade,
 		gradeTone,
 		groupCourses,
-		substituteOptions
+		substituteOptions,
+		termKeyToAbs,
+		type SemNo
 	} from '#lib/grades.ts';
 	import {
 		carriedGrade,
@@ -19,7 +21,7 @@
 	import { makeBackup, removeCourse, setGrade, VALID_GRADES } from '#lib/importers.ts';
 	import { packLink } from '#lib/link.ts';
 	import { clearsStorage } from '#lib/browser.ts';
-	import { today, unitsText } from '#lib/planner.ts';
+	import { calendarAbs, today, unitsText } from '#lib/planner.ts';
 	import { removalKey } from '#lib/requirements.ts';
 	import Icon from './Icon.svelte';
 	import Summary from './Summary.svelte';
@@ -56,6 +58,11 @@
 	let saved = $state('');
 	let subReq = $state('');
 	let subTaken = $state('');
+
+	const nowAbs = calendarAbs();
+	const thisAy = Math.floor(nowAbs / 3);
+	const baseYears = Array.from({ length: 12 }, (_, i) => thisAy - i);
+	const yearOptions = (ay: number) => (baseYears.includes(ay) ? baseYears : [...baseYears, ay].sort((a, b) => b - a));
 
 	const groups = $derived(groupCourses(app.courses, view));
 	const latestGwa = $derived(groupCourses(app.courses, 'term').map((g) => groupGWA(g.courses, app.excluded).gwa).find((gwa) => gwa > 0) ?? 0);
@@ -166,6 +173,7 @@
 		{@const group = groupGWA(g.courses, app.excluded)}
 		{@const gwa = group.gwa}
 		{@const scholar = scholarFor({ ...group, hasHold: g.courses.some((c) => holds.has(c.termKey)) })}
+		{@const termAbs = view === 'term' ? termKeyToAbs(g.key) : null}
 		<details class="group" open={editing || i === 0}>
 			<summary>
 				<Icon name="chevron" size={16} />
@@ -173,6 +181,36 @@
 				{#if scholar}<span class="badge">{scholar}</span>{/if}
 				<span class="ggwa">{gwa > 0 ? `GWA ${gwa.toFixed(4)}` : 'No GWA yet'}</span>
 			</summary>
+			{#if editing && termAbs != null}
+				{@const termAy = Math.floor(termAbs / 3)}
+				{@const termSem = ((termAbs % 3) + 1) as SemNo}
+				<div class="term-edit">
+					<label>
+						<span class="visually-hidden">Academic year for {g.label}</span>
+						<select
+							class="select mini"
+							value={termAy}
+							onchange={(e) => app.moveTerm(g.key, Number(e.currentTarget.value), termSem)}
+						>
+							{#each yearOptions(termAy) as y (y)}
+								<option value={y}>AY {y}-{String(y + 1).slice(2)}</option>
+							{/each}
+						</select>
+					</label>
+					<label>
+						<span class="visually-hidden">Semester for {g.label}</span>
+						<select
+							class="select mini"
+							value={termSem}
+							onchange={(e) => app.moveTerm(g.key, termAy, Number(e.currentTarget.value) as SemNo)}
+						>
+							<option value={1}>1st sem</option>
+							<option value={2}>2nd sem</option>
+							<option value={3}>Midyear</option>
+						</select>
+					</label>
+				</div>
+			{/if}
 			<ul>
 				{#each g.courses as c (c.id)}
 					{@const tone = gradeTone(c.grade)}
@@ -560,6 +598,14 @@
 		min-height: 40px;
 		width: auto;
 		padding: 4px 34px 4px 8px;
+	}
+
+	.term-edit {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 0 0 12px;
+		border-bottom: 1px solid var(--border);
 	}
 
 	.removal {
