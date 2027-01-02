@@ -43,8 +43,10 @@
 	let custom = $state('');
 	const startHonor = $derived(left ? gwaOutlook(g.gwa, g.totalUnits, left.gwaUnits, 1.75).bestHonor : null);
 	const choice = $derived(picked ?? String(startHonor ? startHonor[1] : 1.75));
-	const target = $derived(choice === 'custom' ? parseFloat(custom) : parseFloat(choice));
-	const validTarget = $derived(target >= 1 && target <= 5);
+	const customText = $derived(String(custom ?? '').trim());
+	const parsedCustom = $derived(/^\d+(?:\.\d+)?$/.test(customText) ? Number(customText) : Number.NaN);
+	const target = $derived(choice === 'custom' ? parsedCustom : parseFloat(choice));
+	const validTarget = $derived(Number.isFinite(target) && target >= 1 && target <= 5);
 	const targetName = $derived(HONORS.find((h) => h.max === target)?.name ?? `A GWA of ${validTarget ? target.toFixed(2) : '?'}`);
 
 	// The newest failed course not passed since, for the planner link.
@@ -138,10 +140,8 @@
 				<span class="tname">Your own target</span>
 				<input
 					class="input custom"
-					type="number"
-					min="1"
-					max="5"
-					step="0.01"
+					type="text"
+					inputmode="decimal"
 					placeholder="1.50"
 					aria-label="Custom target GWA"
 					bind:value={custom}
@@ -214,7 +214,7 @@
 		{#if !left}
 			<Notice tone="info">GradeSim doesn't have the {app.program.name} checklist yet, so it can't count your remaining units. Your GWA on the Grades tab still works.</Notice>
 		{:else if !validTarget}
-			{#if custom.trim() !== ''}<p class="muted" role="status">Use a GWA from 1.00 to 5.00.</p>{/if}
+			{#if customText !== ''}<p class="muted" role="status">Use a GWA from 1.00 to 5.00.</p>{/if}
 		{:else if answer}
 			<div class="big">
 				<span class="label">{answer.label}</span>
