@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CHECKLIST_PROGRAM, COLLEGES, UPLB_PROGRAMS } from '#lib/curriculum.ts';
+	import { CHECKLIST_PROGRAM, COLLEGES, normalizeCourseCode, unlockedBy, UPLB_PROGRAMS } from '#lib/curriculum.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
@@ -19,6 +19,7 @@
 		)
 	);
 	const total = $derived(program?.totalUnitsRequired);
+	const unlocks = $derived(unlockedBy(program?.majorCourses ?? []));
 </script>
 
 <Seo
@@ -42,19 +43,23 @@
 	{#each terms as [term, courses] (term)}
 		<section class="term">
 			<h2>{YEARS[+term[0]]} year, {SEM_NAMES[SEMS[+term[1]]]}</h2>
-			<table>
-				<thead><tr><th class="code">Course</th><th>Title</th><th class="num">Units</th><th class="pre">Prereqs</th></tr></thead>
-				<tbody>
-					{#each courses as c (c.code)}
-						<tr>
-							<td class="code">{c.code}</td>
-							<td>{c.title}</td>
-							<td class="num">{c.units}</td>
-							<td class="pre">{c.prereqs?.length ? c.prereqs.join(', ') : '—'}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<div class="table-wrap">
+				<table>
+					<thead><tr><th class="code">Course</th><th>Title</th><th class="num">Units</th><th class="pre">Prereqs</th><th class="unlocks">Unlocks</th></tr></thead>
+					<tbody>
+						{#each courses as c (c.code)}
+							{@const unlocked = unlocks.get(normalizeCourseCode(c.code))}
+							<tr>
+								<td class="code">{c.code}</td>
+								<td>{c.title}</td>
+								<td class="num">{c.units}</td>
+								<td class="pre">{c.prereqs?.length ? c.prereqs.join(', ') : '—'}</td>
+								<td class="unlocks">{unlocked?.length ? unlocked.join(', ') : '—'}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</section>
 	{/each}
 
@@ -82,8 +87,13 @@
 		margin-bottom: 8px;
 	}
 
+	.table-wrap {
+		overflow-x: auto;
+	}
+
 	table {
 		width: 100%;
+		min-width: 34rem;
 		table-layout: fixed;
 		border-collapse: collapse;
 		font-size: 0.95rem;
@@ -104,19 +114,20 @@
 	}
 
 	.code {
-		width: 22%;
+		width: 16%;
 		font-weight: 500;
 	}
 
 	.num {
-		width: 3.5rem;
+		width: 3.25rem;
 		text-align: right;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.pre {
-		width: 28%;
-		padding-left: 16px;
+	.pre,
+	.unlocks {
+		width: 20%;
+		padding-left: 12px;
 	}
 
 	.pages {
