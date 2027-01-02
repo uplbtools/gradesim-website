@@ -780,7 +780,7 @@
 					</label>
 					<label class="pl-menu-item pl-field">
 						Take a sem off
-						<select class="select" value="" onchange={(e) => { const abs = Number(e.currentTarget.value); e.currentTarget.value = ''; if (abs) setSkip([...skipped, abs]); }}>
+						<select class="select" value="" onchange={(e) => { const abs = Number(e.currentTarget.value); e.currentTarget.value = ''; if (abs) { setSkip([...skipped, abs]); closeMenu(); } }}>
 							<option value="">Pick a sem</option>
 							{#each offChoices as abs (abs)}<option value={abs}>{absLabel(abs)}</option>{/each}
 						</select>
