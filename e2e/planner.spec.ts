@@ -48,6 +48,25 @@ test('planner surfaces alt courses like SOC 135, GE electives like HUM 3, and AM
 	await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Attitudes and Persuasion');
 });
 
+test('opening Planner without entering grades lets users switch programs from the navbar', async ({ page }) => {
+	await open(page);
+	await page.getByRole('tab', { name: 'Planner', exact: true }).click();
+	await page.getByLabel('Pick your degree program').selectOption('BSCS');
+
+	const switcher = page.getByRole('combobox', { name: 'Your degree program' });
+	await expect(switcher).toBeVisible();
+	await expect(switcher).toHaveValue('BSCS');
+
+	await switcher.selectOption('BSBIO');
+	await expect(switcher).toHaveValue('BSBIO');
+	await expect(page.getByTestId('planner-sheet')).toBeVisible();
+
+	await page.reload();
+	await page.locator('html[data-app-ready]').waitFor();
+	await expect(switcher).toBeVisible();
+	await expect(switcher).toHaveValue('BSBIO');
+});
+
 test('planner renders and a failed course shows a retake', async ({ page }) => {
 	await importFixture(page);
 	await page.getByRole('tab', { name: 'Planner' }).click();

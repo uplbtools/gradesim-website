@@ -33,7 +33,7 @@
 			</span>
 		</div>
 
-		{#if onApp && app.ready && (app.hasData || app.blank) && !app.needsProgram}
+		{#if onApp && app.ready && (app.hasData || app.blank || app.s.programPicked) && !app.needsProgram}
 			<label class="program">
 				<span class="program-label" aria-hidden="true">Program</span>
 				<span class="visually-hidden">Your degree program</span>
