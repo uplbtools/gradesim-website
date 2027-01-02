@@ -109,6 +109,21 @@ export function normalizeCourseCode(code: unknown): string {
 		.trim();
 }
 
+/** Map each normalized course code to the checklist courses that list it as a prerequisite. */
+export function unlockedBy(courses: Pick<ChecklistCourse, 'code' | 'prereqs'>[]): Map<string, string[]> {
+	const map = new Map<string, string[]>();
+	for (const course of courses) {
+		for (const raw of course.prereqs ?? []) {
+			const pre = normalizeCourseCode(raw);
+			if (!pre) continue;
+			const list = map.get(pre) ?? [];
+			if (!list.includes(course.code)) list.push(course.code);
+			map.set(pre, list);
+		}
+	}
+	return map;
+}
+
 export function isNonGwaCourseCode(courseCode: string): boolean {
 	const code = normalizeCourseCode(courseCode);
 	// Word boundary so PEd and similar majors aren't caught by PE.

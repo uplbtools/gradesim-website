@@ -13,6 +13,7 @@ import {
   isGECourse,
   isNonGwaCourseCode,
   programCourses,
+  unlockedBy,
   UPLB_PROGRAMS,
 } from "./curriculum.ts";
 
@@ -151,4 +152,22 @@ test("BS Accountancy follows the CEM plan of study prerequisites", () => {
     UPLB_PROGRAMS.BSACCT.majorCourses.find((c) => c.code === code)?.prereqs;
   expect(pre("BA 114.2")).toEqual(["BA 114.1"]);
   expect(pre("BA 184.1")).toEqual(["BA 183", "BA 114.2", "BA 117"]);
+});
+
+test("unlockedBy maps each prerequisite to the courses it unlocks", () => {
+  const bscs = unlockedBy(UPLB_PROGRAMS.BSCS.majorCourses);
+  expect(bscs.get("CMSC 12")).toEqual(["CMSC 21", "CMSC 22"]);
+  expect(bscs.get("CMSC 123")).toEqual([
+    "CMSC 124",
+    "CMSC 125",
+    "CMSC 128",
+    "CMSC 141",
+    "CMSC 142",
+    "CMSC 170",
+    "CMSC 173",
+  ]);
+  expect(bscs.get("ARTS 1")).toBeUndefined();
+
+  const bsacct = unlockedBy(UPLB_PROGRAMS.BSACCT.majorCourses);
+  expect(bsacct.get("BA 114.1")).toContain("BA 114.2");
 });
