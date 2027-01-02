@@ -1,3 +1,10 @@
+# [0.64.0](https://github.com/uplbtools/gradesim-website/compare/v0.63.0...v0.64.0) (2027-01-02)
+
+
+### Features
+
+* show the enlistment dates and say the planner is unofficial ([#659](https://github.com/uplbtools/gradesim-website/issues/659)) ([02f5b44](https://github.com/uplbtools/gradesim-website/commit/02f5b44c2b56b5f90b9f229364da94d1968b3c52))
+
 # [0.63.0](https://github.com/uplbtools/gradesim-website/compare/v0.62.0...v0.63.0) (2026-12-29)
 
 
