@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import backup from './fixtures/backup.json';
 import amisGrades from '../../e2e/fixtures/amis-grades.json';
-import { addCourse, makeBackup, parseImport, removeCourse, setGrade } from './importers.ts';
+import { addCourse, makeBackup, moveTerm, parseImport, removeCourse, setGrade } from './importers.ts';
 import { groupCourses, mergeTermKeys, parseAMISData, type GradesData } from './grades.ts';
 import { makePlanFile } from './planner.ts';
 
@@ -113,4 +113,19 @@ test('imports the realistic AMIS grades response fixture without losing terms or
 	expect(parsed.find((c) => c.code === 'CMSC 22')?.grade).toBe('');
 	expect(parsed.find((c) => c.code === 'ETHICS 1')?.grade).toBe('DRP');
 	expect(parsed.find((c) => c.code === 'CMSC 56')?.grade).toBe('4.00');
+});
+
+test('moveTerm moves a saved semester to a new year/sem and merges into existing terms', () => {
+	let d = addCourse(null, 2025, 1, { code: 'CMSC 12', title: '', units: 3, grade: '1.50' }, 'm-1');
+	d = addCourse(d, 2025, 2, { code: 'CMSC 21', title: '', units: 3, grade: '1.25' }, 'm-2');
+
+	const moved = moveTerm(d, '1251', 2024, 2);
+	expect(moved.toTermKey).toBe('1242');
+	expect(Object.keys(moved.gradesData.student_grades).sort()).toEqual(['1242', '1252']);
+	expect(parseAMISData(moved.gradesData).find((c) => c.code === 'CMSC 12')?.termLabel).toBe('2nd sem AY 2024-25');
+
+	const merged = moveTerm(moved.gradesData, '1242', 2025, 2);
+	expect(merged.toTermKey).toBe('1252');
+	expect(Object.keys(merged.gradesData.student_grades)).toEqual(['1252']);
+	expect(merged.gradesData.student_grades['1252'].values).toHaveLength(2);
 });

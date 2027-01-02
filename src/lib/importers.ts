@@ -177,3 +177,31 @@ export function setGrade(data: GradesData, termKey: string, id: string, grade: s
 	};
 	return next;
 }
+
+/** Moves every course in a saved term to another academic year and semester (merging if the target already exists). */
+export function moveTerm(
+	data: GradesData,
+	fromTermKey: string,
+	ayStart: number,
+	sem: SemNo
+): { gradesData: GradesData; toTermKey: string; idMap: Record<string, string> } {
+	const toTermKey = manualTermKey(ayStart, sem);
+	const from = data.student_grades[fromTermKey];
+	if (!from || toTermKey === fromTermKey) return { gradesData: data, toTermKey: fromTermKey, idMap: {} };
+	const idMap: Record<string, string> = {};
+	const movedValues = from.values.map((v) => {
+		const oldId = valueId(v, fromTermKey);
+		const nextVal = { ...v };
+		if (nextVal.grade_term) delete nextVal.grade_term;
+		const newId = valueId(nextVal, toTermKey);
+		if (oldId !== newId) idMap[oldId] = newId;
+		return nextVal;
+	});
+	const next: GradesData = { student_grades: { ...data.student_grades } };
+	delete next.student_grades[fromTermKey];
+	const target = next.student_grades[toTermKey];
+	next.student_grades[toTermKey] = target
+		? { ...target, values: [...target.values, ...movedValues] }
+		: { values: movedValues };
+	return { gradesData: next, toTermKey, idMap };
+}
